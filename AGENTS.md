@@ -778,3 +778,7 @@ Módulo privado na aba Palavra (`#pulpito`), com `js/pulpito.js`, `pulpito.css` 
 ### Importação e exportação (v1.1)
 
 TXT estruturado PULPITO/1 e CSV UTF-8 com BOM, delimitador ponto e vírgula, uma linha por bloco. Ambos preservam tema, texto base, modelo, situação, ordem, títulos e conteúdo; não exportam IDs/conta. CSV é compatível com planilhas, não XLSX nativo. Células com fórmulas potenciais são prefixadas por apóstrofo reversível no importador. Até 4 MB, 60 blocos e limites do editor. Prévia local e confirmação antes de criar um novo esboço privado; não sobrescreve nenhum existente. Exporta também o rascunho atual não salvo. Sem nova migration. Testar download/importação em Android e desktop.
+
+### Modo pregação (v1.2)
+
+Visualização somente leitura em dialog nativo de tela inteira, aberta por Ministrar na lista ou editor. Agrupa blocos introdutórios e de apoio ao tópico anterior sem alterar conteúdo, ordem ou banco; conclusão inclui apelo subsequente. Letras ajustáveis, navegação anterior/próximo, índice de tópicos, leitura contínua opcional, cronômetro e Screen Wake Lock quando disponível. Estado da leitura em memória, encerrado na troca de sessão; não implementa armazenamento offline. Testar Android/PWA, iOS e desktop.
