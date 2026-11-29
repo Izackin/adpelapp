@@ -782,3 +782,7 @@ TXT estruturado PULPITO/1 e CSV UTF-8 com BOM, delimitador ponto e vírgula, uma
 ### Modo pregação (v1.2)
 
 Visualização somente leitura em dialog nativo de tela inteira, aberta por Ministrar na lista ou editor. Agrupa blocos introdutórios e de apoio ao tópico anterior sem alterar conteúdo, ordem ou banco; conclusão inclui apelo subsequente. Letras ajustáveis, navegação anterior/próximo, índice de tópicos, leitura contínua opcional, cronômetro e Screen Wake Lock quando disponível. Estado da leitura em memória, encerrado na troca de sessão; não implementa armazenamento offline. Testar Android/PWA, iOS e desktop.
+
+### Tela cheia imersiva (v1.3)
+
+Botão Tela cheia no leitor ministerial: leitura contínua em largura integral, sem cabeçalho de tema, índice, rodapé ou botões; cronômetro discreto permanece e alterna os controles. Toque no texto ou Escape recupera controles. Preserva o parágrafo visível ao mudar layout, não modifica o esboço e usa Fullscreen API no contêiner interno quando suportada; fallback CSS ocupa todo o viewport do app. Validar gestos, rolagem, orientação e saída no Android/PWA e desktop.
