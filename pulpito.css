@@ -1,0 +1,18 @@
+#pulpito-root{display:grid;gap:1rem;max-width:860px;margin:0 auto;padding-bottom:1.5rem;color:var(--text-primary,#e2e8f0)}
+#pulpito-root .pulpito-toolbar,#pulpito-root .pulpito-actions{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+#pulpito-root .pulpito-toolbar{justify-content:space-between;align-items:end}
+#pulpito-root .pulpito-toolbar .pulpito-field{flex:1;min-width:150px}
+#pulpito-root .pulpito-card{display:grid;gap:.75rem;background:#0f172a;border:1px solid #26334a;border-radius:16px;padding:1rem;min-width:0;color:#e2e8f0}
+#pulpito-root h3{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}
+#pulpito-root .pulpito-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:.8rem}
+#pulpito-root .pulpito-field{display:grid;gap:.35rem;font-size:.85rem;font-weight:600;min-width:0}
+#pulpito-root input,#pulpito-root textarea,#pulpito-root select{width:100%;min-height:44px;padding:.65rem .8rem;border-radius:10px;border:1px solid #40506a;color:#f1f5f9;background:#0a1220;font-size:16px;box-sizing:border-box}
+#pulpito-root textarea{resize:vertical;min-height:100px;line-height:1.65}
+#pulpito-root .pulpito-button{min-height:44px;padding:.6rem .9rem;background:#18253b;color:#e2e8f0;border:1px solid #40506a;border-radius:10px;font-weight:650;font-size:.85rem;cursor:pointer}
+#pulpito-root .pulpito-button.primary{background:#2563eb;border-color:#2563eb;color:white}
+#pulpito-root .pulpito-button.danger{color:#fda4af}
+#pulpito-root .pulpito-button:disabled{opacity:.4;cursor:default}
+#pulpito-root :focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+#pulpito-root .pulpito-muted{color:#aab9cf;font-size:.85rem;overflow-wrap:anywhere}
+#pulpito-root .pulpito-empty{padding:2rem 1rem;text-align:center;color:#aab9cf;border:1px dashed #40506a;border-radius:16px}
+@media(max-width:500px){#pulpito-root .pulpito-card{padding:.85rem}#pulpito-root .pulpito-toolbar>.pulpito-field{flex-basis:100%}#pulpito-root .pulpito-toolbar>.primary{flex:1}}
