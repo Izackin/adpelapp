@@ -77,7 +77,7 @@ function setAuthSessionUser(user){
     _profileCacheTime=0;
   }
   currentUser=next;
-  window.ADPELPulpito?.sessionChanged(next?.id || null);
+  if (typeof window !== 'undefined') window.ADPELPulpito?.sessionChanged(next?.id || null);
   return authSessionGeneration;
 }
 function isAuthSessionCurrent(uid,generation){
