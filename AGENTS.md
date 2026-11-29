@@ -774,3 +774,7 @@ Em 27/11/2026, por decisao do responsavel, o Modo Estudo foi retirado das duas t
 ## Púlpito (v1)
 
 Módulo privado na aba Palavra (`#pulpito`), com `js/pulpito.js`, `pulpito.css` e `pulpito-schema.sql` (SQL manual isolado, a aplicar antes de publicar). Editor de blocos em texto simples, seis modelos, rascunho/pronto, busca por página, duplicação, exclusão, autosave em 900 ms e revisão otimista. A sessão limpa a UI e invalida respostas antigas; RLS restringe ao autor. Não usa localStorage nem IA; modo púlpito, exportação e offline ficam para etapas futuras. Não reativa Modo Estudo. Antes de publicar, testar duas contas, CRUD, erro de rede, conflito de revisão e mobile. Esboços ainda não salvos não sobrevivem a fechar a página; o navegador alerta quando possível.
+
+### Importação e exportação (v1.1)
+
+TXT estruturado PULPITO/1 e CSV UTF-8 com BOM, delimitador ponto e vírgula, uma linha por bloco. Ambos preservam tema, texto base, modelo, situação, ordem, títulos e conteúdo; não exportam IDs/conta. CSV é compatível com planilhas, não XLSX nativo. Células com fórmulas potenciais são prefixadas por apóstrofo reversível no importador. Até 4 MB, 60 blocos e limites do editor. Prévia local e confirmação antes de criar um novo esboço privado; não sobrescreve nenhum existente. Exporta também o rascunho atual não salvo. Sem nova migration. Testar download/importação em Android e desktop.

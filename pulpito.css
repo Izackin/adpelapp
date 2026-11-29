@@ -16,3 +16,7 @@
 #pulpito-root .pulpito-muted{color:#aab9cf;font-size:.85rem;overflow-wrap:anywhere}
 #pulpito-root .pulpito-empty{padding:2rem 1rem;text-align:center;color:#aab9cf;border:1px dashed #40506a;border-radius:16px}
 @media(max-width:500px){#pulpito-root .pulpito-card{padding:.85rem}#pulpito-root .pulpito-toolbar>.pulpito-field{flex-basis:100%}#pulpito-root .pulpito-toolbar>.primary{flex:1}}
+
+#pulpito-root .pulpito-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;padding:.6rem 0;font-size:.95rem}
+#pulpito-root details summary{cursor:pointer;min-height:44px;align-content:center;overflow-wrap:anywhere}
+#pulpito-root input[type=file]{max-width:100%;overflow:hidden}
