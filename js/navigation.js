@@ -6,9 +6,9 @@ var SECTION_LOAD_DEBOUNCE = 2000;
 function navigateTo(section, options) {
   var navigationOptions = options || {};
   const target = document.getElementById(section);
-  if (!target || !['home','word','tutor','learn','community-hub','more','courses','library','certificate','cofres','ranking','bible','profile','community'].includes(section)) return;
+  if (!target || !['home','word','tutor','pulpito','learn','community-hub','more','courses','library','certificate','cofres','ranking','bible','profile','community'].includes(section)) return;
   // Seções que exigem login
-  var restrictedSections = ['courses', 'library', 'certificate', 'profile', 'community'];
+  var restrictedSections = ['courses', 'library', 'certificate', 'profile', 'community', 'pulpito'];
   var userInfo = getCurrentUserInfo();
 
   if (restrictedSections.indexOf(section) !== -1 && !userInfo.isLoggedIn) {
@@ -17,7 +17,7 @@ function navigateTo(section, options) {
     return;
   }
 
-  const sections = ['home', 'word', 'tutor', 'learn', 'community-hub', 'more', 'courses', 'library', 'certificate', 'cofres', 'ranking', 'bible', 'profile', 'community'];
+  const sections = ['home', 'word', 'tutor', 'pulpito', 'learn', 'community-hub', 'more', 'courses', 'library', 'certificate', 'cofres', 'ranking', 'bible', 'profile', 'community'];
   sections.forEach(s => {
     const el = document.getElementById(s);
     if (el) el.classList.add('hidden');
@@ -45,6 +45,7 @@ function navigateTo(section, options) {
 }
 
 function loadSectionData(section) {
+  if (section === 'pulpito') return window.ADPELPulpito?.activate();
   // Home and agenda share a session-aware in-flight loader.
   if (section === 'home' || section === 'community-hub') return loadHomeData();
   const info = getCurrentUserInfo();
@@ -71,7 +72,7 @@ function loadSectionData(section) {
 
 function handleNavigationHash() {
   const hash = window.location.hash.replace('#', '') || 'home';
-  if (hash && ['home','word','tutor','learn','community-hub','more','courses','library','certificate','cofres','ranking','profile','community'].includes(hash)) {
+  if (hash && ['home','word','tutor','pulpito','learn','community-hub','more','courses','library','certificate','cofres','ranking','profile','community'].includes(hash)) {
     navigateTo(hash, { updateHistory: false });
   }
 }

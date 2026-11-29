@@ -25,6 +25,7 @@
   <script src="js/bible-references.js" defer></script>
   <script src="js/bible.js?v=bible-2.4-reading-tutor" defer></script>
   <script src="js/tutor.js" defer></script>
+  <script src="js/pulpito.js" defer></script>
   <script src="js/app-updates.js" defer></script>
   <script src="js/library.js" defer></script>
   <script src="js/agenda.js" defer></script>
@@ -168,6 +169,7 @@
 <link rel="stylesheet" href="mobile-ux.css">
 <link rel="stylesheet" href="app-shell.css">
 <link rel="stylesheet" href="tutor.css">
+<link rel="stylesheet" href="pulpito.css">
 </head>
 <body class="antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -330,9 +332,15 @@
         <div class="app-destination-grid">
           <a href="bible.html" class="app-destination-card"><i class="fas fa-book-bible" aria-hidden="true"></i><div><strong>Bíblia</strong><span>Leia, pesquise e continue de onde parou.</span></div></a>
           <button onclick="navigateTo('tutor')" class="app-destination-card"><i class="fas fa-book-open" aria-hidden="true"></i><div><strong>Tutor Teológico <small class="tutor-beta-badge">BETA</small></strong><span>Estude temas bíblicos com fontes identificadas.</span></div></button>
+          <button type="button" onclick="navigateTo('pulpito')" class="app-destination-card"><i class="fas fa-pen-nib" aria-hidden="true"></i><div><strong>Púlpito</strong><span>Prepare e organize suas mensagens.</span></div></button>
           <a href="harpa.html" class="app-destination-card"><i class="fas fa-music" aria-hidden="true"></i><div><strong>Harpa Cristã</strong><span>Encontre hinos por número, título ou trecho.</span></div></a>
         </div>
         <div id="word-continue-reading" class="app-hub-section hidden"></div>
+      </section>
+
+      <section id="pulpito" class="app-hub hidden" aria-labelledby="pulpito-title">
+        <header class="app-hub-header"><p class="app-eyebrow">Palavra · Espaço ministerial</p><h2 id="pulpito-title">Púlpito</h2><p>Do primeiro pensamento à mensagem. Seus esboços são privados.</p></header>
+        <div id="pulpito-root"></div>
       </section>
 
       <!-- SECT: TUTOR TEOLOGICO -->

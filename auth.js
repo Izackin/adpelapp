@@ -77,6 +77,7 @@ function setAuthSessionUser(user){
     _profileCacheTime=0;
   }
   currentUser=next;
+  window.ADPELPulpito?.sessionChanged(next?.id || null);
   return authSessionGeneration;
 }
 function isAuthSessionCurrent(uid,generation){
@@ -131,7 +132,7 @@ async function initAuth() {
       if(previousUserId!==uid){
         if(previousUserId&&typeof closeCourseModal==='function')closeCourseModal();
         updateAuthUI(true,{skipSectionLoad:true,skipJourneyInit:true});
-        if(previousUserId&&typeof navigateTo==='function'&&typeof currentSection!=='undefined'&&['courses','library','certificate','profile','community','tutor'].includes(currentSection))navigateTo('home');
+        if(previousUserId&&typeof navigateTo==='function'&&typeof currentSection!=='undefined'&&['courses','library','certificate','profile','community','tutor','pulpito'].includes(currentSection))navigateTo('home');
       }
       if (previousUserId !== currentUser.id && typeof resetAppNotificationSession === 'function') {
         resetAppNotificationSession(currentUser.id);
@@ -171,7 +172,7 @@ async function initAuth() {
         hidePushPermissionPrompt(false);
       }
       updateAuthUI(false);
-      if(typeof navigateTo==='function' && typeof currentSection!=='undefined' && ['courses','library','certificate','profile','community','tutor'].includes(currentSection))navigateTo('home');
+      if(typeof navigateTo==='function' && typeof currentSection!=='undefined' && ['courses','library','certificate','profile','community','tutor','pulpito'].includes(currentSection))navigateTo('home');
       else if(typeof loadHomeData==='function' && typeof currentSection!=='undefined' && ['home','community-hub'].includes(currentSection))loadHomeData(true);
       // Atualizar banner de boas-vindas
       if (typeof updateBannerWelcome === 'function') {

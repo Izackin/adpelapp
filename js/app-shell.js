@@ -14,6 +14,7 @@
     word: 'word',
     bible: 'word',
     tutor: 'word',
+    pulpito: 'word',
     learn: 'learn',
     courses: 'learn',
     certificate: 'learn',
