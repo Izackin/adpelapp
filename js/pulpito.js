@@ -184,6 +184,7 @@ function importUI(host){
 function closeReader(){
  const r=reader;if(!r)return;reader=null;clearInterval(r.timer);
  if(r.wake)r.wake.release().catch(()=>{});
+ if(document.fullscreenElement===r.frame&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
  if(r.dialog.open)r.dialog.close();r.dialog.remove();
  if(r.focus?.isConnected)r.focus.focus({preventScroll:true});
 }
@@ -200,17 +201,18 @@ function startReader(d){
  const dialog=el('dialog',undefined,'pulpito-reader');
  dialog.setAttribute('aria-label','Modo pregação');
  if(typeof dialog.showModal!=='function'){status('Modo pregação indisponível neste navegador.');return;}
- const r={dialog,groups,index:0,continuous:false,started:Date.now(),focus:document.activeElement,wake:null,wakePending:false,timer:null};reader=r;
+ const frame=el('div',undefined,'pulpito-reader-frame');
+ const r={dialog,frame,groups,index:0,continuous:false,immersive:false,started:Date.now(),focus:document.activeElement,wake:null,wakePending:false,timer:null};reader=r;
  const header=el('header',undefined,'pulpito-reader-header'),brand=el('div',undefined,'pulpito-reader-brand'),tools=el('div',undefined,'pulpito-reader-tools');
- const time=el('span','00:00','pulpito-reader-clock');time.setAttribute('aria-label','Tempo de ministração');brand.append(el('span','MODO PREGAÇÃO'),time);
+ const time=el('button','00:00','pulpito-reader-clock');time.type='button';time.setAttribute('aria-label','Tempo de ministração; alternar tela cheia');time.title='Toque para mostrar ou ocultar os controles';time.addEventListener('click',()=>setImmersive(!r.immersive));brand.append(el('span','MODO PREGAÇÃO'),time);
  const smaller=btn('A−',()=>font(-2)),bigger=btn('A+',()=>font(2));smaller.setAttribute('aria-label','Diminuir letras');bigger.setAttribute('aria-label','Aumentar letras');
- const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});tools.append(smaller,bigger,mode,btn('Sair',closeReader));header.append(brand,tools);
+ const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});const full=btn('Tela cheia',()=>setImmersive(true));tools.append(smaller,bigger,mode,full,btn('Sair',closeReader));header.append(brand,tools);
  const meta=el('div',undefined,'pulpito-reader-meta');meta.append(el('h2',d.title||'Sem título'),el('p',d.reference||'','pulpito-reader-reference'));
  const jump=el('select');jump.setAttribute('aria-label','Ir para tópico');groups.forEach((g,i)=>{const opt=el('option',(i+1)+'. '+g.title);opt.value=String(i);jump.append(opt);});jump.addEventListener('change',()=>go(Number(jump.value)));
  const progress=el('p','','pulpito-reader-progress');progress.setAttribute('aria-live','polite');
  const body=el('main',undefined,'pulpito-reader-content');body.tabIndex=0;
  const footer=el('footer',undefined,'pulpito-reader-footer'),prev=btn('← Anterior',()=>go(r.index-1)),next=btn('Próximo →',()=>go(r.index+1),'primary');footer.append(prev,next);
- dialog.append(header,meta,jump,progress,body,footer);
+ frame.append(header,meta,jump,progress,body,footer);dialog.append(frame);
  function font(delta){readerFont=Math.min(34,Math.max(18,readerFont+delta));body.style.setProperty('--pulpito-reader-font',readerFont+'px');smaller.disabled=readerFont===18;bigger.disabled=readerFont===34;}
  function renderGroup(g,i){
   const section=el('section',undefined,'pulpito-reader-section');section.dataset.group=String(i);section.append(el('h3',g.title,'pulpito-reader-heading'));
@@ -232,9 +234,57 @@ function startReader(d){
   if(r.continuous){groups.forEach((g,i)=>body.append(renderGroup(g,i)));const target=body.querySelector('[data-group="'+r.index+'"]');body.scrollTop=target?target.offsetTop:0;}
   else{body.append(renderGroup(groups[r.index],r.index));body.scrollTop=0;}
  }
- dialog.addEventListener('cancel',event=>{event.preventDefault();closeReader();});
+
+ // Preserve the paragraph at the top of the reading area when changing layout.
+ const anchorNodes='h3,h4,p';
+ function captureAnchor(){
+  const top=body.getBoundingClientRect().top;
+  for(const section of body.querySelectorAll('[data-group]')){
+   if(section.getBoundingClientRect().bottom<=top)continue;
+   const nodes=Array.from(section.querySelectorAll(anchorNodes));
+   const at=nodes.findIndex(n=>n.getBoundingClientRect().bottom>top);
+   if(at>=0)return {group:Number(section.dataset.group),at,offset:nodes[at].getBoundingClientRect().top-top};
+  }
+  return {group:r.index,at:0,offset:0};
+ }
+ function restoreAnchor(a){
+  const section=body.querySelector('[data-group="'+a.group+'"]');
+  if(!section)return;
+  const n=section.querySelectorAll(anchorNodes)[a.at]||section;
+  body.scrollTop+=n.getBoundingClientRect().top-body.getBoundingClientRect().top-a.offset;
+ }
+ function setImmersive(on,fromBrowser=false){
+  if(reader!==r||on===r.immersive)return;
+  const anchor=captureAnchor();r.index=anchor.group;r.immersive=on;
+  dialog.classList.toggle('pulpito-immersive',on);
+  time.setAttribute('aria-pressed',String(on));
+  if(on&&!r.continuous){r.continuous=true;draw();}
+  else{jump.value=String(r.index);progress.textContent=(r.continuous?'Selecionado: ':'Parte ')+(r.index+1)+' de '+groups.length;prev.disabled=r.index===0;next.disabled=r.index===groups.length-1;}
+  restoreAnchor(anchor);body.focus({preventScroll:true});
+  if(on&&!document.fullscreenElement&&document.fullscreenEnabled&&typeof frame.requestFullscreen==='function'){
+   frame.requestFullscreen().then(()=>{
+    if(reader!==r||!r.immersive){if(document.fullscreenElement===frame)document.exitFullscreen().catch(()=>{});return;}
+    restoreAnchor(anchor);
+   }).catch(()=>{}); // CSS still fills the app viewport when native fullscreen is unavailable.
+  }else if(!on&&!fromBrowser&&document.fullscreenElement===frame&&document.exitFullscreen){
+   document.exitFullscreen().then(()=>{if(reader===r&&!r.immersive)restoreAnchor(anchor);}).catch(()=>{});
+  }
+ }
+ frame.addEventListener('fullscreenchange',()=>{
+  if(reader!==r)return;
+  if(document.fullscreenElement===frame)r.nativeFullscreen=true;
+  else if(r.nativeFullscreen){r.nativeFullscreen=false;setImmersive(false,true);}
+ });
+ body.addEventListener('click',()=>{
+  if(r.immersive&&!window.getSelection()?.toString())setImmersive(false);
+ });
+ body.addEventListener('keydown',event=>{
+  if(r.immersive&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setImmersive(false);}
+ });
+
+ dialog.addEventListener('cancel',event=>{event.preventDefault();if(r.immersive)setImmersive(false);else closeReader();});
  dialog.addEventListener('close',()=>{if(reader===r)closeReader();});
- dialog.addEventListener('keydown',event=>{if(event.target===jump||event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();go(r.index+(event.key==='ArrowRight'?1:-1));}});
+ dialog.addEventListener('keydown',event=>{if(event.target===jump||event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();if(r.continuous)r.index=captureAnchor().group;go(r.index+(event.key==='ArrowRight'?1:-1));}});
  document.body.append(dialog);
  try{dialog.showModal();}catch(error){closeReader();status('Não foi possível abrir o modo pregação.');return;}
  draw();r.timer=setInterval(()=>{time.textContent=clock(Date.now()-r.started);},1000);keepAwake(r);

@@ -25,7 +25,7 @@
 .pulpito-reader{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;padding:0;border:0;background:#080d17;color:#f1f5f9;overflow:hidden;box-sizing:border-box;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif}
 .pulpito-reader[open]{display:flex;flex-direction:column;gap:0}
 .pulpito-reader::backdrop{background:#080d17}
-.pulpito-reader-header,.pulpito-reader-meta,.pulpito-reader-footer,.pulpito-reader-progress,.pulpito-reader>select{width:min(100%,820px);margin-inline:auto;box-sizing:border-box}
+.pulpito-reader-header,.pulpito-reader-meta,.pulpito-reader-footer,.pulpito-reader-progress,.pulpito-reader-frame>select{width:min(100%,820px);margin-inline:auto;box-sizing:border-box}
 .pulpito-reader-header{padding:calc(.6rem + env(safe-area-inset-top)) 1rem .5rem;display:flex;flex-direction:column;gap:.5rem}
 .pulpito-reader-brand{display:flex;justify-content:space-between;font-size:.72rem;font-weight:750;letter-spacing:.08em;color:#e8c779}
 .pulpito-reader-clock{font-variant-numeric:tabular-nums;color:#cbd5e1}
@@ -36,7 +36,7 @@
 .pulpito-reader-meta{padding:.25rem 1rem .6rem}
 .pulpito-reader-meta h2{font-size:clamp(.85rem,2.6vw,1rem);line-height:1.35;font-weight:700;color:#cbd5e1;overflow-wrap:anywhere;margin:0}
 .pulpito-reader-reference{font-size:.88rem;color:#e8c779;margin:.3rem 0 0}
-.pulpito-reader>select{width:min(calc(100% - 2rem),788px);min-height:44px;border:1px solid #35445e;background:#111c2e;color:#f1f5f9;border-radius:10px;padding:.5rem;font-size:16px;text-overflow:ellipsis}
+.pulpito-reader-frame>select{width:min(calc(100% - 2rem),788px);min-height:44px;border:1px solid #35445e;background:#111c2e;color:#f1f5f9;border-radius:10px;padding:.5rem;font-size:16px;text-overflow:ellipsis}
 .pulpito-reader-progress{font-size:.75rem;color:#a9b8ce;padding:.4rem 1rem;margin-block:0}
 .pulpito-reader-content{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:contain;scrollbar-gutter:stable;width:min(100%,820px);margin-inline:auto;padding:0 1rem 1.2rem;box-sizing:border-box;font-size:var(--pulpito-reader-font,24px);line-height:1.55}
 .pulpito-reader-section{padding:.6rem 0 1rem;overflow-wrap:anywhere}
@@ -54,3 +54,19 @@
 .pulpito-reader-footer{display:flex;gap:.75rem;padding:.65rem 1rem calc(.65rem + env(safe-area-inset-bottom));border-top:1px solid #26334a}
 .pulpito-reader-footer .pulpito-button{min-height:52px;font-size:1rem}
 .pulpito-reader :focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+
+/* Tela cheia: somente o conteúdo e o cronômetro. Sem limite de largura. */
+.pulpito-reader-frame{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;height:100%;background:#080d17;color:#f1f5f9;box-sizing:border-box}
+.pulpito-reader-frame:fullscreen{width:100%;height:100%;max-width:none;max-height:none}
+.pulpito-reader-clock{appearance:none;border:0;background:transparent;padding:0;color:#cbd5e1;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.pulpito-reader.pulpito-immersive .pulpito-reader-tools,
+.pulpito-reader.pulpito-immersive .pulpito-reader-meta,
+.pulpito-reader.pulpito-immersive .pulpito-reader-frame>select,
+.pulpito-reader.pulpito-immersive .pulpito-reader-progress,
+.pulpito-reader.pulpito-immersive .pulpito-reader-footer,
+.pulpito-reader.pulpito-immersive .pulpito-reader-brand>span{display:none!important}
+.pulpito-reader.pulpito-immersive .pulpito-reader-header{width:100%;max-width:none;margin:0;gap:0;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+.pulpito-reader.pulpito-immersive .pulpito-reader-brand{justify-content:flex-end;letter-spacing:0}
+.pulpito-reader.pulpito-immersive .pulpito-reader-clock{min-height:28px;padding:2px 6px;font-size:13px}
+.pulpito-reader.pulpito-immersive .pulpito-reader-content{width:100%;max-width:none;margin:0;min-height:0;flex:1;scrollbar-gutter:auto;padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.pulpito-reader.pulpito-immersive .pulpito-reader-section{padding-top:0}
