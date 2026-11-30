@@ -21,6 +21,33 @@
 #pulpito-root details summary{cursor:pointer;min-height:44px;align-content:center;overflow-wrap:anywhere}
 #pulpito-root input[type=file]{max-width:100%;overflow:hidden}
 
+/* Banco de inspirações privado, independente do leitor. */
+.pulpito-inspiration-dialog{width:min(94vw,720px);max-height:90vh;max-height:90dvh;padding:0;border:1px solid #35445e;border-radius:18px;background:#0f172a;color:#f1f5f9;box-sizing:border-box}
+.pulpito-inspiration-dialog[open]{display:flex;flex-direction:column}
+.pulpito-inspiration-dialog::backdrop{background:#020617cc}
+.pulpito-inspiration-header{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;border-bottom:1px solid #35445e}
+.pulpito-inspiration-header h2{font-size:1.25rem;color:#f7d98e;font-weight:750}
+.pulpito-inspiration-main{overflow:auto;min-height:0;display:grid;gap:.85rem;padding:1rem;overscroll-behavior:contain}
+.pulpito-inspiration-dialog .pulpito-button{min-height:44px;padding:.55rem .8rem;border:1px solid #40506a;border-radius:10px;background:#18253b;color:#f1f5f9;font-weight:650;cursor:pointer}
+.pulpito-inspiration-dialog .pulpito-button.primary{background:#2563eb;border-color:#2563eb}
+.pulpito-inspiration-dialog .pulpito-button.danger{color:#fda4af}
+.pulpito-inspiration-dialog .pulpito-button[aria-pressed=true]{color:#f7d98e}
+.pulpito-inspiration-dialog button:disabled{opacity:.45;cursor:default}
+.pulpito-inspiration-dialog .pulpito-muted{font-size:.85rem;color:#aab9cf;overflow-wrap:anywhere}
+.pulpito-inspiration-filters,.pulpito-inspiration-card,.pulpito-inspiration-list{display:grid;gap:.75rem;min-width:0}
+.pulpito-inspiration-card{padding:.9rem;border:1px solid #35445e;border-radius:12px;background:#111c2e;overflow-wrap:anywhere}
+.pulpito-inspiration-card h3{font-weight:750;font-size:1.05rem}
+.pulpito-inspiration-dialog .pulpito-field{display:grid;gap:.35rem;font-size:.85rem;font-weight:600}
+.pulpito-inspiration-dialog input:not([type=checkbox]),.pulpito-inspiration-dialog textarea,.pulpito-inspiration-dialog select{width:100%;min-height:44px;padding:.65rem;border:1px solid #40506a;border-radius:10px;background:#080f1e;color:#f1f5f9;font-size:16px;box-sizing:border-box}
+.pulpito-inspiration-dialog textarea{min-height:110px;resize:vertical}
+.pulpito-inspiration-favorite,.pulpito-inspiration-dialog .pulpito-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.pulpito-inspiration-favorite{min-height:44px}
+.pulpito-inspiration-reference{color:#93c5fd}
+.pulpito-inspiration-dialog summary{cursor:pointer;min-height:44px;align-content:center}
+.pulpito-inspiration-dialog .pulpito-preview-text{white-space:pre-wrap;padding:.4rem 0}
+.pulpito-inspiration-dialog :focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+@media(max-width:500px){.pulpito-inspiration-dialog{width:100%;max-width:100%;max-height:100dvh;border-radius:0}.pulpito-inspiration-header{padding-top:calc(1rem + env(safe-area-inset-top))}.pulpito-inspiration-main{padding-bottom:calc(1rem + env(safe-area-inset-bottom))}}
+
 /* Leitura ministerial independente do editor e da navegação global. */
 .pulpito-reader{position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;padding:0;border:0;background:#080d17;color:#f1f5f9;overflow:hidden;box-sizing:border-box;overscroll-behavior:contain;font-family:Inter,system-ui,sans-serif}
 .pulpito-reader[open]{display:flex;flex-direction:column;gap:0}

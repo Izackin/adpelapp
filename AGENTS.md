@@ -771,6 +771,10 @@ As acoes da selecao ficam no fluxo do texto apos o ultimo versiculo do intervalo
 
 Em 27/11/2026, por decisao do responsavel, o Modo Estudo foi retirado das duas telas, incluindo originais, Strong, concordancia, comentarios, referencias cruzadas, HelloAO, traducao e editor/geracao em lote. Nao reativar sem solicitacao explicita. Migrations historicas, dados e licencas no Supabase foram preservados; nao executar limpeza destrutiva nem importacoes do acervo. O relatorio e manifesto historicos documentam a procedencia. A leitura, traducoes biblicas e dados pessoais continuam ativos.
 
+## Banco de inspirações (Púlpito v1.8)
+
+Área privada dentro do Púlpito, com cadastro, edição, exclusão, favoritos, sete categorias, filtro no servidor e busca textual na página de até 24 registros. Tabela `sermon_inspirations` com RLS de autor, grants por coluna e revisão otimista; migration 20261130122028 aplicada no projeto ADPEL. Ações Criar esboço e Inserir no esboço copiam a inspiração para um bloco conforme categoria; não vinculam nem alteram a inspiração original. Respeitam 60 blocos e campos do formato PULPITO/1. Respostas assíncronas descartadas na troca de sessão e dialog fechado. Online apenas; o conteúdo copiado para o esboço pode ser salvo offline pelo fluxo existente. Sem IA. Testar CRUD, favoritos, filtros, inserção, criação e troca de conta em mobile.
+
 ## Púlpito (v1)
 
 Módulo privado na aba Palavra (`#pulpito`), com `js/pulpito.js`, `pulpito.css` e `pulpito-schema.sql` (SQL manual isolado, a aplicar antes de publicar). Editor de blocos em texto simples, seis modelos, rascunho/pronto, busca por página, duplicação, exclusão, autosave em 900 ms e revisão otimista. A sessão limpa a UI e invalida respostas antigas; RLS restringe ao autor. Não usa localStorage nem IA; modo púlpito, exportação e offline ficam para etapas futuras. Não reativa Modo Estudo. Antes de publicar, testar duas contas, CRUD, erro de rede, conflito de revisão e mobile. Esboços ainda não salvos não sobrevivem a fechar a página; o navegador alerta quando possível.

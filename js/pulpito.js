@@ -168,9 +168,33 @@ function checkPassage(rows,ref){
  return rows;
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections,readingLines,referencesIn,checkPassage,markupParts,plainMarkup,formatSelection,toggleCompleted};return;}
+const INSPIRATION_TYPES={'Pensamento':'Nota pessoal','Versículo':'Referência bíblica','Frase de impacto':'Frase de impacto','Ilustração':'Ilustração','Aplicação prática':'Aplicação prática','Tema de mensagem':'Tópico','Anotação':'Nota pessoal'};
+function inspirationPayload(x){
+ if(!x||!Object.hasOwn(INSPIRATION_TYPES,x.category))throw Error('Categoria inválida.');
+ const clean=(v,max,oneLine=false)=>{if(typeof v!=='string'||v.length>max||(oneLine&&/[\r\n]/.test(v)))throw Error('Verifique o tamanho dos campos.');return v.trim();};
+ const title=clean(x.title,200,true);if(!title)throw Error('Informe um título para a inspiração.');
+ if(typeof x.favorite!=='boolean')throw Error('Favorito inválido.');
+ return {title,category:x.category,reference:clean(x.reference,200,true),content:clean(x.content,8000),favorite:x.favorite};
+}
+function inspirationBlock(x){
+ const p=inspirationPayload(x);return {type:INSPIRATION_TYPES[p.category],title:p.title,text:[p.reference,p.content].filter(Boolean).join('\n')};
+}
+function inspirationOutline(x){
+ const p=inspirationPayload(x),d=newOutline('Livre');d.title=p.title;d.reference=p.reference;d.blocks=[inspirationBlock(p)];return d;
+}
+function appendInspiration(d,x){
+ if(!d||!Array.isArray(d.blocks)||d.blocks.length>=MAX)throw Error('O esboço já atingiu o limite de 60 blocos.');
+ return [...d.blocks,inspirationBlock(x)];
+}
+function inspirationMatches(x,term){
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
+ return normalize([x.title,x.reference,x.content].join(' ')).includes(normalize(term).trim());
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections,readingLines,referencesIn,checkPassage,markupParts,plainMarkup,formatSelection,toggleCompleted,inspirationPayload,inspirationBlock,inspirationOutline,appendInspiration,inspirationMatches};return;}
 let owner=null,epoch=0,draft=null,dirty=false,saving=false,timer=null,busy=false,loaded=false,rows=[],page=0,notice='',message='',search='',importing=false,preview=null,importError='',importText='',importGeneration=0;
 let reader=null,readerFont=24,readerLevel='full';
+let inspirationDialog=null;
 const root=()=>document.getElementById('pulpito-root');
 const uid=()=>getCurrentUserInfo().user?.id||null;
 const valid=(e,u)=>epoch===e&&owner===u&&uid()===u;
@@ -206,7 +230,7 @@ function contentField(value,fn){
 
 const choices=a=>a.map(x=>[x,x]);
 function status(s){message=s;const n=document.getElementById('pulpito-status');if(n)n.textContent=s;}
-function sessionChanged(u){if(u===owner)return;closeReader();document.querySelectorAll('.pulpito-offline-save[open]').forEach(x=>x.close());owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
+function sessionChanged(u){if(u===owner)return;closeInspirations();closeReader();document.querySelectorAll('.pulpito-offline-save[open]').forEach(x=>x.close());owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
 function schedule(){dirty=true;status('Alterações não salvas');clearTimeout(timer);timer=setTimeout(save,900);}
 async function save(){
  if(saving)return;
@@ -481,8 +505,109 @@ async function saveOffline(d){
  });
  dlg.showModal();
 }
+function closeInspirations(){
+ const dialog=inspirationDialog;if(!dialog)return;inspirationDialog=null;
+ if(dialog.open)dialog.close();dialog.remove();
+}
+function openInspirations(target=null){
+ if(!owner||owner!==uid()||inspirationDialog||reader||(target&&draft!==target))return;
+ const e=epoch,u=owner,dialog=el('dialog',undefined,'pulpito-inspiration-dialog');
+ if(typeof dialog.showModal!=='function'){status('Navegador sem suporte a esta área.');return;}
+ inspirationDialog=dialog;dialog.setAttribute('aria-label','Banco de inspirações');
+ const active=()=>inspirationDialog===dialog&&dialog.open&&valid(e,u)&&(!target||draft===target);
+ const table=()=>window.supabaseClient.from('sermon_inspirations');
+ const columns='id,title,category,reference,content,favorite,revision,updated_at';
+ const categories=Object.keys(INSPIRATION_TYPES);let currentPage=0,filter='',favorites=false,term='',items=[],working=false,editing=null;
+ const head=el('header',undefined,'pulpito-inspiration-header'),title=el('h2','Banco de inspirações'),exit=btn('Voltar',closeInspirations);
+ head.append(title,exit);
+ const main=el('div',undefined,'pulpito-inspiration-main');
+ const description=el('p',target?'Escolha uma inspiração para acrescentar ao esboço atual. A ideia original permanece guardada.':'Guarde ideias, versículos, pensamentos e ilustrações para usar em futuras mensagens. Somente você pode acessá-los.','pulpito-muted');
+ const message=el('p','','pulpito-muted');message.setAttribute('role','status');
+ const filters=el('fieldset',undefined,'pulpito-inspiration-filters'),newButton=btn('+ Nova inspiração',()=>form(null),'primary');
+ const category=select('Categoria',[['','Todas'],...choices(categories)],'',v=>{filter=v;currentPage=0;load();});
+ const favorite=el('label',undefined,'pulpito-inspiration-favorite'),check=el('input');check.type='checkbox';check.addEventListener('change',()=>{favorites=check.checked;currentPage=0;load();});favorite.append(check,el('span','Somente favoritas'));
+ const searchField=field('Buscar nesta página','',v=>{term=v;drawList();},false,200,'Título, referência ou conteúdo');
+ filters.append(newButton,category,favorite,searchField);
+ const formHost=el('div',undefined,'pulpito-inspiration-formhost'),list=el('div',undefined,'pulpito-inspiration-list'),pager=el('div',undefined,'pulpito-actions');
+ const prev=btn('← Anterior',()=>{if(!working&&currentPage>0){currentPage--;load();}}),next=btn('Próxima →',()=>{if(!working&&items.length>24){currentPage++;load();}}),pageLabel=el('span','Página 1'),refresh=btn('Atualizar',()=>load());
+ pager.append(prev,pageLabel,next,refresh);main.append(description,message,filters,formHost,list,pager);dialog.append(head,main);
+ const setMessage=s=>{message.textContent=s;};
+ function busyState(on){
+  working=on;filters.disabled=on;prev.disabled=on||currentPage===0;next.disabled=on||items.length<=24;refresh.disabled=on;
+  for(const button of list.querySelectorAll('button'))button.disabled=on;
+  for(const button of formHost.querySelectorAll('button'))button.disabled=on;
+ }
+ function resetForm(){editing=null;formHost.replaceChildren();}
+ function use(item){
+  if(!active()||working)return;
+  try{
+   if(target){target.blocks=appendInspiration(target,item);closeInspirations();schedule();render();status('Inspiração adicionada como novo bloco.');}
+   else{if(draft)return;draft=inspirationOutline(item);closeInspirations();notice='';schedule();render();}
+  }catch(error){setMessage(error.message);}
+ }
+ function drawList(){
+  if(!active())return;list.replaceChildren();
+  const visible=items.slice(0,24).filter(x=>inspirationMatches(x,term));
+  if(!visible.length)list.append(el('p',items.length?'Nenhuma inspiração corresponde à busca nesta página.':'Nenhuma inspiração encontrada. Salve a primeira!','pulpito-muted'));
+  for(const x of visible){
+   const card=el('article',undefined,'pulpito-inspiration-card'),actions=el('div',undefined,'pulpito-actions');
+   const star=btn(x.favorite?'★ Favorita':'☆ Favoritar',()=>mutate(x,{favorite:!x.favorite}));star.setAttribute('aria-pressed',String(x.favorite));
+   actions.append(btn(target?'Inserir no esboço':'Criar esboço',()=>use(x),'primary'),star,btn('Editar',()=>form(x)),btn('Excluir',()=>removeIdea(x),'danger'));
+   card.append(el('small',x.category,'pulpito-muted'),el('h3',x.title));
+   if(x.reference)card.append(el('p',x.reference,'pulpito-inspiration-reference'));
+   if(x.content){const detail=el('details');detail.append(el('summary','Ver conteúdo'),el('p',x.content,'pulpito-preview-text'));card.append(detail);}
+   card.append(actions);list.append(card);
+  }
+  pageLabel.textContent='Página '+(currentPage+1);busyState(working);
+ }
+ async function load(){
+  if(!active()||working)return;busyState(true);setMessage('Carregando inspirações…');
+  try{
+   let q=table().select(columns).eq('user_id',u);
+   if(filter)q=q.eq('category',filter);if(favorites)q=q.eq('favorite',true);
+   const {data,error}=await q.order('updated_at',{ascending:false}).order('id').range(currentPage*24,currentPage*24+24);
+   if(!active())return;if(error)throw error;items=data||[];setMessage('');
+  }catch(error){if(active()){items=[];setMessage('Não foi possível carregar suas inspirações. Tente atualizar.');}}
+  finally{if(active()){working=false;drawList();}}
+ }
+ async function mutate(x,patch,formMessage=null){
+  if(!active()||working)return;busyState(true);setMessage('Salvando…');
+  try{
+   const q=x?table().update({...patch,revision:x.revision+1}).eq('id',x.id).eq('user_id',u).eq('revision',x.revision):table().insert(patch);
+   const {data,error}=await q.select('id').single();
+   if(!active())return;if(error||!data)throw Error('Não foi possível salvar. Verifique a conexão ou se o registro foi editado em outro dispositivo.');
+   if(formMessage)resetForm();currentPage=0;working=false;await load();
+  }catch(error){if(active()){setMessage(error.message||'Não foi possível salvar.');if(formMessage)formMessage.textContent=error.message;}}
+  finally{if(active())busyState(false);}
+ }
+ async function removeIdea(x){
+  if(!active()||working||!window.confirm('Excluir esta inspiração? Os esboços já criados não serão afetados.'))return;
+  busyState(true);setMessage('Excluindo…');
+  try{
+   const {data,error}=await table().delete().eq('id',x.id).eq('user_id',u).eq('revision',x.revision).select('id').single();
+   if(!active())return;if(error||!data)throw Error('Não foi possível excluir. Atualize a lista e tente novamente.');
+   if(editing?.id===x.id)resetForm();if(items.length===1&&currentPage>0)currentPage--;working=false;await load();
+  }catch(error){if(active())setMessage(error.message);}
+  finally{if(active())busyState(false);}
+ }
+ function form(x){
+  if(!active()||working)return;
+  editing=x;const values=x?{...x}:{title:'',category:categories[0],reference:'',content:'',favorite:false};
+  const c=el('form',undefined,'pulpito-inspiration-card'),errorText=el('p','','pulpito-muted');errorText.setAttribute('role','status');
+  const saveBtn=el('button',x?'Salvar alterações':'Guardar inspiração','pulpito-button primary');saveBtn.type='submit';
+  c.append(el('h3',x?'Editar inspiração':'Nova inspiração'),field('Título',values.title,v=>values.title=v,false,200,'Qual é a ideia?'),select('Categoria',choices(categories),values.category,v=>values.category=v),field('Referência bíblica (opcional)',values.reference,v=>values.reference=v,false,200,'Ex.: 2 Timóteo 2:22'),field('Conteúdo',values.content,v=>values.content=v,true,8000,'Escreva o pensamento, frase ou anotação…'),saveBtn,btn('Cancelar',resetForm),errorText);
+  c.addEventListener('submit',event=>{event.preventDefault();if(working||!active())return;try{const p=inspirationPayload(values);mutate(x,p,errorText);}catch(error){errorText.textContent=error.message;}});
+  formHost.replaceChildren(c);c.querySelector('input')?.focus({preventScroll:true});c.scrollIntoView({block:'nearest'});
+ }
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeInspirations();});
+ dialog.addEventListener('close',()=>{if(inspirationDialog===dialog)closeInspirations();});
+ document.body.append(dialog);
+ try{dialog.showModal();}catch(error){closeInspirations();status('Não foi possível abrir o banco de inspirações.');return;}
+ load();
+}
+
 function start(model){draft=newOutline(model);notice='';schedule();render();}
-function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport),offlineLink());host.append(tools);
+function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport),btn('Banco de inspirações',()=>openInspirations()),offlineLink());host.append(tools);
  if(notice)host.append(el('p',notice,'pulpito-muted'));
  if(!loaded){host.append(btn('Tentar novamente',loadList));return;}
  const list=el('div',undefined,'pulpito-list');
@@ -494,6 +619,7 @@ function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-
 }
 function editor(host){const d=draft,bar=el('div',undefined,'pulpito-toolbar');bar.append(btn('← Meus esboços',back),btn('Ministrar',()=>startReader(d),'primary'),btn('Salvar agora',save),btn('Exportar TXT',()=>exportFile(d,'txt')),btn('Exportar CSV',()=>exportFile(d,'csv')),btn('Salvar offline',()=>saveOffline(d)),offlineLink());const s=el('p',message,'pulpito-muted');s.id='pulpito-status';s.setAttribute('role','status');host.append(bar,s);
  const meta=el('div',undefined,'pulpito-card');meta.append(field('Tema',d.title,v=>{d.title=v;schedule();},false,200,'Qual é a mensagem central?'),field('Texto base',d.reference,v=>{d.reference=v;schedule();},false,200,'Ex.: 2 Timóteo 2:22-26'),select('Situação',[['draft','Rascunho'],['ready','Pronto para ministrar']],d.status,v=>{d.status=v;schedule();}));host.append(meta);
+ const inspire=btn('Inserir inspiração',()=>openInspirations(d));inspire.disabled=d.blocks.length>=MAX;host.append(inspire);
  d.blocks.forEach((b,i)=>{const c=el('article',undefined,'pulpito-card'),a=el('div',undefined,'pulpito-actions');const up=btn('↑',()=>{d.blocks=move(d.blocks,i,i-1);schedule();render();}),down=btn('↓',()=>{d.blocks=move(d.blocks,i,i+1);schedule();render();});up.disabled=i===0;down.disabled=i===d.blocks.length-1;up.setAttribute('aria-label','Mover bloco para cima');down.setAttribute('aria-label','Mover bloco para baixo');const cp=btn('Duplicar',()=>{d.blocks.splice(i+1,0,{...b});schedule();render();});cp.disabled=d.blocks.length>=MAX;
  a.append(el('strong',(i+1)+'. '+b.type),up,down,cp,btn('Remover',()=>{if((b.title||b.text)&&!window.confirm('Remover este bloco?'))return;d.blocks.splice(i,1);schedule();render();},'danger'));c.append(a,field('Título do bloco',b.title,v=>{b.title=v;schedule();}),contentField(b.text,v=>{b.text=v;schedule();}));host.append(c);});
  const a=el('div',undefined,'pulpito-toolbar');let type=TYPES[0];const add=btn('+ Adicionar bloco',()=>{if(d.blocks.length<MAX){d.blocks.push(block(type));schedule();render();}},'primary');add.disabled=d.blocks.length>=MAX;a.append(select('Tipo de bloco',choices(TYPES),type,v=>type=v),add);host.append(a,el('p',d.blocks.length+'/'+MAX+' blocos · '+d.model,'pulpito-muted'));
