@@ -127,3 +127,19 @@
 .pulpito-offline-form input,.pulpito-offline-form button{min-height:44px;padding:.6rem;border:1px solid #35445e;border-radius:10px;background:#101b2e;color:#f1f5f9;font:inherit}
 .pulpito-offline-form button.primary{background:#2563eb;color:white}
 .pulpito-offline-form button:disabled{opacity:.5}
+
+/* Marcação textual segura, preservada em TXT/CSV e no cofre offline. */
+.pulpito-mark-bold{font-weight:800}
+.pulpito-mark-underline{text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:.09em}
+.pulpito-mark-highlight{background:#f7d98e;color:#191408;padding:0 .12em;border-radius:.15em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#pulpito-root .pulpito-format-field{display:grid;gap:.45rem;min-width:0}
+#pulpito-root .pulpito-format-actions{display:flex;flex-wrap:wrap;gap:.4rem}
+#pulpito-root .pulpito-format-actions button{flex:1}
+#pulpito-root .pulpito-format-actions [data-format=bold]{font-weight:800}
+#pulpito-root .pulpito-format-actions [data-format=underline]{text-decoration:underline}
+#pulpito-root .pulpito-format-actions [data-format=highlight]{color:#f7d98e}
+.pulpito-format-preview{padding:.6rem;border:1px solid #35445e;border-radius:8px}
+.pulpito-reader .pulpito-track-check{min-height:44px;white-space:normal;font-size:.8rem;margin-bottom:.4em}
+.pulpito-reader .pulpito-track-check[aria-pressed=true],.pulpito-reader-tools button[aria-pressed=true]{border-color:#34d399;color:#86efac;background:#10241e}
+.pulpito-completed-symbol{color:#86efac;font-size:.78em;vertical-align:baseline}
+.pulpito-reader .pulpito-track-check[hidden],.pulpito-reader .pulpito-completed-symbol[hidden],.pulpito-reader.pulpito-immersive .pulpito-track-check{display:none!important}

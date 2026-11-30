@@ -4,6 +4,7 @@ const RUNTIME_NAME = CACHE_PREFIX + 'runtime';
 const OFFLINE_URL = './offline.html';
 const MAX_RUNTIME_ENTRIES = 80;
 
+// Púlpito v1.7: atualizar o bundle offline para incluir as marcações e o progresso.
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
   './pulpito-offline.html',
