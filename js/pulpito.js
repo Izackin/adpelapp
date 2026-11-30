@@ -191,10 +191,29 @@ function inspirationMatches(x,term){
  return normalize([x.title,x.reference,x.content].join(' ')).includes(normalize(term).trim());
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections,readingLines,referencesIn,checkPassage,markupParts,plainMarkup,formatSelection,toggleCompleted,inspirationPayload,inspirationBlock,inspirationOutline,appendInspiration,inspirationMatches};return;}
+
+function ministerialText(value,max,required=false,oneLine=false){
+ if(typeof value!=='string'||value.length>max||(oneLine&&/[\r\n]/.test(value))||(required&&!value.trim()))throw Error('Preencha os campos obrigatórios e respeite os limites.');
+ return value.trim();
+}
+function ministerialDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<'1900-01-01'||value>'2200-12-31')throw Error('Informe uma data válida.');
+ const d=new Date(value+'T00:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==value)throw Error('Informe uma data válida.');return value;
+}
+function ministerialNumber(value,max,optional=false){
+ if(optional&&(value===''||value==null))return null;
+ if(!/^\d+$/.test(String(value))||!Number.isInteger(Number(value))||Number(value)<1||Number(value)>max)throw Error('Informe um número inteiro de 1 a '+max+'.');return Number(value);
+}
+function historyPayload(v){return {title:ministerialText(v.title,200,true,true),reference:ministerialText(v.reference,200,false,true),preached_on:ministerialDate(v.preached_on),place:ministerialText(v.place,200,false,true),occasion:ministerialText(v.occasion,120,false,true),duration_minutes:ministerialNumber(v.duration_minutes,1440,true),notes:ministerialText(v.notes,4000)};}
+function seriesPayload(v){return {title:ministerialText(v.title,200,true,true),description:ministerialText(v.description,2000)};}
+function seriesPosition(v){return ministerialNumber(v,9999);}
+function localDate(d=new Date()){return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function historySeed(outline=null,minutes=null){return {title:outline?.title||'',reference:outline?.reference||'',preached_on:localDate(),place:'',occasion:'',duration_minutes:minutes,notes:''};}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections,readingLines,referencesIn,checkPassage,markupParts,plainMarkup,formatSelection,toggleCompleted,inspirationPayload,inspirationBlock,inspirationOutline,appendInspiration,inspirationMatches,historyPayload,seriesPayload,seriesPosition,historySeed};return;}
 let owner=null,epoch=0,draft=null,dirty=false,saving=false,timer=null,busy=false,loaded=false,rows=[],page=0,notice='',message='',search='',importing=false,preview=null,importError='',importText='',importGeneration=0;
 let reader=null,readerFont=24,readerLevel='full';
-let inspirationDialog=null;
+let inspirationDialog=null,ministerialDialog=null;
 const root=()=>document.getElementById('pulpito-root');
 const uid=()=>getCurrentUserInfo().user?.id||null;
 const valid=(e,u)=>epoch===e&&owner===u&&uid()===u;
@@ -230,7 +249,7 @@ function contentField(value,fn){
 
 const choices=a=>a.map(x=>[x,x]);
 function status(s){message=s;const n=document.getElementById('pulpito-status');if(n)n.textContent=s;}
-function sessionChanged(u){if(u===owner)return;closeInspirations();closeReader();document.querySelectorAll('.pulpito-offline-save[open]').forEach(x=>x.close());owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
+function sessionChanged(u){if(u===owner)return;closeMinisterial();closeInspirations();closeReader();document.querySelectorAll('.pulpito-offline-save[open]').forEach(x=>x.close());owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
 function schedule(){dirty=true;status('Alterações não salvas');clearTimeout(timer);timer=setTimeout(save,900);}
 async function save(){
  if(saving)return;
@@ -332,7 +351,7 @@ function startReader(d,offline=false){
  const time=el('button','00:00','pulpito-reader-clock');time.type='button';time.setAttribute('aria-label','Tempo de ministração; alternar tela cheia');time.title='Toque para mostrar ou ocultar os controles';time.addEventListener('click',()=>setImmersive(!r.immersive));brand.append(el('span','MODO PREGAÇÃO'),time);
  const smaller=btn('A−',()=>font(-2)),bigger=btn('A+',()=>font(2));smaller.setAttribute('aria-label','Diminuir letras');bigger.setAttribute('aria-label','Aumentar letras');
  const level=el('select');level.className='pulpito-reader-level';level.setAttribute('aria-label','Nível de leitura');for(const [value,label] of Object.entries(LEVELS)){const opt=el('option',label);opt.value=value;level.append(opt);}level.value=readerLevel;level.addEventListener('change',()=>{r.index=captureAnchor().group;readerLevel=level.value;draw();});
- const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});const full=btn('Tela cheia',()=>setImmersive(true));const track=btn('Acompanhar tópicos',()=>{const anchor=captureAnchor();r.tracking=!r.tracking;updateCompletion();restoreAnchor(anchor);});track.setAttribute('aria-pressed','false');tools.append(smaller,bigger,level,mode,track,full,btn('Sair',closeReader));header.append(brand,tools);
+ const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});const full=btn('Tela cheia',()=>setImmersive(true));const track=btn('Acompanhar tópicos',()=>{const anchor=captureAnchor();r.tracking=!r.tracking;updateCompletion();restoreAnchor(anchor);});track.setAttribute('aria-pressed','false');tools.append(smaller,bigger,level,mode,track,full,btn('Sair',closeReader));if(!offline)tools.append(btn('Encerrar e registrar',()=>{if(reader!==r||!owner||owner!==uid())return;const minutes=Math.max(1,Math.min(1440,Math.round((Date.now()-r.started)/60000)));closeReader();openMinisterial('history',d,minutes);}));header.append(brand,tools);
  const meta=el('div',undefined,'pulpito-reader-meta');meta.append(formatted('h2',d.title||'Sem título'),el('p',d.reference||'','pulpito-reader-reference'));
  const jump=el('select');jump.setAttribute('aria-label','Ir para tópico');groups.forEach((g,i)=>{const opt=el('option',(i+1)+'. '+plainMarkup(g.title));opt.value=String(i);jump.append(opt);});jump.addEventListener('change',()=>go(Number(jump.value)));
  const progress=el('p','','pulpito-reader-progress');progress.setAttribute('aria-live','polite');
@@ -606,8 +625,129 @@ function openInspirations(target=null){
  load();
 }
 
+
+function closeMinisterial(){
+ const dialog=ministerialDialog;if(!dialog)return;ministerialDialog=null;if(dialog.open)dialog.close();dialog.remove();
+}
+function openMinisterial(kind,seed=null,minutes=null){
+ if(!owner||owner!==uid()||ministerialDialog||inspirationDialog||reader||!['history','series','attach'].includes(kind))return;
+ if(kind==='attach'&&!seed?.id){status('Salve o esboço antes de adicioná-lo a uma série.');return;}
+ const e=epoch,u=owner,dialog=el('dialog',undefined,'pulpito-inspiration-dialog');
+ if(typeof dialog.showModal!=='function'){status('Navegador sem suporte a esta área.');return;}
+ ministerialDialog=dialog;
+ const active=()=>ministerialDialog===dialog&&dialog.open&&valid(e,u);
+ const table=t=>window.supabaseClient.from(t);
+ let view=kind,parent=null,page=0,items=[],working=false,loadedOK=false;
+ const head=el('header',undefined,'pulpito-inspiration-header'),heading=el('h2',''),exit=btn('Voltar',closeMinisterial);head.append(heading,exit);
+ const main=el('div',undefined,'pulpito-inspiration-main'),desc=el('p','','pulpito-muted'),message=el('p','','pulpito-muted');message.setAttribute('role','status');
+ const toolbar=el('div',undefined,'pulpito-actions'),formHost=el('div'),list=el('div',undefined,'pulpito-inspiration-list'),pager=el('div',undefined,'pulpito-actions');
+ const prev=btn('← Anterior',()=>{if(!working&&page>0){page--;load();}}),next=btn('Próxima →',()=>{if(!working&&items.length>24){page++;load();}}),pageLabel=el('span','Página 1'),refresh=btn('Atualizar',()=>load());
+ pager.append(prev,pageLabel,next,refresh);main.append(desc,message,toolbar,formHost,list,pager);dialog.append(head,main);
+ const setMessage=s=>message.textContent=s;
+ function busyState(on){
+  working=on;for(const b of main.querySelectorAll('button'))b.disabled=on;prev.disabled=on||page===0;next.disabled=on||!loadedOK||items.length<=24;
+ }
+ function resetForm(){formHost.replaceChildren();}
+ function drawHeader(){
+  heading.textContent=view==='history'?'Histórico ministerial':view==='items'?parent.title:view==='attach'?'Adicionar à série':'Séries de pregações';
+  dialog.setAttribute('aria-label',heading.textContent);
+  desc.textContent=view==='history'?'Registre onde e quando ministrou. Os registros permanecem mesmo se o esboço for excluído.':view==='items'?'Organize a sequência pelo número de cada mensagem. Remover um vínculo não exclui o esboço.':view==='attach'?'Escolha uma série para este esboço: '+(seed.title||'Sem título'):'Organize suas mensagens em séries temáticas sem duplicar os esboços.';
+  toolbar.replaceChildren();
+  if(view==='items')toolbar.append(btn('← Todas as séries',()=>switchView('series')));
+  else toolbar.append(btn(view==='history'?'+ Registrar ministração':'+ Nova série',()=>view==='history'?historyForm(null):seriesForm(null),'primary'));
+ }
+ function switchView(v,p=null){if(!active()||working)return;view=v;parent=p;page=0;items=[];loadedOK=false;resetForm();drawHeader();load();}
+ function showForm(title,fields,save){
+  const form=el('form',undefined,'pulpito-inspiration-card'),err=el('p','','pulpito-muted');err.setAttribute('role','status');
+  const submit=el('button','Salvar','pulpito-button primary');submit.type='submit';
+  form.append(el('h3',title),...fields,submit,btn('Cancelar',resetForm),err);
+  form.addEventListener('submit',event=>{event.preventDefault();if(!active()||working)return;try{save(err);}catch(error){err.textContent=error.message;}});
+  formHost.replaceChildren(form);form.querySelector('input')?.focus({preventScroll:true});form.scrollIntoView({block:'nearest'});
+ }
+ function specialField(label,type,value,fn,max=null){
+  const wrap=el('label',undefined,'pulpito-field'),input=el('input');input.type=type;input.value=value??'';if(type==='number'){input.min='1';input.max=String(max);input.step='1';}
+  if(type==='date'){input.min='1900-01-01';input.max='2200-12-31';input.required=true;}
+  input.addEventListener('input',()=>fn(input.value));wrap.append(el('span',label),input);return wrap;
+ }
+ function historyForm(x,initial=null){
+  if(!active()||working)return;const v=x?{...x}:historySeed(initial,initial?minutes:null);
+  showForm(x?'Editar registro':'Registrar ministração',[
+   field('Tema',v.title,t=>v.title=t,false,200),field('Texto bíblico',v.reference,t=>v.reference=t,false,200),
+   specialField('Data da ministração','date',v.preached_on,t=>v.preached_on=t),
+   field('Igreja ou local',v.place,t=>v.place=t,false,200,'Ex.: ADPEL Santo André'),
+   field('Tipo de culto / evento',v.occasion,t=>v.occasion=t,false,120,'Ex.: Culto de jovens'),
+   specialField('Duração em minutos (opcional)','number',v.duration_minutes,t=>v.duration_minutes=t,1440),
+   field('Observações (opcional)',v.notes,t=>v.notes=t,true,4000)
+  ],err=>mutate('sermon_history',x,historyPayload(v),err));
+ }
+ function seriesForm(x){
+  if(!active()||working)return;const v=x?{...x}:{title:'',description:''};
+  showForm(x?'Editar série':'Nova série',[field('Nome da série',v.title,t=>v.title=t,false,200),field('Descrição',v.description,t=>v.description=t,true,2000)],err=>mutate('sermon_series',x,seriesPayload(v),err));
+ }
+ function attachForm(s){
+  let position='1';showForm('Adicionar a '+s.title,[specialField('Número da mensagem','number',position,t=>position=t,9999)],err=>mutate('sermon_series_items',null,{series_id:s.id,outline_id:seed.id,position:seriesPosition(position)},err));
+ }
+ function positionForm(x){
+  let position=x.position;showForm('Alterar ordem',[specialField('Número da mensagem','number',position,t=>position=t,9999)],err=>mutate('sermon_series_items',x,{position:seriesPosition(position)},err));
+ }
+ function drawList(){
+  if(!active())return;list.replaceChildren();
+  if(!items.length&&loadedOK)list.append(el('p',view==='history'?'Nenhuma ministração registrada.':view==='items'?'Esta série ainda não contém mensagens. Adicione esboços pelo editor.':'Nenhuma série encontrada.','pulpito-muted'));
+  for(const x of items.slice(0,24)){
+   const c=el('article',undefined,'pulpito-inspiration-card'),a=el('div',undefined,'pulpito-actions');
+   if(view==='history'){
+    c.append(el('small',x.preached_on.split('-').reverse().join('/'),'pulpito-muted'),el('h3',x.title));
+    if(x.reference)c.append(el('p',x.reference,'pulpito-inspiration-reference'));
+    const info=[x.place,x.occasion,x.duration_minutes?x.duration_minutes+' min':''].filter(Boolean).join(' · ');if(info)c.append(el('p',info));
+    if(x.notes){const detail=el('details');detail.append(el('summary','Observações'),el('p',x.notes,'pulpito-preview-text'));c.append(detail);}
+    a.append(btn('Editar',()=>historyForm(x)),btn('Excluir',()=>removeRow('sermon_history',x,'Excluir este registro do histórico?'),'danger'));
+   }else if(view==='items'){
+    const o=x.sermon_outlines;c.append(el('small','Mensagem '+x.position,'pulpito-muted'),el('h3',o?.title||'Sem título'));if(o?.reference)c.append(el('p',o.reference,'pulpito-inspiration-reference'));
+    a.append(btn('Abrir esboço',()=>{if(!active()||working||draft)return;closeMinisterial();open(x.outline_id);},'primary'),btn('Alterar ordem',()=>positionForm(x)),btn('Remover da série',()=>removeRow('sermon_series_items',x,'Remover o vínculo? O esboço será preservado.'),'danger'));
+   }else{
+    c.append(el('h3',x.title));if(x.description)c.append(el('p',x.description,'pulpito-preview-text'));
+    if(view==='attach')a.append(btn('Adicionar mensagem',()=>attachForm(x),'primary'));
+    else a.append(btn('Ver mensagens',()=>switchView('items',x),'primary'),btn('Editar',()=>seriesForm(x)),btn('Excluir série',()=>removeRow('sermon_series',x,'Excluir a série e seus vínculos? Os esboços serão preservados.'),'danger'));
+   }
+   c.append(a);list.append(c);
+  }
+  pageLabel.textContent='Página '+(page+1);busyState(working);
+ }
+ async function load(){
+  if(!active()||working)return;busyState(true);setMessage('Carregando…');loadedOK=false;
+  try{
+   let q;if(view==='history')q=table('sermon_history').select('id,title,reference,preached_on,place,occasion,duration_minutes,notes').eq('user_id',u).order('preached_on',{ascending:false});
+   else if(view==='items')q=table('sermon_series_items').select('id,outline_id,position,sermon_outlines(title,reference)').eq('user_id',u).eq('series_id',parent.id).order('position');
+   else q=table('sermon_series').select('id,title,description').eq('user_id',u).order('created_at',{ascending:false});
+   const {data,error}=await q.order('id').range(page*24,page*24+24);if(!active())return;if(error)throw error;items=data||[];loadedOK=true;setMessage('');
+  }catch(error){if(active()){items=[];setMessage('Não foi possível carregar. Tente atualizar.');}}
+  finally{if(active()){working=false;drawList();}}
+ }
+ async function mutate(t,x,p,err){
+  if(!active()||working)return;busyState(true);setMessage('Salvando…');
+  try{
+   const q=x?table(t).update(p).eq('id',x.id).eq('user_id',u):table(t).insert(p);
+   const {data,error}=await q.select('id').single();if(!active())return;if(error||!data)throw Error(error?.code==='23505'?'Este esboço já faz parte da série.':'Não foi possível salvar. Verifique a conexão e tente novamente.');
+   resetForm();page=0;working=false;await load();if(active()&&loadedOK)setMessage('Salvo com sucesso.');
+  }catch(error){if(active()){setMessage(error.message);err.textContent=error.message;}}
+  finally{if(active())busyState(false);}
+ }
+ async function removeRow(t,x,question){
+  if(!active()||working||!window.confirm(question))return;busyState(true);setMessage('Excluindo…');
+  try{
+   const {data,error}=await table(t).delete().eq('id',x.id).eq('user_id',u).select('id').single();if(!active())return;if(error||!data)throw Error('Não foi possível excluir.');
+   resetForm();if(items.length===1&&page>0)page--;working=false;await load();
+  }catch(error){if(active())setMessage(error.message);}
+  finally{if(active())busyState(false);}
+ }
+ dialog.addEventListener('cancel',event=>{event.preventDefault();closeMinisterial();});
+ dialog.addEventListener('close',()=>{if(ministerialDialog===dialog)closeMinisterial();});
+ document.body.append(dialog);try{dialog.showModal();}catch(error){closeMinisterial();status('Não foi possível abrir esta área.');return;}
+ drawHeader();if(kind==='history'&&seed)historyForm(null,seed);load();
+}
+
 function start(model){draft=newOutline(model);notice='';schedule();render();}
-function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport),btn('Banco de inspirações',()=>openInspirations()),offlineLink());host.append(tools);
+function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport),btn('Banco de inspirações',()=>openInspirations()),btn('Histórico ministerial',()=>openMinisterial('history')),btn('Séries',()=>openMinisterial('series')),offlineLink());host.append(tools);
  if(notice)host.append(el('p',notice,'pulpito-muted'));
  if(!loaded){host.append(btn('Tentar novamente',loadList));return;}
  const list=el('div',undefined,'pulpito-list');
@@ -619,7 +759,7 @@ function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-
 }
 function editor(host){const d=draft,bar=el('div',undefined,'pulpito-toolbar');bar.append(btn('← Meus esboços',back),btn('Ministrar',()=>startReader(d),'primary'),btn('Salvar agora',save),btn('Exportar TXT',()=>exportFile(d,'txt')),btn('Exportar CSV',()=>exportFile(d,'csv')),btn('Salvar offline',()=>saveOffline(d)),offlineLink());const s=el('p',message,'pulpito-muted');s.id='pulpito-status';s.setAttribute('role','status');host.append(bar,s);
  const meta=el('div',undefined,'pulpito-card');meta.append(field('Tema',d.title,v=>{d.title=v;schedule();},false,200,'Qual é a mensagem central?'),field('Texto base',d.reference,v=>{d.reference=v;schedule();},false,200,'Ex.: 2 Timóteo 2:22-26'),select('Situação',[['draft','Rascunho'],['ready','Pronto para ministrar']],d.status,v=>{d.status=v;schedule();}));host.append(meta);
- const inspire=btn('Inserir inspiração',()=>openInspirations(d));inspire.disabled=d.blocks.length>=MAX;host.append(inspire);
+ const inspire=btn('Inserir inspiração',()=>openInspirations(d));inspire.disabled=d.blocks.length>=MAX;const seriesBtn=btn('Adicionar à série',()=>openMinisterial('attach',d));host.append(inspire,seriesBtn,btn('Registrar ministração',()=>openMinisterial('history',d)));
  d.blocks.forEach((b,i)=>{const c=el('article',undefined,'pulpito-card'),a=el('div',undefined,'pulpito-actions');const up=btn('↑',()=>{d.blocks=move(d.blocks,i,i-1);schedule();render();}),down=btn('↓',()=>{d.blocks=move(d.blocks,i,i+1);schedule();render();});up.disabled=i===0;down.disabled=i===d.blocks.length-1;up.setAttribute('aria-label','Mover bloco para cima');down.setAttribute('aria-label','Mover bloco para baixo');const cp=btn('Duplicar',()=>{d.blocks.splice(i+1,0,{...b});schedule();render();});cp.disabled=d.blocks.length>=MAX;
  a.append(el('strong',(i+1)+'. '+b.type),up,down,cp,btn('Remover',()=>{if((b.title||b.text)&&!window.confirm('Remover este bloco?'))return;d.blocks.splice(i,1);schedule();render();},'danger'));c.append(a,field('Título do bloco',b.title,v=>{b.title=v;schedule();}),contentField(b.text,v=>{b.text=v;schedule();}));host.append(c);});
  const a=el('div',undefined,'pulpito-toolbar');let type=TYPES[0];const add=btn('+ Adicionar bloco',()=>{if(d.blocks.length<MAX){d.blocks.push(block(type));schedule();render();}},'primary');add.disabled=d.blocks.length>=MAX;a.append(select('Tipo de bloco',choices(TYPES),type,v=>type=v),add);host.append(a,el('p',d.blocks.length+'/'+MAX+' blocos · '+d.model,'pulpito-muted'));
