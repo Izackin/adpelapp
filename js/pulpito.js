@@ -96,7 +96,7 @@ function preachingSections(blocks){
 
 const MARKERS={bold:'**',underline:'__',highlight:'=='};
 function markupParts(value){
- const s=String(value),parts=[],re=/\*\*([^*\r\n]+)\*\*|__([^_\r\n]+)__|==([^=\r\n]+)==/g;let at=0;
+ const s=String(value),parts=[],re=/\*\*((?:(?!\*\*)[^\r\n])+)\*\*|__((?:(?!__)[^\r\n])+)__|==((?:(?!==)[^\r\n])+)==/g;let at=0;
  for(const m of s.matchAll(re)){
   if(m.index>at)parts.push({kind:'plain',text:s.slice(at,m.index),start:at,end:m.index});
   const kind=m[1]!==undefined?'bold':m[2]!==undefined?'underline':'highlight';
@@ -119,7 +119,7 @@ function formatSelection(value,start,end,kind,max=12000){
  }
  if(kind==='clear'&&!overlap.length)throw Error('Selecione um trecho já marcado.');
  if(!text.trim()||/[\r\n]/.test(text)||/(\*\*|__|==)/.test(text))throw Error('Marque um trecho de uma única linha, sem outras marcações.');
- if(kind!=='clear'&&text.includes(MARKERS[kind][0]))throw Error('Este trecho contém o caractere de marcação. Selecione outro trecho.');
+ if(kind!=='clear'&&(text.startsWith(MARKERS[kind][0])||text.endsWith(MARKERS[kind][0])))throw Error('Não inclua o caractere delimitador nas extremidades do trecho.');
  const marker=kind==='clear'?'':MARKERS[kind],next=value.slice(0,start)+marker+text+marker+value.slice(end);
  if(next.length>max)throw Error('Limite do conteúdo excedido.');
  return {value:next,start:start+marker.length,end:start+marker.length+text.length};

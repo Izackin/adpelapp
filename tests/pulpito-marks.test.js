@@ -26,3 +26,5 @@ test('controle de tópicos é explícito, reversível e independente do original
  assert.equal(start.size,0);assert.deepEqual([...two],[1,2]);assert.deepEqual([...p.toggleCompleted(two,1,3)],[2]);
  assert.deepEqual([...p.toggleCompleted(two,4,3)],[1,2]);
 });
+
+test('permite um sinal de igualdade dentro do destaque',()=>{const x=p.formatSelection('fé = confiança',0,14,'highlight');assert.equal(p.plainMarkup(x.value),'fé = confiança');assert.equal(p.markupParts(x.value)[0].kind,'highlight');});
