@@ -92,9 +92,47 @@ function preachingSections(blocks){
  return groups;
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections};return;}
+
+const LEVELS={full:'Completo',outline:'Esboço',keys:'Palavras-chave'};
+function readingLines(b,level){
+ const lines=b.text.split(/\r?\n/).filter(s=>s.trim());
+ if(level==='full'||b.type==='Frase de impacto'||b.type==='Referência bíblica')return lines;
+ const cue=s=>/^\s*(?:[-•*]\s+|\d+[.)]\s+|[“"])/u.test(s);
+ if(level==='outline'){
+  if(b.type==='Aplicação prática'||b.type==='Apelo'||b.type==='Conclusão')return lines;
+  return lines.filter((s,i)=>i===0||cue(s));
+ }
+ const bullets=lines.filter(s=>cue(s)&&s.trim().length<=100&&!/^\s*[“"]/.test(s));
+ if(bullets.length)return bullets;
+ if(b.title.trim())return [];
+ if(!lines.length)return [];
+ const first=lines[0].trim();return [first.length<=100?first:first.slice(0,97).replace(/\s+\S*$/,'')+'…'];
+}
+function referencesIn(value,api,base=null){
+ if(!api||!value)return [];
+ const normalized=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const escape=s=>s.replace(/[.*+?^$()|[\]\\]/g,ch=>'\\'+ch);
+ const aliases=[...new Set(api.books.flatMap(b=>[b.name_pt,b.id,...b.aliases]).map(normalized))].sort((a,b)=>b.length-a.length).map(escape);
+ const regex=new RegExp('(?<![\\p{L}\\p{N}])(?:'+aliases.join('|')+')\\s+\\d+\\s*[:,]\\s*\\d+(?:\\s*[-–—]\\s*\\d+)?(?![\\p{L}\\p{N}])','gu');
+ const found=new Map();
+ const add=r=>{if(r)found.set(api.label(r),r);};
+ add(api.parseReference(value));
+ for(const match of normalized(value).matchAll(regex))add(api.parseReference(match[0]));
+ if(base)for(const m of normalized(value).matchAll(/(?:^|[^\p{L}\p{N}])v(?:v|ersiculo)?\.?\s+(\d+)(?:\s*[-–—]\s*(\d+))?(?![\p{L}\p{N}:])/gu))add(api.validate(base.book.id,base.chapter,m[1],m[2]));
+ return [...found.values()];
+}
+function checkPassage(rows,ref){
+ if(!Array.isArray(rows)||!rows.length)throw Error('Passagem não encontrada nesta tradução.');
+ if(ref.verseStart){
+  const nums=new Set(rows.map(v=>Number(v.verse)));
+  for(let n=ref.verseStart;n<=ref.verseEnd;n++)if(!nums.has(n))throw Error('O intervalo completo não está disponível nesta tradução.');
+ }
+ return rows;
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections,readingLines,referencesIn,checkPassage};return;}
 let owner=null,epoch=0,draft=null,dirty=false,saving=false,timer=null,busy=false,loaded=false,rows=[],page=0,notice='',message='',search='',importing=false,preview=null,importError='',importText='',importGeneration=0;
-let reader=null,readerFont=24;
+let reader=null,readerFont=24,readerLevel='full';
 const root=()=>document.getElementById('pulpito-root');
 const uid=()=>getCurrentUserInfo().user?.id||null;
 const valid=(e,u)=>epoch===e&&owner===u&&uid()===u;
@@ -202,33 +240,70 @@ function startReader(d){
  dialog.setAttribute('aria-label','Modo pregação');
  if(typeof dialog.showModal!=='function'){status('Modo pregação indisponível neste navegador.');return;}
  const frame=el('div',undefined,'pulpito-reader-frame');
- const r={dialog,frame,groups,index:0,continuous:false,immersive:false,started:Date.now(),focus:document.activeElement,wake:null,wakePending:false,timer:null};reader=r;
+ const r={dialog,frame,groups,index:0,continuous:false,immersive:false,bibleOpen:false,bibleRequest:0,started:Date.now(),focus:document.activeElement,wake:null,wakePending:false,timer:null};reader=r;
  const header=el('header',undefined,'pulpito-reader-header'),brand=el('div',undefined,'pulpito-reader-brand'),tools=el('div',undefined,'pulpito-reader-tools');
  const time=el('button','00:00','pulpito-reader-clock');time.type='button';time.setAttribute('aria-label','Tempo de ministração; alternar tela cheia');time.title='Toque para mostrar ou ocultar os controles';time.addEventListener('click',()=>setImmersive(!r.immersive));brand.append(el('span','MODO PREGAÇÃO'),time);
  const smaller=btn('A−',()=>font(-2)),bigger=btn('A+',()=>font(2));smaller.setAttribute('aria-label','Diminuir letras');bigger.setAttribute('aria-label','Aumentar letras');
- const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});const full=btn('Tela cheia',()=>setImmersive(true));tools.append(smaller,bigger,mode,full,btn('Sair',closeReader));header.append(brand,tools);
+ const level=el('select');level.className='pulpito-reader-level';level.setAttribute('aria-label','Nível de leitura');for(const [value,label] of Object.entries(LEVELS)){const opt=el('option',label);opt.value=value;level.append(opt);}level.value=readerLevel;level.addEventListener('change',()=>{r.index=captureAnchor().group;readerLevel=level.value;draw();});
+ const mode=btn('Ver tudo',()=>{r.continuous=!r.continuous;draw();});const full=btn('Tela cheia',()=>setImmersive(true));tools.append(smaller,bigger,level,mode,full,btn('Sair',closeReader));header.append(brand,tools);
  const meta=el('div',undefined,'pulpito-reader-meta');meta.append(el('h2',d.title||'Sem título'),el('p',d.reference||'','pulpito-reader-reference'));
  const jump=el('select');jump.setAttribute('aria-label','Ir para tópico');groups.forEach((g,i)=>{const opt=el('option',(i+1)+'. '+g.title);opt.value=String(i);jump.append(opt);});jump.addEventListener('change',()=>go(Number(jump.value)));
  const progress=el('p','','pulpito-reader-progress');progress.setAttribute('aria-live','polite');
  const body=el('main',undefined,'pulpito-reader-content');body.tabIndex=0;
  const footer=el('footer',undefined,'pulpito-reader-footer'),prev=btn('← Anterior',()=>go(r.index-1)),next=btn('Próximo →',()=>go(r.index+1),'primary');footer.append(prev,next);
  frame.append(header,meta,jump,progress,body,footer);dialog.append(frame);
+ const api=window.ADPELBibleReferences,base=api?.parseReference(d.reference)||null;
+ const biblePanel=el('section',undefined,'pulpito-reader-bible');biblePanel.hidden=true;biblePanel.setAttribute('aria-label','Texto bíblico');frame.append(biblePanel);
+ let bibleFocus=null;
+ function closeBible(){
+  if(!r.bibleOpen)return;r.bibleOpen=false;++r.bibleRequest;biblePanel.hidden=true;biblePanel.replaceChildren();
+  for(const n of [header,meta,jump,progress,body,footer])n.inert=false;
+  if(bibleFocus?.isConnected)bibleFocus.focus({preventScroll:true});
+ }
+ async function showBible(ref){
+  if(reader!==r||owner!==uid()||!api)return;
+  const request=++r.bibleRequest;if(!r.bibleOpen)bibleFocus=document.activeElement;r.bibleOpen=true;
+  for(const n of [header,meta,jump,progress,body,footer])n.inert=true;
+  biblePanel.hidden=false;biblePanel.replaceChildren();
+  const top=el('div',undefined,'pulpito-bible-top'),backButton=btn('← Voltar à pregação',closeBible,'primary');
+  top.append(backButton,el('h3',api.label(ref)));biblePanel.append(top);
+  const result=el('div',undefined,'pulpito-bible-verses');result.setAttribute('role','status');result.textContent='Carregando passagem…';biblePanel.append(result);backButton.focus({preventScroll:true});
+  const current=()=>reader===r&&r.bibleOpen&&r.bibleRequest===request&&owner===uid();
+  try{
+   const client=window.supabaseClient;
+   const {data:t,error:te}=await client.from('bible_translations').select('id,code,name,short_name,copyright_notice,attribution,license_type').eq('is_active',true).eq('code','acf').maybeSingle();
+   if(!current())return;if(te||!t)throw Error('Tradução ACF indisponível.');
+   const {data:verses,error:ve}=await client.from('bible_verses').select('verse,text').eq('translation_id',t.id).eq('book_id',ref.book.id).eq('chapter',ref.chapter).eq('is_canonical',true).order('verse');
+   if(!current())return;if(ve)throw Error('Não foi possível carregar a passagem.');
+   const selected=checkPassage((verses||[]).filter(v=>!ref.verseStart||(v.verse>=ref.verseStart&&v.verse<=ref.verseEnd)),ref);
+   result.removeAttribute('role');result.replaceChildren(el('p',t.short_name+' · '+t.name,'pulpito-bible-version'));
+   for(const v of selected){const p=el('p');p.append(el('strong',String(v.verse)+' '),document.createTextNode(v.text));result.append(p);}
+   const rights=[t.license_type,t.copyright_notice,t.attribution].filter(Boolean).join(' · ');if(rights)result.append(el('small',rights,'pulpito-bible-version'));
+  }catch(error){if(current()){result.replaceChildren(el('p',error.message||'Não foi possível consultar a Bíblia.'));result.append(btn('Tentar novamente',()=>showBible(ref)));}}
+ }
+ function referenceButton(ref){const n=btn('📖 '+api.label(ref),event=>showBible(ref));n.classList.add('pulpito-reference-link');return n;}
+ if(base)meta.append(referenceButton(base));
  function font(delta){readerFont=Math.min(34,Math.max(18,readerFont+delta));body.style.setProperty('--pulpito-reader-font',readerFont+'px');smaller.disabled=readerFont===18;bigger.disabled=readerFont===34;}
  function renderGroup(g,i){
   const section=el('section',undefined,'pulpito-reader-section');section.dataset.group=String(i);section.append(el('h3',g.title,'pulpito-reader-heading'));
+  if(i===0&&base)section.append(referenceButton(base));
   for(const [j,b] of g.blocks.entries()){
    const part=el('article',undefined,'pulpito-reader-block');
    part.dataset.tone={'Frase de impacto':'impact','Referência bíblica':'verse','Aplicação prática':'application','Nota pessoal':'note','Ilustração':'illustration'}[b.type]||'plain';
-   if(!(j===0&&g.title===b.title.trim())){part.append(el('span',b.type,'pulpito-reader-label'));if(b.title.trim()&&b.title.trim()!==b.type)part.append(el('h4',b.title,'pulpito-reader-subheading'));}
-   for(const line of b.text.split(/\r?\n/)){if(!line.trim())continue;part.append(el('p',line,/^\s*[“"]/.test(line)?'pulpito-reader-quote':'pulpito-reader-paragraph'));}
-   section.append(part);
+   const lines=readingLines(b,readerLevel),refs=referencesIn(b.title+'\n'+b.text,api,base);
+   const head=j===0&&g.title===b.title.trim();
+   if(readerLevel==='keys'&&!lines.length&&!refs.length&&!b.title.trim())continue;
+   if(!head){if(readerLevel!=='keys'||!b.title.trim())part.append(el('span',b.type,'pulpito-reader-label'));if(b.title.trim()&&b.title.trim()!==b.type)part.append(el('h4',b.title,'pulpito-reader-subheading'));}
+   for(const line of lines)part.append(el('p',line,/^\s*[“"]/.test(line)?'pulpito-reader-quote':'pulpito-reader-paragraph'));
+   if(refs.length){const links=el('div',undefined,'pulpito-reader-references');for(const ref of refs)links.append(referenceButton(ref));part.append(links);}
+   if(part.childNodes.length)section.append(part);
   }
   return section;
  }
  function go(index){if(!Number.isInteger(index)||index<0||index>=groups.length)return;r.index=index;draw();}
  function draw(){
   if(reader!==r)return;
-  body.replaceChildren();jump.value=String(r.index);progress.textContent=(r.continuous?'Selecionado: ':'Parte ')+(r.index+1)+' de '+groups.length;
+  body.replaceChildren();body.dataset.level=readerLevel;jump.value=String(r.index);progress.textContent=(r.continuous?'Selecionado: ':'Parte ')+(r.index+1)+' de '+groups.length;
   mode.textContent=r.continuous?'Por tópico':'Ver tudo';prev.disabled=r.index===0;next.disabled=r.index===groups.length-1;
   font(0);
   if(r.continuous){groups.forEach((g,i)=>body.append(renderGroup(g,i)));const target=body.querySelector('[data-group="'+r.index+'"]');body.scrollTop=target?target.offsetTop:0;}
@@ -275,16 +350,16 @@ function startReader(d){
   if(document.fullscreenElement===frame)r.nativeFullscreen=true;
   else if(r.nativeFullscreen){r.nativeFullscreen=false;setImmersive(false,true);}
  });
- body.addEventListener('click',()=>{
-  if(r.immersive&&!window.getSelection()?.toString())setImmersive(false);
+ body.addEventListener('click',event=>{
+  if(r.immersive&&!event.target.closest('button')&&!window.getSelection()?.toString())setImmersive(false);
  });
  body.addEventListener('keydown',event=>{
-  if(r.immersive&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setImmersive(false);}
+  if(event.target===body&&r.immersive&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setImmersive(false);}
  });
 
- dialog.addEventListener('cancel',event=>{event.preventDefault();if(r.immersive)setImmersive(false);else closeReader();});
+ dialog.addEventListener('cancel',event=>{event.preventDefault();if(r.bibleOpen)closeBible();else if(r.immersive)setImmersive(false);else closeReader();});
  dialog.addEventListener('close',()=>{if(reader===r)closeReader();});
- dialog.addEventListener('keydown',event=>{if(event.target===jump||event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();if(r.continuous)r.index=captureAnchor().group;go(r.index+(event.key==='ArrowRight'?1:-1));}});
+ dialog.addEventListener('keydown',event=>{if(r.bibleOpen||event.target===jump||event.target===level||event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();if(r.continuous)r.index=captureAnchor().group;go(r.index+(event.key==='ArrowRight'?1:-1));}});
  document.body.append(dialog);
  try{dialog.showModal();}catch(error){closeReader();status('Não foi possível abrir o modo pregação.');return;}
  draw();r.timer=setInterval(()=>{time.textContent=clock(Date.now()-r.started);},1000);keepAwake(r);

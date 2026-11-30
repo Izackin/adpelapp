@@ -70,3 +70,20 @@
 .pulpito-reader.pulpito-immersive .pulpito-reader-clock{min-height:28px;padding:2px 6px;font-size:13px}
 .pulpito-reader.pulpito-immersive .pulpito-reader-content{width:100%;max-width:none;margin:0;min-height:0;flex:1;scrollbar-gutter:auto;padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .pulpito-reader.pulpito-immersive .pulpito-reader-section{padding-top:0}
+
+/* Níveis de leitura e Bíblia dentro da própria pregação */
+.pulpito-reader-tools .pulpito-reader-level{flex:1;min-height:44px;min-width:110px;border:1px solid #35445e;border-radius:10px;background:#162238;color:#f1f5f9;padding:.45rem;font-size:16px}
+.pulpito-reader-content[data-level=keys] .pulpito-reader-subheading{font-size:1em;color:#f7d98e}
+.pulpito-reader-content[data-level=keys] .pulpito-reader-block{margin-bottom:.65em}
+.pulpito-reader-references{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .6rem}
+.pulpito-reader .pulpito-reference-link{flex:0 1 auto;display:inline-block;max-width:100%;min-height:44px;white-space:normal;text-align:left;color:#b9d7ff;background:#102038;border-color:#355d87;font-size:.85rem}
+.pulpito-reader-meta .pulpito-reference-link{margin-top:.4rem}
+.pulpito-reader-frame{position:relative}
+.pulpito-reader-bible[hidden]{display:none!important}
+.pulpito-reader-bible{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#080d17;color:#f1f5f9;padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left));box-sizing:border-box}
+.pulpito-bible-top{display:grid;gap:.6rem;padding:.65rem 0;border-bottom:1px solid #35445e}
+.pulpito-bible-top h3{font-size:1.3rem;color:#f7d98e}
+.pulpito-bible-verses{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:1rem 0;font-size:22px;line-height:1.6}
+.pulpito-bible-verses p{margin:0 0 .75em;overflow-wrap:anywhere}
+.pulpito-bible-verses strong{color:#93c5fd;font-size:.75em}
+.pulpito-bible-version{font-size:.8rem;color:#a9b8ce}
