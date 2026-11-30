@@ -6,6 +6,12 @@ const MAX_RUNTIME_ENTRIES = 80;
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
+  './pulpito-offline.html',
+  './pulpito.css',
+  './js/pulpito.js',
+  './js/bible-references.js',
+  './js/pulpito-vault.js',
+  './js/pulpito-offline.js',
   './manifest.json',
   './images/favicon-32.png',
   './images/apple-touch-icon.png',
@@ -88,6 +94,9 @@ async function networkFirst(request, options = {}) {
     await putInRuntimeCache(request, response);
     return response;
   } catch (error) {
+    // Prefer the offline reader's precached bundle over a potentially stale runtime copy.
+    const publicAsset = await caches.match(request, { cacheName: PRECACHE_NAME });
+    if (publicAsset) return publicAsset;
     const cached = await caches.match(request, { cacheName: RUNTIME_NAME });
     if (cached) return cached;
     throw error;
@@ -117,6 +126,10 @@ async function handleNavigation(request) {
   try {
     return await fetch(request, { cache: 'no-store' });
   } catch (error) {
+    if (new URL(request.url).pathname === new URL('./pulpito-offline.html', self.location.href).pathname) {
+      const localReader = await caches.match('./pulpito-offline.html', { cacheName: PRECACHE_NAME });
+      if (localReader) return localReader;
+    }
     const fallback = await caches.match(OFFLINE_URL, { cacheName: PRECACHE_NAME });
     if (fallback) return fallback;
     throw error;

@@ -87,3 +87,16 @@
 .pulpito-bible-verses p{margin:0 0 .75em;overflow-wrap:anywhere}
 .pulpito-bible-verses strong{color:#93c5fd;font-size:.75em}
 .pulpito-bible-version{font-size:.8rem;color:#a9b8ce}
+
+.pulpito-offline-page{margin:0;background:#080d17;color:#f1f5f9;font-family:system-ui,sans-serif;padding:1rem;box-sizing:border-box}
+.pulpito-offline-page #pulpito-root{width:100%}
+.pulpito-offline-page h1{font-size:1.75rem}
+.pulpito-offline-page p{overflow-wrap:anywhere}
+.pulpito-offline-page [hidden],.pulpito-offline-save [hidden]{display:none!important}
+#pulpito-root a.pulpito-button{display:inline-flex;align-items:center;text-decoration:none;box-sizing:border-box}
+.pulpito-offline-save{max-width:min(92vw,480px);width:100%;box-sizing:border-box;border:1px solid #35445e;border-radius:16px;background:#0f172a;color:#e2e8f0;padding:1rem}
+.pulpito-offline-save::backdrop{background:#000a}
+.pulpito-offline-form{display:grid;gap:.75rem}
+.pulpito-offline-form input,.pulpito-offline-form button{min-height:44px;padding:.6rem;border:1px solid #35445e;border-radius:10px;background:#101b2e;color:#f1f5f9;font:inherit}
+.pulpito-offline-form button.primary{background:#2563eb;color:white}
+.pulpito-offline-form button:disabled{opacity:.5}
