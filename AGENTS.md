@@ -786,3 +786,7 @@ Visualização somente leitura em dialog nativo de tela inteira, aberta por Mini
 ### Tela cheia imersiva (v1.3)
 
 Botão Tela cheia no leitor ministerial: leitura contínua em largura integral, sem cabeçalho de tema, índice, rodapé ou botões; cronômetro discreto permanece e alterna os controles. Toque no texto ou Escape recupera controles. Preserva o parágrafo visível ao mudar layout, não modifica o esboço e usa Fullscreen API no contêiner interno quando suportada; fallback CSS ocupa todo o viewport do app. Validar gestos, rolagem, orientação e saída no Android/PWA e desktop.
+
+### Níveis de leitura e Bíblia (v1.4/v1.5)
+
+Completo (default), Esboço (primeira linha e listas/citações, com aplicações, apelo, conclusão e impacto integrais) e Palavras-chave (títulos, itens curtos e frases de impacto; não é resumo semântico). Não alteram PULPITO/1 nem dados. Referências explícitas do catálogo existente e v./vv. relativos ao texto base são botões; a Bíblia abre em painel no próprio leitor, consulta ACF ativa e versículos canônicos com avisos de direitos, sem mudar rota nem progresso bíblico. Falha de consulta não fecha o esboço. Sem nova migration, sem IA. Testar mobile, fullscreen e retorno da Bíblia; offline e demais recursos continuam pendentes.
