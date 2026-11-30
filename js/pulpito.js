@@ -143,7 +143,7 @@ function field(label,value,fn,multi=false,max=200,placeholder=''){const w=el('la
 function select(label,choices,value,fn){const w=el('label',undefined,'pulpito-field'),n=el('select');for(const [v,t] of choices){const o=el('option',t);o.value=v;n.append(o);}n.value=value;n.addEventListener('change',()=>fn(n.value));w.append(el('span',label),n);return w;}
 const choices=a=>a.map(x=>[x,x]);
 function status(s){message=s;const n=document.getElementById('pulpito-status');if(n)n.textContent=s;}
-function sessionChanged(u){if(u===owner)return;closeReader();owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
+function sessionChanged(u){if(u===owner)return;closeReader();document.querySelectorAll('.pulpito-offline-save[open]').forEach(x=>x.close());owner=u;++epoch;clearTimeout(timer);timer=null;draft=null;dirty=false;saving=false;busy=false;loaded=false;rows=[];page=0;notice='';message='';search='';importing=false;preview=null;importError='';importText='';++importGeneration;root()?.replaceChildren();}
 function schedule(){dirty=true;status('Alterações não salvas');clearTimeout(timer);timer=setTimeout(save,900);}
 async function save(){
  if(saving)return;
@@ -232,8 +232,8 @@ async function keepAwake(r){
  try{const lock=await navigator.wakeLock.request('screen');if(reader!==r){await lock.release();return;}r.wake=lock;lock.addEventListener('release',()=>{if(r.wake===lock)r.wake=null;});}catch(error){}finally{r.wakePending=false;}
 }
 function clock(ms){const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-function startReader(d){
- if(!owner||owner!==uid()||reader)return;
+function startReader(d,offline=false){
+ if(reader||(!offline&&(!owner||owner!==uid())))return;
  const groups=preachingSections(d.blocks);
  if(!groups.length){status('Adicione conteúdo antes de ministrar.');return;}
  const dialog=el('dialog',undefined,'pulpito-reader');
@@ -261,14 +261,15 @@ function startReader(d){
   if(bibleFocus?.isConnected)bibleFocus.focus({preventScroll:true});
  }
  async function showBible(ref){
-  if(reader!==r||owner!==uid()||!api)return;
+  if(reader!==r||(!offline&&owner!==uid())||!api)return;
   const request=++r.bibleRequest;if(!r.bibleOpen)bibleFocus=document.activeElement;r.bibleOpen=true;
   for(const n of [header,meta,jump,progress,body,footer])n.inert=true;
   biblePanel.hidden=false;biblePanel.replaceChildren();
   const top=el('div',undefined,'pulpito-bible-top'),backButton=btn('← Voltar à pregação',closeBible,'primary');
   top.append(backButton,el('h3',api.label(ref)));biblePanel.append(top);
   const result=el('div',undefined,'pulpito-bible-verses');result.setAttribute('role','status');result.textContent='Carregando passagem…';biblePanel.append(result);backButton.focus({preventScroll:true});
-  const current=()=>reader===r&&r.bibleOpen&&r.bibleRequest===request&&owner===uid();
+  const current=()=>reader===r&&r.bibleOpen&&r.bibleRequest===request&&(offline||owner===uid());
+  if(offline){result.textContent='A consulta bíblica precisa de internet. Os versículos escritos no próprio esboço continuam disponíveis.';return;}
   try{
    const client=window.supabaseClient;
    const {data:t,error:te}=await client.from('bible_translations').select('id,code,name,short_name,copyright_notice,attribution,license_type').eq('is_active',true).eq('code','acf').maybeSingle();
@@ -366,8 +367,51 @@ function startReader(d){
 }
 document.addEventListener('visibilitychange',()=>{if(reader&&document.visibilityState==='visible')keepAwake(reader);});
 
+
+function offlineLink(){
+ const a=el('a','Abrir cópias offline','pulpito-button');a.href='pulpito-offline.html';return a;
+}
+async function saveOffline(d){
+ if(!owner||owner!==uid()||!d)return;
+ const vault=window.ADPELPulpitoVault;
+ if(!vault||!window.isSecureContext||!window.crypto?.subtle){status('O armazenamento protegido não está disponível neste navegador.');return;}
+ if(!d.id||dirty||saving){status('Salve o esboço na sua conta antes de preparar a cópia offline.');return;}
+ const e=epoch,u=owner,id=d.id;let txt;try{txt=toTXT(d);}catch(error){status(error.message);return;}
+ let raw;
+ try{raw=vault.load();}catch(error){status('Armazenamento local indisponível.');return;}
+ const dlg=el('dialog',undefined,'pulpito-offline-save');
+ if(typeof dlg.showModal!=='function'){status('Navegador sem suporte ao modo offline.');return;}
+ const form=el('form',undefined,'pulpito-offline-form'),p=el('input');p.type='password';p.minLength=12;p.maxLength=256;p.required=true;p.autocomplete='new-password';p.placeholder='Senha offline (mín. 12 caracteres)';p.setAttribute('aria-label','Senha offline');
+ const confirm=el('input');confirm.type='password';confirm.minLength=12;confirm.maxLength=256;confirm.required=!raw;confirm.autocomplete='new-password';confirm.placeholder='Repita a senha offline';confirm.setAttribute('aria-label','Confirme a senha offline');confirm.hidden=!!raw;
+ const msg=el('p','', 'pulpito-muted');msg.setAttribute('role','status');
+ const submit=el('button','Salvar cópia protegida','pulpito-button primary');submit.type='submit';
+ const dismiss=btn('Cancelar',()=>dlg.close());
+ form.append(el('h3','Preparar para pregar offline'),el('p','Guarde uma cópia neste dispositivo, com uma senha exclusiva. Ela não sincroniza alterações automaticamente. A senha não é a do seu login e não pode ser recuperada.'),p,confirm,submit,dismiss,msg);dlg.append(form);document.body.append(dlg);
+ dlg.addEventListener('close',()=>{p.value='';confirm.value='';dlg.remove();});
+ let pending=false;
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(pending)return;
+  if(!raw&&p.value!==confirm.value){msg.textContent='As senhas não coincidem.';return;}
+  if(!valid(e,u)||draft!==d||!dlg.open)return;
+  pending=true;submit.disabled=true;msg.textContent='Protegendo cópia…';
+  try{
+   // Verify all public reader assets are available before claiming offline readiness.
+   if(!navigator.serviceWorker?.controller||!window.caches)throw Error('Atualize o aplicativo antes de preparar o acesso offline.');
+   for(const path of ['pulpito-offline.html','pulpito.css','js/pulpito.js','js/bible-references.js','js/pulpito-vault.js','js/pulpito-offline.js']){
+    if(!await caches.match(new URL(path,location.href).href,{cacheName:'adpel-pwa-precache'}))throw Error('Os recursos offline ainda não estão prontos. Reabra o aplicativo e tente novamente.');
+   }
+   const v=raw?await vault.unseal(raw,p.value):{owner:u,items:[]};
+   const updated=vault.upsert(v,u,{id,txt,savedAt:new Date().toISOString()});
+   const encrypted=await vault.seal(updated,p.value);
+   if(!valid(e,u)||draft!==d||!dlg.open)return;
+   vault.write(raw,encrypted);dlg.close();status('Cópia offline protegida salva neste dispositivo. Teste em Abrir cópias offline.');
+  }catch(error){if(dlg.open)msg.textContent=error.message||'Não foi possível salvar a cópia.';}
+  finally{pending=false;submit.disabled=false;}
+ });
+ dlg.showModal();
+}
 function start(model){draft=newOutline(model);notice='';schedule();render();}
-function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport));host.append(tools);
+function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-toolbar');tools.append(select('Modelo inicial',choices(Object.keys(MODELS)),model,v=>model=v),btn('+ Novo esboço',()=>start(model),'primary'),btn('Importar esboço',showImport),offlineLink());host.append(tools);
  if(notice)host.append(el('p',notice,'pulpito-muted'));
  if(!loaded){host.append(btn('Tentar novamente',loadList));return;}
  const list=el('div',undefined,'pulpito-list');
@@ -377,7 +421,7 @@ function listUI(host){let model='Livre';const tools=el('div',undefined,'pulpito-
  host.append(field('Buscar nesta página',search,v=>{search=v;draw();},false,200,'Tema ou referência'),list);draw();
  const a=el('div',undefined,'pulpito-actions'),p=btn('Anterior',()=>{page--;loadList();}),n=btn('Próxima',()=>{page++;loadList();});p.disabled=page===0;n.disabled=rows.length<=24;a.append(p,el('span','Página '+(page+1)),n,btn('Atualizar',loadList));host.append(a);
 }
-function editor(host){const d=draft,bar=el('div',undefined,'pulpito-toolbar');bar.append(btn('← Meus esboços',back),btn('Ministrar',()=>startReader(d),'primary'),btn('Salvar agora',save),btn('Exportar TXT',()=>exportFile(d,'txt')),btn('Exportar CSV',()=>exportFile(d,'csv')));const s=el('p',message,'pulpito-muted');s.id='pulpito-status';s.setAttribute('role','status');host.append(bar,s);
+function editor(host){const d=draft,bar=el('div',undefined,'pulpito-toolbar');bar.append(btn('← Meus esboços',back),btn('Ministrar',()=>startReader(d),'primary'),btn('Salvar agora',save),btn('Exportar TXT',()=>exportFile(d,'txt')),btn('Exportar CSV',()=>exportFile(d,'csv')),btn('Salvar offline',()=>saveOffline(d)),offlineLink());const s=el('p',message,'pulpito-muted');s.id='pulpito-status';s.setAttribute('role','status');host.append(bar,s);
  const meta=el('div',undefined,'pulpito-card');meta.append(field('Tema',d.title,v=>{d.title=v;schedule();},false,200,'Qual é a mensagem central?'),field('Texto base',d.reference,v=>{d.reference=v;schedule();},false,200,'Ex.: 2 Timóteo 2:22-26'),select('Situação',[['draft','Rascunho'],['ready','Pronto para ministrar']],d.status,v=>{d.status=v;schedule();}));host.append(meta);
  d.blocks.forEach((b,i)=>{const c=el('article',undefined,'pulpito-card'),a=el('div',undefined,'pulpito-actions');const up=btn('↑',()=>{d.blocks=move(d.blocks,i,i-1);schedule();render();}),down=btn('↓',()=>{d.blocks=move(d.blocks,i,i+1);schedule();render();});up.disabled=i===0;down.disabled=i===d.blocks.length-1;up.setAttribute('aria-label','Mover bloco para cima');down.setAttribute('aria-label','Mover bloco para baixo');const cp=btn('Duplicar',()=>{d.blocks.splice(i+1,0,{...b});schedule();render();});cp.disabled=d.blocks.length>=MAX;
  a.append(el('strong',(i+1)+'. '+b.type),up,down,cp,btn('Remover',()=>{if((b.title||b.text)&&!window.confirm('Remover este bloco?'))return;d.blocks.splice(i,1);schedule();render();},'danger'));c.append(a,field('Título do bloco',b.title,v=>{b.title=v;schedule();}),field('Conteúdo',b.text,v=>{b.text=v;schedule();},true,12000,'Escreva sua ideia, explicação ou aplicação…'));host.append(c);});
@@ -387,4 +431,5 @@ function render(){const h=root();if(!h)return;h.replaceChildren();if(!owner||own
 function activate(){sessionChanged(uid());if(draft||importing||busy||loaded){render();return;}loadList();}
 window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue='';}});
 window.ADPELPulpito={activate,sessionChanged};
+if(document.getElementById('pulpito-offline-root'))window.ADPELPulpitoOfflineReader=Object.freeze({open:txt=>startReader(fromTXT(txt),true),close:closeReader,parse:fromTXT});
 })();
