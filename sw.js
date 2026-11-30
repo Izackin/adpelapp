@@ -94,10 +94,11 @@ async function networkFirst(request, options = {}) {
     await putInRuntimeCache(request, response);
     return response;
   } catch (error) {
-    const cached = await caches.match(request, { cacheName: RUNTIME_NAME });
-    if (cached) return cached;
+    // Prefer the offline reader's precached bundle over a potentially stale runtime copy.
     const publicAsset = await caches.match(request, { cacheName: PRECACHE_NAME });
     if (publicAsset) return publicAsset;
+    const cached = await caches.match(request, { cacheName: RUNTIME_NAME });
+    if (cached) return cached;
     throw error;
   }
 }

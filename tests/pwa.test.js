@@ -227,6 +227,7 @@ async function dispatchFetch(request) {
   assert.match(await response.text(), /Você está sem conexão/);
   response=await dispatchFetch({url:origin+'/pulpito-offline.html',method:'GET',mode:'navigate',destination:'document'});
   assert.equal(await response.text(),'precache:./pulpito-offline.html');
+  await (await cacheApi.open('adpel-pwa-runtime')).put(origin+'/js/pulpito-vault.js',new Response('runtime-antigo'));
   response=await dispatchFetch({url:origin+'/js/pulpito-vault.js',method:'GET',mode:'same-origin',destination:'script'});
   assert.equal(await response.text(),'precache:./js/pulpito-vault.js');
 
