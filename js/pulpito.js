@@ -111,7 +111,7 @@ function readingLines(b,level){
 function referencesIn(value,api,base=null){
  if(!api||!value)return [];
  const normalized=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const escape=s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\if(typeof module!=='undefined'&&module.exports){module.exports={newOutline,block,move,payload,toTXT,fromTXT,toCSV,fromCSV,parseImport,sample,preachingSections};return;}');
+ const escape=s=>s.replace(/[.*+?^$()|[\]\\]/g,ch=>'\\'+ch);
  const aliases=[...new Set(api.books.flatMap(b=>[b.name_pt,b.id,...b.aliases]).map(normalized))].sort((a,b)=>b.length-a.length).map(escape);
  const regex=new RegExp('(?<![\\p{L}\\p{N}])(?:'+aliases.join('|')+')\\s+\\d+\\s*[:,]\\s*\\d+(?:\\s*[-–—]\\s*\\d+)?(?![\\p{L}\\p{N}])','gu');
  const found=new Map();
@@ -262,7 +262,7 @@ function startReader(d){
  }
  async function showBible(ref){
   if(reader!==r||owner!==uid()||!api)return;
-  const request=++r.bibleRequest;r.bibleOpen=true;bibleFocus=document.activeElement;
+  const request=++r.bibleRequest;if(!r.bibleOpen)bibleFocus=document.activeElement;r.bibleOpen=true;
   for(const n of [header,meta,jump,progress,body,footer])n.inert=true;
   biblePanel.hidden=false;biblePanel.replaceChildren();
   const top=el('div',undefined,'pulpito-bible-top'),backButton=btn('← Voltar à pregação',closeBible,'primary');
