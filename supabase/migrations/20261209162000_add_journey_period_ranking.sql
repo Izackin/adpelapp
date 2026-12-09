@@ -170,15 +170,12 @@ begin
     end if;
   end if;
 
-  -- These actions are recorded once per member/day, independent of client input.
-  if action_type in ('daily_visit', 'verse_of_day_read', 'bible_open', 'hymn_opened', 'offering_made') then
-    normalized_source := null;
-  end if;
-
+  -- Keep the pre-migration identity for date-scoped activities. A supplied
+  -- source identifies an occurrence independently of the mission's daily cap.
   unique_event_key := case
     when action_type in ('bible_chapter_read', 'lesson_watched', 'course_completed', 'bible_book_completed')
       then action_type || ':' || normalized_source
-    else action_type || ':' || local_today::text || ':daily'
+    else action_type || ':' || local_today::text || ':' || coalesce(normalized_source, 'daily')
   end;
 
   -- Preserve idempotency for historical keys written before source normalization.

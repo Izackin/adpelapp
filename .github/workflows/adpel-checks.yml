@@ -25,3 +25,32 @@ jobs:
           git ls-files -z '*.js' '*.mjs' | xargs -0 -r -n 1 node --check
       - name: Executar testes JavaScript
         run: node --test tests/*.test.js tests/*.test.mjs
+
+  journey-ranking-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalar cliente PostgreSQL
+        run: command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Executar homologação SQL do ranking
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: test-only
+        run: bash scripts/test-journey-ranking-db.sh

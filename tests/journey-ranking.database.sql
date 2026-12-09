@@ -183,8 +183,12 @@ begin
     raise exception 'Capítulo foi creditado duas vezes';
   end if;
   perform public.record_journey_action('daily_visit');
-  if (public.record_journey_action('daily_visit', 'variacao') ->> 'action_recorded')::boolean is not false then
-    raise exception 'Chave enviada pelo cliente duplicou visita';
+  if (public.record_journey_action('daily_visit', 'daily') ->> 'action_recorded')::boolean is distinct from false then
+    raise exception 'Uma origem equivalente duplicou a visita sem origem';
+  end if;
+  result := public.record_journey_action('daily_visit', 'nova-origem');
+  if (result ->> 'action_recorded')::boolean is distinct from true or (result ->> 'xp_awarded')::integer is distinct from 0 then
+    raise exception 'Uma nova origem deve manter o evento sem repetir XP da missão';
   end if;
   perform public.record_journey_action('verse_of_day_read');
 end $$;

@@ -20,7 +20,7 @@ Na consulta de metadados em modo somente leitura, o Supabase ADPEL apresentou Po
 | Evolução | Compara com a semana ou o mês anterior quando houve cobertura integral e participação nos dois períodos. A melhor posição considera períodos completos já encerrados e é recalculada com a visibilidade atual. |
 | Histórico | A cobertura começa na aplicação da migração. O primeiro período incompleto mostra data e hora de início. Eventos antigos têm recompensa desconhecida e ficam fora das somas temporais. O Geral usa o acumulado existente. |
 
-O registro usa `xp_awarded` e `ranking_points` no evento já existente. Gravação do evento, incremento das duas carteiras e conclusão das missões pertencem à mesma transação. O servidor usa identidade autenticada e horário do banco. Identificadores de capítulo, aula e curso são normalizados, com verificação de chaves antigas. As ações diárias sem referência própria têm chave fixa por membro e dia. A recompensa por aula exige posição válida, curso publicado e acesso ativo quando pago. A conclusão do curso exige evidência de todas as aulas válidas.
+O registro usa `xp_awarded` e `ranking_points` no evento já existente. Gravação do evento, incremento das duas carteiras e conclusão das missões pertencem à mesma transação. O servidor usa identidade autenticada e horário do banco. Identificadores de capítulo, aula e curso são normalizados, com verificação de chaves antigas. Visita, versículo do dia, abertura da Bíblia, hinos e ofertas preservam a chave histórica por membro, dia e origem. Origem vazia usa a chave diária padrão. O reenvio da mesma chave é idempotente antes e depois da migração. Uma origem distinta pode registrar a atividade e alimentar seu contador mesmo após o limite de XP da missão. Chamadas que identificam a atividade por origem devem reenviar a mesma origem para serem deduplicadas. A recompensa por aula exige posição válida, curso publicado e acesso ativo quando pago. A conclusão do curso exige evidência de todas as aulas válidas.
 
 A RPC pública entrega nome, avatar, nível, pontos, posição e evolução dos participantes elegíveis. O objeto pessoal é identificado por `auth.uid()`. A tabela de cobertura fica no schema privado com RLS. A atualização preserva as permissões das tabelas existentes. A UI invalida respostas na troca de conta e usa o relógio do servidor para a contagem regressiva. Dados da RPC seguem fora do cache da PWA.
 
@@ -29,7 +29,8 @@ A RPC pública entrega nome, avatar, nível, pontos, posição e evolução dos 
 | `index.html`, `journey-ranking.css`, `js/journey-ranking.js` | UI, estados, navegação por período e integração com a RPC. |
 | `spiritual-progress.js`, `auth.js` | Integração com a rota existente, legado compatível e limpeza da sessão na UI. |
 | `supabase/migrations/20261209162000_add_journey_period_ranking.sql` | Migração transacional completa, índice parcial, captura de recompensas e consulta do ranking. |
-| `tests/journey-ranking.database.sql` | Regressões SQL em homologação vazia, com rollback. |
+| `tests/journey-ranking.database.sql`, `tests/journey-ranking/`, `tests/journey-ranking.test.js` | Regressões SQL, transição pela RPC antiga e nova, integração HTTP e comportamento da interface. |
+| `scripts/test-journey-ranking-db.sh`, `scripts/test-journey-ranking-http.sh`, `.github/workflows/adpel-checks.yml` | Rotinas locais reproduzíveis e execução do SQL no pipeline. |
 | `AGENTS.md`, `docs/journey-ranking.md` | Arquitetura e operação. |
 
 ## Verificação
@@ -47,9 +48,31 @@ A RPC pública entrega nome, avatar, nível, pontos, posição e evolução dos 
 | Preservação de XP e missões | Passou no SQL. XP e pontos anteriores permaneceram como saldos independentes, as quatro missões fecharam o dia, e a sequência foi atualizada. |
 | Desktop, mobile e troca de conta | Passou no Chromium. Larguras de 320, 390 e 1.360 px, sem rolagem horizontal na seção. Mudança de aba e troca de conta descartaram respostas anteriores. |
 | PWA | Passou na suíte existente e no Chromium com registro de service worker, atualização de um script em cache e fallback de navegação sem conexão. |
-| Regressão JavaScript | Sintaxe dos scripts e 72 testes existentes aprovados. |
+| Regressão JavaScript | 78 testes aprovados. Os seis novos cobrem seleção e corrida entre períodos, posição pessoal, empates, privacidade, erros, troca de conta, níveis e medalhas. |
+| Transição no mesmo dia | Banco descartável executou a RPC anterior, completou parte das missões, aplicou a migração e reenviou as cinco ações com origens antigas. Os reenvios preservaram o histórico, os contadores, a carreira e as missões. Origens novas registraram eventos, e somente a conclusão de uma missão ainda aberta concedeu XP. |
+| Auth e PostgREST | GoTrue 2.199.0, PostgREST 13.0.4 e PostgreSQL 17.6 locais. Passou cadastro, login real, JWT, três períodos, visitante, perfil privado, bloqueio de escrita de XP, leitura dos próprios eventos e quatro requisições concorrentes para a mesma origem. |
 
-O PostgreSQL 17.6 isolado usou as migrações de jornada e privacidade relevantes e uma estrutura mínima para Auth, cursos, Bíblia e eventos. O navegador usou respostas de teste e dados fictícios exclusivamente locais. Restam validar a integração ponta a ponta com PostgREST e Supabase Auth em homologação, a instalação em aparelhos Android/iOS e a latência com o volume operacional. As ações de abrir a tela e ler o versículo continuam sendo sinais de interação. O sistema limita as recompensas conforme as regras vigentes, mas a confirmação de interação não mede leitura efetiva.
+O PostgreSQL 17.6 isolado usou as migrações relevantes e uma estrutura mínima de dependências da Jornada. O teste HTTP usou o schema criado pelo próprio GoTrue, a migração de cadastro de perfis e JWTs emitidos pelo login real. O serviço gerenciado está disponível apenas para produção. A homologação HTTP desta revisão rodou integralmente em loopback. Restam medições com volume operacional e instalação em aparelhos Android/iOS. As ações de abrir a tela e ler o versículo continuam sendo sinais de interação. O sistema limita as recompensas conforme as regras vigentes, mas a confirmação de interação não mede leitura efetiva.
+
+## Reproduzir a homologação
+
+Use um servidor PostgreSQL 17 local e descartável com os clientes `psql`, `createdb` e `dropdb`. As rotinas criam seus próprios bancos e executam as migrações da Jornada. O usuário de testes precisa poder criar bancos e papéis. Configure `PGPORT`, `PGUSER` e `PGPASSWORD` para a instância local, quando aplicável.
+
+```bash
+node --test tests/*.test.js tests/*.test.mjs
+bash scripts/test-journey-ranking-db.sh
+```
+
+Para reproduzir a integração HTTP, use Node.js 22+, `curl`, os binários GoTrue 2.199.0 e PostgREST 13.0.4 e o diretório de migrações que acompanha o GoTrue. Execute a mesma rotina usada na revisão.
+
+```bash
+JOURNEY_GOTRUE=/caminho/gotrue \
+JOURNEY_GOTRUE_MIGRATIONS=/caminho/migrations \
+JOURNEY_POSTGREST=/caminho/postgrest \
+bash scripts/test-journey-ranking-http.sh
+```
+
+A integração usa as portas locais 55434 e 55435. Em caso de conflito, ajuste `JOURNEY_AUTH_PORT` e `JOURNEY_REST_PORT`. A rotina encerra os serviços e remove o banco de teste ao final.
 
 ## Implantação
 
