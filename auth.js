@@ -70,14 +70,18 @@ const PROFILE_CACHE_TTL = 30000; // 30 segundos
 let authSessionGeneration=0;
 function setAuthSessionUser(user){
   const next=user||null;
-  if((currentUser?.id||null)!==(next?.id||null)){
+  const accountChanged=(currentUser?.id||null)!==(next?.id||null);
+  if(accountChanged){
     ++authSessionGeneration;
     currentProfile=null;
     _profileCache=null;
     _profileCacheTime=0;
   }
   currentUser=next;
-  if (typeof window !== 'undefined') window.ADPELPulpito?.sessionChanged(next?.id || null);
+  if (typeof window !== 'undefined') {
+    window.ADPELPulpito?.sessionChanged(next?.id || null);
+    if (accountChanged) window.ADPELRanking?.sessionChanged();
+  }
   return authSessionGeneration;
 }
 function isAuthSessionCurrent(uid,generation){

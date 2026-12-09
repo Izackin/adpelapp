@@ -21,6 +21,8 @@
   <script src="auth.js" defer></script>
   <script src="utils/date-utils.js" defer></script>
   <script src="spiritual-progress.js" defer></script>
+  <script src="js/journey-ranking.js" defer></script>
+  <link rel="stylesheet" href="journey-ranking.css">
   <script src="js/navigation.js" defer></script>
   <script src="js/bible-references.js" defer></script>
   <script src="js/bible.js?v=bible-2.4-reading-tutor" defer></script>
@@ -563,16 +565,26 @@
       </div>
 
       <!-- SECT: RANKING -->
-      <div id="ranking" class="hidden space-y-8">
-        <div class="text-center mb-8">
-          <div class="inline-block p-4 bg-emerald-50 rounded-full mb-4">
-            <i class="fas fa-ranking-star text-4xl text-emerald-500"></i>
+      <section id="ranking" class="hidden journey-rank" aria-labelledby="journey-rank-title">
+        <header class="journey-rank-header">
+          <div class="journey-rank-icon" aria-hidden="true"><i class="fas fa-ranking-star"></i></div>
+          <div>
+            <h2 id="journey-rank-title">Ranking ADPEL</h2>
+            <p>Crescendo juntos na Palavra.</p>
           </div>
-          <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Ranking Geral</h2>
-          <p class="text-gray-500 mt-2 max-w-xl mx-auto">Acompanhe a caminhada dos membros e celebre o crescimento espiritual.</p>
+          <div class="journey-rank-period">
+            <span id="journey-rank-dates"></span>
+            <span id="journey-rank-countdown"></span>
+          </div>
+        </header>
+        <div id="journey-rank-periods" class="journey-rank-periods" role="group" aria-label="Período do ranking">
+          <button type="button" data-ranking-period="week" aria-pressed="false">Semanal</button>
+          <button type="button" data-ranking-period="month" aria-pressed="false">Mensal</button>
+          <button type="button" data-ranking-period="all" aria-pressed="true">Geral</button>
         </div>
-        <div id="ranking-list" class="space-y-3"></div>
-      </div>
+        <p id="journey-rank-status" class="journey-rank-status" role="status"></p>
+        <div id="journey-rank-content"></div>
+      </section>
 
       <!-- SECT: COMMUNITY -->
       <div id="community" class="hidden space-y-8">
