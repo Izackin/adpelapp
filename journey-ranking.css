@@ -1,0 +1,315 @@
+.journey-rank {
+  --ranking-border: rgba(148, 163, 184, .24);
+  --ranking-surface: var(--card-bg, #0f172a);
+  --ranking-text: var(--text-primary, #f8fafc);
+  --ranking-secondary: #aebed5;
+  display: grid;
+  gap: 1rem;
+  max-width: 58rem;
+  margin-inline: auto;
+  color: var(--ranking-text);
+}
+
+.journey-rank[hidden],
+.journey-rank.hidden,
+.journey-rank-avatar img[hidden] {
+  display: none;
+}
+
+.journey-rank-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--ranking-border);
+  border-radius: var(--radius-xl, 26px);
+  background: radial-gradient(ellipse at top left, #213e72, transparent 78%), var(--ranking-surface);
+}
+
+.journey-rank-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  background: rgba(255, 222, 136, .12);
+  color: #ffde88;
+  font-size: 1.25rem;
+}
+
+.journey-rank h2,
+.journey-rank h3,
+.journey-rank p {
+  margin: 0;
+}
+
+.journey-rank h2 {
+  font-size: clamp(1.45rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+
+.journey-rank h3 {
+  margin-bottom: .7rem;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.journey-rank-header p,
+.journey-rank-period,
+.journey-rank-personal p,
+.journey-rank-note,
+.journey-rank-status {
+  color: var(--ranking-secondary);
+  font-size: .875rem;
+}
+
+.journey-rank-header p {
+  margin-top: .35rem;
+}
+
+.journey-rank-period {
+  display: grid;
+  gap: .2rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+#journey-rank-dates {
+  color: var(--ranking-text);
+  font-weight: 700;
+}
+
+.journey-rank-periods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .28rem;
+  padding: .25rem;
+  border: 1px solid var(--ranking-border);
+  border-radius: 1rem;
+  background: var(--ranking-surface);
+}
+
+.journey-rank-periods button {
+  min-height: 44px;
+  border-radius: .75rem;
+  color: var(--ranking-secondary);
+  font-size: .875rem;
+  font-weight: 750;
+}
+
+.journey-rank-periods button[aria-pressed="true"] {
+  background: #23478a;
+  color: #fff;
+}
+
+.journey-rank button:focus-visible {
+  outline: 2px solid #8cb6ff;
+  outline-offset: 2px;
+}
+
+.journey-rank-status:empty {
+  display: none;
+}
+
+#journey-rank-content {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.journey-rank-note,
+.journey-rank-personal {
+  padding: 1rem;
+  border: 1px solid var(--ranking-border);
+  border-radius: 1rem;
+  background: var(--ranking-surface);
+}
+
+.journey-rank-personal {
+  border-inline-start: 3px solid #6298fa;
+}
+
+.journey-rank-personal-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem 1.1rem;
+  margin-bottom: .45rem;
+}
+
+.journey-rank-personal-stats strong {
+  font-size: 1.25rem;
+}
+
+.journey-rank-personal p + p,
+.journey-rank-personal .journey-secondary-action {
+  margin-top: .5rem;
+}
+
+.journey-rank-podium,
+.journey-rank-standings {
+  display: grid;
+  gap: .6rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.journey-rank-podium {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  align-items: end;
+}
+
+.journey-rank-member {
+  --place-color: #a8c3f0;
+  --place-bg: rgba(98, 152, 250, .12);
+  min-width: 0;
+  border: 1px solid var(--ranking-border);
+  border-radius: 1rem;
+  background: var(--ranking-surface);
+}
+
+.journey-rank-podium .place-1 {
+  --place-color: #ffe098;
+  --place-bg: rgba(250, 204, 100, .16);
+}
+
+.journey-rank-podium .place-2 {
+  --place-color: #e1ebf9;
+  --place-bg: rgba(203, 213, 225, .14);
+}
+
+.journey-rank-podium .place-3 {
+  --place-color: #ffc69d;
+  --place-bg: rgba(230, 151, 97, .14);
+}
+
+.journey-rank-member.is-current-user {
+  border-color: #83acff;
+}
+
+.journey-rank-member button {
+  display: grid;
+  grid-template-columns: 2.45rem 2.3rem minmax(0, 1fr) auto;
+  gap: .6rem;
+  width: 100%;
+  align-items: center;
+  padding: .72rem;
+  text-align: left;
+  border-radius: inherit;
+  color: var(--ranking-text);
+  transition: background-color .15s ease;
+}
+
+.journey-rank-member button:hover {
+  background-color: rgba(148, 163, 184, .08);
+}
+
+.journey-rank-position,
+.journey-rank-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.3rem;
+  border-radius: .7rem;
+  background: var(--place-bg);
+  color: var(--place-color);
+  font-weight: 800;
+}
+
+.journey-rank-avatar {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.journey-rank-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.journey-rank-name,
+.journey-rank-score {
+  display: grid;
+  gap: .15rem;
+  overflow-wrap: anywhere;
+}
+
+.journey-rank-name span,
+.journey-rank-name small,
+.journey-rank-score small {
+  color: var(--ranking-secondary);
+  font-size: .75rem;
+}
+
+.journey-rank-name .journey-rank-you {
+  color: #b6ceff;
+}
+
+.journey-rank-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.journey-rank-podium .journey-rank-member {
+  background: linear-gradient(var(--place-bg), transparent 80%), var(--ranking-surface);
+  border-top-color: var(--place-color);
+}
+
+.journey-rank-podium .journey-rank-member button {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  padding: .8rem .6rem;
+}
+
+.journey-rank-podium .place-1 button {
+  padding-block: 1.15rem;
+}
+
+.journey-rank-podium .journey-rank-position {
+  min-height: 1.65rem;
+  padding-inline: .55rem;
+  font-size: .78rem;
+}
+
+.journey-rank-podium .journey-rank-avatar {
+  width: 2.9rem;
+}
+
+.journey-rank-podium .place-1 .journey-rank-avatar {
+  width: 3.5rem;
+}
+
+.journey-rank-podium .journey-rank-score {
+  color: var(--place-color);
+  text-align: center;
+}
+
+@media (max-width: 530px) {
+  .journey-rank-period {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .journey-rank-podium {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+    align-items: stretch;
+  }
+
+  .journey-rank-podium .journey-rank-member button {
+    height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-rank-member button {
+    transition: none;
+  }
+}

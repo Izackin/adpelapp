@@ -518,41 +518,6 @@
     }).join('');
   }
 
-  async function renderRanking() {
-    var container = document.getElementById('ranking-list');
-    if (!container) return;
-    container.innerHTML = '<div class="text-center py-8 text-gray-500">Carregando ranking...</div>';
-    var ranking = await getRanking();
-    if (!ranking.length) {
-      container.innerHTML = '<div class="text-center py-8 text-gray-500">Ranking ainda não disponível.</div>';
-      return;
-    }
-
-    container.innerHTML = ranking.map(function (item, index) {
-      var level = getLevelInfo(item.xp);
-      var avatar = safeImageUrl(item.avatar_url || item.avatar || '');
-      var initials = String(item.user_name || 'M').trim().charAt(0).toUpperCase();
-      var click = item.user_id ? ' onclick="openPublicProfile(&quot;' + escapeHtml(item.user_id) + '&quot;)"' : '';
-      var medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : String(index + 1);
-      return [
-        '<div class="bg-white rounded-xl border border-gray-100 p-4 flex items-center gap-4 cursor-pointer hover:border-emerald-200 hover:shadow-md transition"' + click + '>',
-          '<div class="w-10 text-center text-xl font-bold text-gray-700">' + medal + '</div>',
-          '<div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center overflow-hidden shrink-0 font-bold">',
-            avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(item.user_name || 'Membro') + '" class="w-full h-full object-cover">' : escapeHtml(initials),
-          '</div>',
-          '<div class="flex-1 min-w-0">',
-            '<h4 class="font-bold text-gray-800 truncate">' + escapeHtml(item.user_name || 'Membro') + '</h4>',
-            '<p class="text-xs text-gray-500">Nível ' + level.level + ' - ' + escapeHtml(level.title) + '</p>',
-          '</div>',
-          '<div class="text-right">',
-            '<p class="font-bold text-gray-800">' + item.total_points + '</p>',
-            '<p class="text-xs text-gray-500">' + item.streak_days + ' dias</p>',
-          '</div>',
-        '</div>'
-      ].join('');
-    }).join('');
-  }
-
   function renderDailyChallengesPremium(challenges) {
     var container = document.getElementById('daily-challenges-content');
     if (!container) return;
@@ -684,7 +649,7 @@
           '<div class="journey-next-medal"><span>Próxima medalha</span><strong>' + escapeHtml(nextMedal ? nextMedal.title : 'Todas conquistadas') + '</strong></div>',
         '</section>',
         '<details class="journey-medal-details"><summary><span>Medalhas</span><strong>' + earnedCount + ' de ' + medals.length + '</strong></summary><div class="journey-medal-summary-grid">' + medals.map(function(medal){return '<div class="journey-medal-summary ' + (medal.earned ? 'is-earned' : '') + '"><i class="fas ' + escapeHtml(medal.icon) + '" aria-hidden="true"></i><div><strong>' + escapeHtml(medal.title) + '</strong><small>' + (medal.earned ? 'Conquistada' : 'Em andamento') + '</small></div></div>';}).join('') + '</div></details>',
-        '<button onclick="navigateTo(&quot;ranking&quot;)" class="journey-secondary-action"><i class="fas fa-ranking-star"></i> Ver ranking geral</button>',
+        '<button onclick="navigateTo(&quot;ranking&quot;)" class="journey-secondary-action"><i class="fas fa-ranking-star"></i> Ver ranking</button>',
       '</div>'
     ].join('');
   }
@@ -729,41 +694,8 @@
     }).join('');
   }
 
-  async function renderRankingPremium() {
-    var container = document.getElementById('ranking-list');
-    if (!container) return;
-    container.innerHTML = '<div class="journey-empty-note text-center">Carregando ranking...</div>';
-    var ranking = await getRanking();
-    if (!ranking.length) {
-      container.innerHTML = '<div class="journey-empty-note text-center">Ranking ainda não disponível.</div>';
-      return;
-    }
-    var userInfo = getUserInfo();
-
-    container.innerHTML = ranking.map(function (item, index) {
-      var level = getLevelInfo(item.xp);
-      var avatar = safeImageUrl(item.avatar_url || item.avatar || '');
-      var initials = String(item.user_name || 'M').trim().charAt(0).toUpperCase();
-      var click = item.user_id ? ' onclick="openPublicProfile(&quot;' + escapeHtml(item.user_id) + '&quot;)"' : '';
-      var medal = index === 0 ? '1' : index === 1 ? '2' : index === 2 ? '3' : String(index + 1);
-      var current = userInfo.user && userInfo.user.id === item.user_id;
-      return [
-        '<article class="journey-ranking-item rank-' + (index + 1) + ' ' + (current ? 'is-current-user' : '') + '"' + click + '>',
-          '<div class="journey-ranking-position">' + medal + '</div>',
-          '<div class="journey-avatar">',
-            avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(item.user_name || 'Membro') + '">' : escapeHtml(initials),
-          '</div>',
-          '<div class="journey-ranking-copy">',
-            '<h4>' + escapeHtml(item.user_name || 'Membro') + '</h4>',
-            '<p>Nível ' + level.level + ' · ' + escapeHtml(level.title) + '</p>',
-          '</div>',
-          '<div class="journey-ranking-score">',
-            '<strong>' + item.total_points + '</strong>',
-            '<span>' + item.streak_days + ' dias</span>',
-          '</div>',
-        '</article>'
-      ].join('');
-    }).join('');
+  function renderRankingPremium() {
+    return window.ADPELRanking?.activate();
   }
 
   async function initJourney() {
