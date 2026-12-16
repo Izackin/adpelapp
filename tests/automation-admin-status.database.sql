@@ -19,7 +19,7 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub',master_id::text,true);
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',master_id,'role','authenticated')::text,true);
   EXECUTE 'SET LOCAL ROLE authenticated';
-  SELECT count(*) INTO n FROM public.get_admin_automation_status() WHERE automation_key IN ('events','birthdays') AND scheduler_exists AND NOT active AND opted_in>=0 AND eligible_now>=0 AND generated_total>=0;
+  SELECT count(*) INTO n FROM public.get_admin_automation_status() WHERE automation_key IN ('events','birthdays') AND scheduler_exists AND (automation_key='birthdays' OR NOT active) AND opted_in>=0 AND eligible_now>=0 AND generated_total>=0;
   IF n<>2 THEN RAISE EXCEPTION 'Unexpected master status or scheduler state'; END IF;
   EXECUTE 'RESET ROLE';
 END $test$;

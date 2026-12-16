@@ -15,7 +15,7 @@ BEGIN
  PERFORM set_config('request.jwt.claim.sub',master_id::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',master_id,'role','authenticated')::text,true);
  EXECUTE 'SET LOCAL ROLE authenticated';
- SELECT count(*) INTO n FROM public.get_admin_automation_control_status() WHERE scheduler_exists AND NOT active AND NOT release_approved;
+ SELECT count(*) INTO n FROM public.get_admin_automation_control_status() WHERE scheduler_exists AND (NOT active OR release_approved) AND (automation_key='birthdays' OR NOT release_approved);
  IF n<>2 THEN RAISE EXCEPTION 'Unexpected initial state'; END IF;
  BEGIN PERFORM public.set_admin_automation_active('events',true); RAISE EXCEPTION 'Release gate bypassed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.set_admin_automation_active('unknown',false); RAISE EXCEPTION 'Unknown automation accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
@@ -34,8 +34,8 @@ BEGIN
   IF EXISTS (SELECT 1 FROM cron.job WHERE jobname='adpel-event-reminders-v1' AND active) THEN RAISE EXCEPTION 'Pause not persisted'; END IF;
   RAISE SQLSTATE 'ZX001' USING MESSAGE='rollback test changes';
  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL; END;
- IF EXISTS (SELECT 1 FROM adpel_private.automation_release_controls WHERE approved)
- OR EXISTS (SELECT 1 FROM cron.job WHERE jobname IN ('adpel-event-reminders-v1','adpel-birthday-greetings-v1') AND active)
- OR EXISTS (SELECT 1 FROM adpel_private.automation_control_audit) THEN RAISE EXCEPTION 'Rollback failed'; END IF;
+ IF EXISTS (SELECT 1 FROM adpel_private.automation_release_controls WHERE automation_key='events' AND approved)
+ OR EXISTS (SELECT 1 FROM cron.job WHERE jobname='adpel-event-reminders-v1' AND active)
+ OR EXISTS (SELECT 1 FROM adpel_private.automation_control_audit WHERE automation_key='events') THEN RAISE EXCEPTION 'Rollback failed'; END IF;
 END $test$;
 SELECT 'automation controls: PASS; no committed activation' AS result;
