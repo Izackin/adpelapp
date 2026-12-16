@@ -4,6 +4,7 @@
 // ============================================================
 
 var churchModuleWarnings = [];
+var adminBirthdayWeek = null;
 
 function churchToday() {
   return new Date().toISOString().slice(0, 10);
@@ -62,7 +63,8 @@ async function loadChurchManagementData(certificateSnapshot) {
     churchFetchTable('members', 'full_name', true),
     churchFetchTable('member_movements', 'movement_date', false),
     churchFetchTable('cash_movements', 'movement_date', false),
-    Array.isArray(certificateSnapshot) ? Promise.resolve(certificateSnapshot) : churchFetchTable('certificates', 'created_at', false)
+    Array.isArray(certificateSnapshot) ? Promise.resolve(certificateSnapshot) : churchFetchTable('certificates', 'created_at', false),
+    adminBirthdayWeek ? churchFetchTable('congregations') : []
   ]);
   membersData = results[0];
   memberMovementsData = results[1];
@@ -73,6 +75,7 @@ async function loadChurchManagementData(certificateSnapshot) {
   });
 
   renderChurchManagement();
+  if (adminBirthdayWeek) renderBirthdayWeek(adminBirthdayWeek, results[4]);
   populateMemberSelects();
 
   if (churchModuleWarnings.length > 0) {
@@ -193,6 +196,55 @@ function renderChurchDashboard() {
       '<div class="flex justify-between p-3 rounded-lg bg-gray-50"><span>Saidas</span><strong class="text-red-500">' + churchMoney(stats.expense) + '</strong></div>' +
       '<div class="flex justify-between p-3 rounded-lg bg-gray-50"><span>Saldo</span><strong>' + churchMoney(stats.balance) + '</strong></div>';
   }
+}
+
+// The weekly notification carries only an ISO Monday. The existing master
+// directory is loaded after the access check, never embedded in a push.
+function isBirthdayWeekStart(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  var date = new Date(value + 'T00:00:00Z');
+  return date.getUTCDay() === 1 && date.toISOString().slice(0, 10) === value;
+}
+
+function birthdayWeekItems(start, groups, members) {
+  if (!isBirthdayWeekStart(start)) return [];
+  var active = groups.filter(function(g) { return g.active; });
+  var church = active.find(function(g) { return g.slug === 'adpel-santo-andre'; });
+  if (!church) return [];
+  var result = [];
+  var date = new Date(start + 'T00:00:00Z');
+  for (var i = 0; i < 7; i++) {
+    var day = date.toISOString().slice(0, 10);
+    date.setUTCDate(date.getUTCDate() + 1);
+    var monthDay = day.slice(5);
+    var leapFallback = monthDay === '02-28' && date.getUTCMonth() === 2;
+    for (var member of members) {
+      if (!member.birth_date || member.birth_date > day || member.status !== 'ativo' || member.role === 'visitante') continue;
+      if (member.congregation_id ? member.congregation_id !== church.id : active.length !== 1) continue;
+      var birthday = member.birth_date.slice(5);
+      if (birthday === monthDay || (leapFallback && birthday === '02-29')) {
+        result.push({day: day, name: member.full_name});
+      }
+    }
+  }
+  return result;
+}
+
+function renderBirthdayWeek(start, groups) {
+  var panel = document.getElementById('church-birthday-week');
+  if (!panel || !isBirthdayWeekStart(start)) return;
+  var items = birthdayWeekItems(start, groups, membersData);
+  var failed = churchModuleWarnings.includes('members') || churchModuleWarnings.includes('congregations');
+  var end = new Date(Date.parse(start) + 6 * 86400000).toISOString().slice(0,10);
+  var format = function(day){return day.slice(8,10) + '/' + day.slice(5,7);};
+  var list = items.map(function(item) {
+    return '<li class="flex gap-3 py-2 text-sm"><strong class="text-adpel-700">' + format(item.day) +
+      '</strong><span class="break-words min-w-0 text-gray-800">' + escapeHtml(item.name) + '</span></li>';
+  }).join('');
+  panel.innerHTML = '<h3 class="font-bold text-gray-800">Aniversariantes de ' + format(start) + ' a ' + format(end) + '</h3>' +
+    (failed ? '<p role="alert">Não foi possível carregar os aniversariantes.</p>' :
+      list ? '<ul class="divide-y mt-2">' + list + '</ul>' : '<p>Não há aniversariantes nesta semana.</p>');
+  panel.classList.remove('hidden');
 }
 
 function getBirthdayMembers() {

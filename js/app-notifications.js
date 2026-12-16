@@ -26,6 +26,9 @@ var birthdayReady = false;
 var birthdayBusy = false;
 var birthdayError = '';
 var birthdayRequest = 0;
+var birthdayNameState = null;
+var birthdayNameBusy = false;
+var birthdayNameRequest = 0;
 var pushDiagnosticResult = null;
 var pushDiagnosticBusy = false;
 var pushDiagnosticRequest = 0;
@@ -66,6 +69,9 @@ function resetAppNotificationSession(userId) {
   appNotificationsOwnerId = userId || null;
   eventReminderRequest++;
   birthdayRequest++;
+  birthdayNameRequest++;
+  birthdayNameState = null;
+  birthdayNameBusy = false;
   pushDiagnosticRequest++;
   pushDiagnosticResult = null;
   pushDiagnosticBusy = false;
@@ -289,11 +295,55 @@ async function saveBirthdayPreference(remove) {
   }
 }
 
+// Consent belongs to a verified member link. It is independent of private greetings.
+async function birthdayNameConsent(allow) {
+  var user = getAppNotificationUser();
+  if (!user || !isCurrentNotificationSession(user.id) || birthdayNameBusy || !window.supabaseClient) return;
+  var writing = typeof allow === 'boolean';
+  if (writing && birthdayNameState !== (allow ? 'off' : 'on')) return;
+  var request = ++birthdayNameRequest;
+  birthdayNameBusy = true;
+  renderNotificationsPanel();
+  try {
+    var result = await window.supabaseClient.rpc('my_birthday_name_consent', {p_allow: writing ? allow : null});
+    if (!isCurrentNotificationSession(user.id) || request !== birthdayNameRequest) return;
+    if (result.error || !['on','off','unlinked'].includes(result.data)) throw new Error('Consentimento não confirmado');
+    birthdayNameState = result.data;
+  } catch (_) {
+    if (isCurrentNotificationSession(user.id) && request === birthdayNameRequest) birthdayNameState = 'error';
+  } finally {
+    if (isCurrentNotificationSession(user.id) && request === birthdayNameRequest) {
+      birthdayNameBusy = false;
+      renderNotificationsPanel();
+    }
+  }
+}
+
+function renderBirthdayNameConsent() {
+  var enabled = birthdayNameState === 'on';
+  var action;
+  if (birthdayNameBusy) {
+    action = '<p class="text-xs" role="status">Aguarde…</p>';
+  } else if (birthdayNameState === 'unlinked') {
+    action = '<p class="text-xs">Para participar, peça à secretaria que vincule sua conta à sua ficha de membro ativo.</p>';
+  } else if (birthdayNameState === 'on' || birthdayNameState === 'off') {
+    action = '<button type="button" aria-pressed="' + enabled + '" onclick="birthdayNameConsent(' + !enabled + ')">' +
+      (enabled ? 'Retirar autorização' : 'Autorizar meu primeiro nome') + '</button>';
+  } else {
+    action = '<p class="text-xs" role="status">Não foi possível confirmar sua escolha.</p>' +
+      '<button type="button" onclick="birthdayNameConsent()">Tentar novamente</button>';
+  }
+  return '<div class="notifications-panel-actions" aria-label="Aniversário na igreja">' +
+    '<div class="w-full"><strong>Aniversário na igreja</strong>' +
+    '<p class="text-xs">No dia do aniversário da sua ficha, o aviso das 8h pode mostrar seu primeiro nome aos membros vinculados e à administração. Sem autorização, seu nome fica de fora.</p>' +
+    '<p class="text-xs">Você pode mudar sua escolha para os próximos avisos.</p></div>' + action + '</div>';
+}
+
 function renderBirthdayPreference() {
   var disabled = birthdayBusy || !birthdayReady ? ' disabled' : '';
   return [
     '<div class="notifications-panel-actions" aria-label="Preferência de aniversário">',
-    '<div class="w-full"><strong>Mensagem de aniversário</strong><p class="text-xs">Se desejar receber parabéns da ADPEL, informe apenas o dia e o mês. A data não será publicada. Envio automático em implantação.</p></div>',
+    '<div class="w-full"><strong>Mensagem de aniversário</strong><p class="text-xs">Para receber parabéns em particular às 8h, informe o dia e o mês. Disponível para membros ativos com conta vinculada e administradores. Esta data fica privada.</p></div>',
     birthdayError ? '<p class="w-full text-xs" role="status">' + escapeHtml(birthdayError) + '</p>' : '',
     !birthdayReady && !birthdayBusy ? '<button type="button" onclick="loadBirthdayPreference()">Tentar novamente</button>' : '',
     '<label class="text-xs">Dia <input type="number" min="1" max="31" inputmode="numeric" aria-label="Dia do aniversário" class="w-16 bg-slate-800 border border-slate-600 rounded px-2 py-1" value="' + escapeHtml(birthdayDraftDay) + '" oninput="setBirthdayDraft(&quot;day&quot;,this.value)"' + disabled + '></label>',
@@ -457,6 +507,7 @@ function renderPushDeviceDiagnostic() {
 function setNotificationsView(view) {
   if (!appNotificationsPanelOpen || (view !== 'inbox' && view !== 'settings')) return;
   appNotificationsView = view;
+  if (view === 'settings') birthdayNameConsent();
   renderNotificationsPanel();
   var panel = document.getElementById('notifications-panel');
   var scroll = panel && panel.querySelector && panel.querySelector('.notifications-scroll');
@@ -492,7 +543,7 @@ function renderNotificationsPanel() {
         (appNotificationsCache.length || unread ? '<button type="button" class="notifications-danger" onclick="dismissAppNotifications(null)"' + busy + '><i class="fas fa-trash-alt"></i> Limpar tudo</button>' : '') +
         '</div></div>' : '',
       '<div class="notifications-scroll">',
-        settings ? renderEventReminderPreference() + renderBirthdayPreference() + renderPushDeviceDiagnostic() : [
+        settings ? renderBirthdayPreference() + renderBirthdayNameConsent() + renderEventReminderPreference() + renderPushDeviceDiagnostic() : [
           appNotificationsError ? '<div class="notification-empty" role="status"><p>Não foi possível atualizar.</p><button type="button" onclick="loadUserNotifications()">Tentar novamente</button></div>' : '',
           '<div class="notifications-list" aria-busy="' + String(appNotificationsLoading) + '">',
           appNotificationsCache.length ? appNotificationsCache.map(renderNotificationItem).join('') : appNotificationsLoading ? '<div class="notification-empty" role="status"><p>Carregando notificações...</p></div>' : appNotificationsError ? '' : '<div class="notification-empty"><i class="fas fa-bell-slash"></i><p>' + (appNotificationsFilter === 'unread' ? 'Tudo em dia! Nenhuma notificação não lida.' : 'Nenhuma notificação ainda.') + '</p></div>',
@@ -516,6 +567,8 @@ function getNotificationIcon(type) {
     event: { icon: 'fa-calendar', className: 'is-event' },
     event_reminder: { icon: 'fa-calendar-check', className: 'is-event' },
     birthday_greeting: { icon: 'fa-cake-candles', className: 'is-system' },
+    birthday_today: { icon: 'fa-cake-candles', className: 'is-system' },
+    birthday_week_admin: { icon: 'fa-calendar-days', className: 'is-event' },
     course: { icon: 'fa-graduation-cap', className: 'is-course' },
     offering: { icon: 'fa-hand-holding-heart', className: 'is-offering' }
   };
@@ -697,6 +750,7 @@ Object.assign(window, {
   loadEventReminderPreference: loadEventReminderPreference,
   toggleEventReminderPreference: toggleEventReminderPreference,
   loadBirthdayPreference: loadBirthdayPreference,
+  birthdayNameConsent: birthdayNameConsent,
   setBirthdayDraft: setBirthdayDraft,
   saveBirthdayPreference: saveBirthdayPreference,
   checkCurrentPushDevice: checkCurrentPushDevice,

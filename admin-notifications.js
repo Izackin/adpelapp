@@ -98,8 +98,8 @@ function renderAutomationStatus(rows) {
     card.appendChild(status);
     if (row) {
       const metrics = [
-        ['Usuários que aderiram', row.opted_in],
-        ['Elegíveis nesta execução (até 30)', row.eligible_now],
+        [key === 'birthdays' ? 'Contas aptas a receber avisos' : 'Usuários que aderiram', row.opted_in],
+        [key === 'birthdays' ? 'Avisos previstos agora' : 'Elegíveis nesta execução (até 30)', row.eligible_now],
         ['Notificações internas geradas', row.generated_total]
       ];
       for (const [label, value] of metrics) {
@@ -125,6 +125,16 @@ function renderAutomationStatus(rows) {
       control.textContent = row.active ? 'Pausar automação' : row.release_approved ? 'Ativar automação' : 'Aguardando homologação';
       control.addEventListener('click', () => changeAutomationActive(key, !row.active));
       card.appendChild(control);
+      if (key === 'birthdays') {
+        const description = document.createElement('p');
+        description.className = 'text-sm text-gray-600';
+        description.textContent = 'Às 8h, membros ativos com conta vinculada e administradores recebem o aviso do dia. Só aparece o primeiro nome de quem autorizou. Segunda às 9h, apenas a administração recebe o resumo da semana. Horário de Brasília.';
+        card.appendChild(description);
+        const hint = document.createElement('p');
+        hint.className = 'text-xs text-gray-500';
+        hint.textContent = 'Vincule as contas em Gestão da igreja → Membros → Conta do app. Cada pessoa escolhe se divulga o nome em Sino → Ajustes.';
+        card.appendChild(hint);
+      }
     }
     cards.appendChild(card);
   }
@@ -162,7 +172,9 @@ async function changeAutomationActive(key, active) {
   const row = automationControlRows.find(item => item.automation_key === key);
   if (!row || !row.scheduler_exists || row.active === active || (active && !row.release_approved)) return;
   const confirmation = active
-    ? 'Ativar ' + automationLabels[key] + '? Os próximos agendamentos poderão gerar notificações reais para usuários que aderiram.'
+    ? (key === 'birthdays'
+        ? 'Ativar os avisos de aniversário para membros ativos vinculados e administradores, incluindo o resumo semanal restrito à administração?'
+        : 'Ativar ' + automationLabels[key] + '? Os próximos agendamentos poderão gerar notificações reais para usuários que aderiram.')
     : 'Pausar ' + automationLabels[key] + '? Novas execuções serão interrompidas; notificações já geradas não serão recolhidas.';
   if (!window.confirm(confirmation)) return;
   automationControlBusy = true;
