@@ -40,6 +40,7 @@ var paidCatalog = [];
 var paidCatalogOwner = null;
 var paidCatalogRequest = 0;
 var paidCatalogPending = false;
+var paidCatalogProgressDirty = false;
 function catalogSearchText(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(); }
 function filterCourseCatalog() {
   var info = getCurrentUserInfo();
@@ -65,7 +66,7 @@ async function paidLoadCoursesData() {
   var loading = document.getElementById('course-catalog-loading');
   var count = document.getElementById('course-catalog-count');
   paidCatalogPending=true;
-  if(paidCatalogOwner!==owner){paidCatalog=[];paidCatalogOwner=owner;}
+  if(paidCatalogOwner!==owner){paidCatalog=[];paidCatalogOwner=owner;paidCatalogProgressDirty=false;}
   if(loading){loading.textContent='Carregando cursos…';loading.classList.remove('hidden');}
   if(count)count.textContent='';
   var list=document.getElementById('courses-carousels'),empty=document.getElementById('courses-empty');
@@ -89,18 +90,16 @@ async function paidLoadCoursesData() {
     }
 
     var coursesWithStatus = published.map(function(course) {
-      var total = Math.max(0, Number(course.lesson_count || 0));
-      var completedSet = progressMap[course.id] || new Set();
-      var completed = [...completedSet].filter(index=>Number.isInteger(index)&&index>=0&&index<total).length;
+      var metrics = window.ADPELCourseLearning.progress(course.lesson_count, [...(progressMap[course.id] || new Set())]);
+      var total = metrics.total;
+      var completed = metrics.done;
       var access = accessMap[course.id] || null;
       var hasAccess = !course.is_paid || !!(access && access.status === 'active');
       var status = 'not-started';
 
       if (!hasAccess && course.is_paid) {
         status = 'locked';
-      } else if (total === 0) {
-        status = 'completed';
-      } else if (completed >= total) {
+      } else if (total > 0 && completed >= total) {
         status = 'completed';
       } else if (completed > 0) {
         status = 'in-progress';
@@ -116,6 +115,7 @@ async function paidLoadCoursesData() {
     });
 
     paidCatalog=coursesWithStatus;
+    paidCatalogProgressDirty=false;
     paidCatalogPending=false;
     if(loading)loading.classList.add('hidden');
     filterCourseCatalog();
@@ -126,65 +126,63 @@ async function paidLoadCoursesData() {
 }
 
 function paidCourseCarouselCard(course, actionLabel) {
-  var lessonsTotal = typeof course.totalLessons === 'number'
-    ? course.totalLessons
-    : Math.max(0, Number(course.lesson_count || 0));
-  var lessonsDone = typeof course.completedLessons === 'number' ? course.completedLessons : 0;
-  var progress = lessonsTotal > 0 ? Math.min(100, Math.round((lessonsDone / lessonsTotal) * 100)) : 0;
+  var metrics = window.ADPELCourseLearning.catalogProgress(course.totalLessons ?? course.lesson_count, course.completedLessons || 0);
+  var lessonsTotal = metrics.total, lessonsDone = metrics.done, progress = metrics.percent;
   var courseData = encodeInlineJson(course);
   var thumbnailUrl = safeImageUrl(course.thumbnail_url);
   var locked = !!course.is_paid && !course.hasAccess;
   var buttonLabel = paidCourseActionLabel(course, actionLabel);
-
+  var title = escapeHtml(course.title || 'Curso');
   var accessBadge = course.is_paid
-    ? '<span class="course-paid-badge"><i class="fas fa-lock"></i> ' + escapeHtml(paidCoursesFormatBRL(course.price_cents)) + '</span>'
+    ? '<span class="course-paid-badge"><i class="fas fa-' + (locked ? 'lock' : 'lock-open') + '" aria-hidden="true"></i> ' +
+      (locked ? escapeHtml(paidCoursesFormatBRL(course.price_cents)) : 'Acesso liberado') + '</span>'
     : '<span class="course-free-badge">Gratuito</span>';
-
   var media = thumbnailUrl
-    ? '<img src="' + escapeHtml(thumbnailUrl) + '" class="w-full h-full object-cover" loading="lazy" decoding="async" alt="' + escapeHtml(course.title) + '">'
-    : '<div class="w-full h-full flex items-center justify-center text-white/50"><i class="fas fa-graduation-cap text-5xl"></i></div>';
-
-  var progressBlock = '';
-  if (locked) {
-    progressBlock =
-      '<div class="course-locked-summary">' +
-        '<span><i class="fas fa-video"></i> ' + lessonsTotal + ' aula' + (lessonsTotal !== 1 ? 's' : '') + '</span>' +
-        '<strong>' + (course.accessStatus === 'pending' ? 'Aguardando liberação' : 'Conteúdo exclusivo') + '</strong>' +
-      '</div>';
-  } else {
-    progressBlock =
-      '<div class="mt-4">' +
-        '<div class="flex justify-between text-xs text-gray-500 mb-1">' +
-          '<span>' + lessonsDone + '/' + lessonsTotal + ' aulas</span>' +
-          '<span>' + progress + '%</span>' +
-        '</div>' +
-        '<div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">' +
-          '<div class="h-1.5 bg-blue-600 rounded-full" style="width:' + progress + '%"></div>' +
-        '</div>' +
-      '</div>';
-  }
-
+    ? '<img src="' + escapeHtml(thumbnailUrl) + '" loading="lazy" decoding="async" alt="" onerror="this.hidden=true">'
+    : '';
+  var progressBlock = locked
+    ? '<span class="course-locked-summary"><span><i class="fas fa-video" aria-hidden="true"></i> ' + lessonsTotal + ' aula' + (lessonsTotal !== 1 ? 's' : '') + '</span><strong>' + (course.accessStatus === 'pending' ? 'Aguardando liberação' : 'Conteúdo exclusivo') + '</strong></span>'
+    : lessonsTotal > 0
+      ? '<span class="course-card-progress"><span><span>' + lessonsDone + ' de ' + lessonsTotal + ' aulas</span><strong>' + progress + '%</strong></span><span class="course-progress-track" aria-hidden="true"><span style="width:' + progress + '%"></span></span></span>'
+      : '<span class="course-card-no-lessons">Nenhuma aula publicada</span>';
   var click = "if(!getCurrentUserInfo().isLoggedIn){openModal('login-modal');return;} openCourseModal('" + courseData + "')";
-
-  return '' +
-    '<div class="course-catalog-card min-w-[292px] max-w-[320px] flex-shrink-0 snap-start bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-lg transition group border border-gray-100">' +
-      '<div class="relative h-40 bg-gradient-to-br from-blue-500 to-blue-700 cursor-pointer" onclick="' + click + '">' +
-        media +
-        '<div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent"></div>' +
-        '<div class="course-catalog-card__access">' + accessBadge + '</div>' +
-        '<div class="absolute bottom-3 right-3 bg-white/90 px-2 py-1 rounded text-xs font-bold text-blue-700">' + escapeHtml(course.category || 'Curso') + '</div>' +
-      '</div>' +
-      '<div class="p-4">' +
-        '<h4 class="font-bold text-gray-800 group-hover:text-blue-600 transition cursor-pointer" onclick="' + click + '">' + escapeHtml(course.title) + '</h4>' +
-        '<p class="text-sm text-gray-500 mt-2 line-clamp-2">' + escapeHtml(course.description || 'Sem descrição') + '</p>' +
-        '<div class="flex items-center justify-between mt-4 text-sm text-gray-600">' +
-          '<span class="flex items-center gap-1"><i class="fas fa-user-tie text-xs"></i> ' + escapeHtml(course.teacher_name || 'A definir') + '</span>' +
-          '<span class="flex items-center gap-1"><i class="fas fa-clock text-xs"></i> ' + (course.duration ? escapeHtml(course.duration) + 'h' : 'A definir') + '</span>' +
-        '</div>' +
+  return '<article class="course-catalog-card course-card">' +
+    '<button type="button" class="course-card-hitarea" data-course-id="' + escapeHtml(course.id) + '" onclick="' + click + '">' +
+      '<span class="course-card-cover">' + media + '<span class="course-catalog-card__access">' + accessBadge + '</span>' +
+        '<span class="course-card-category">' + escapeHtml(course.category || 'Curso') + '</span></span>' +
+      '<span class="course-card-body"><strong class="course-card-title">' + title + '</strong>' +
+        (course.teacher_name ? '<span class="course-card-teacher"><i class="fas fa-user" aria-hidden="true"></i> ' + escapeHtml(course.teacher_name) + '</span>' : '') +
+        '<span class="course-card-description">' + escapeHtml(course.description || 'Sem descrição disponível') + '</span>' +
+        (course.duration ? '<span class="course-card-duration"><i class="fas fa-clock" aria-hidden="true"></i> ' + escapeHtml(course.duration) + 'h</span>' : '') +
         progressBlock +
-        '<button onclick="' + click + '" class="mt-4 w-full py-2 ' + (locked ? 'course-paid-action' : 'bg-blue-600 hover:bg-blue-700') + ' text-white rounded-lg text-sm font-medium transition">' + escapeHtml(buttonLabel) + '</button>' +
-      '</div>' +
-    '</div>';
+        '<span class="course-card-action ' + (locked ? 'course-paid-action' : '') + '"><span>' + escapeHtml(buttonLabel) + '</span><i class="fas fa-' + (locked ? 'arrow-right' : 'play') + '" aria-hidden="true"></i></span>' +
+      '</span>' +
+    '</button></article>';
+}
+
+// Only update catalog metadata from confirmed progress. Never copy protected lessons.
+function paidSyncCatalogProgress(course, metrics, owner) {
+  if (!owner || paidCatalogOwner !== owner || paidCatalogPending) return;
+  var row = paidCatalog.find(item => item.id === course.id);
+  if (!row || (row.is_paid && !row.hasAccess)) return;
+  var status = metrics.total > 0 && metrics.done === metrics.total ? 'completed' : metrics.done > 0 ? 'in-progress' : 'not-started';
+  if (row.completedLessons === metrics.done && row.totalLessons === metrics.total && row.status === status) return;
+  row.completedLessons = metrics.done;
+  row.totalLessons = metrics.total;
+  row.status = status;
+  paidCatalogProgressDirty = true;
+}
+
+function paidRefreshCatalogAfterCourse(owner, courseId) {
+  if (!paidCatalogProgressDirty || paidCatalogPending || paidCatalogOwner !== owner || getCurrentUserInfo().user?.id !== owner) return false;
+  var section = document.getElementById('courses');
+  if (!section || section.classList.contains('hidden')) return false;
+  paidCatalogProgressDirty = false;
+  filterCourseCatalog();
+  var button = Array.from(section.querySelectorAll('[data-course-id]')).find(item => item.dataset.courseId === courseId);
+  if (button) button.focus();
+  else document.getElementById('course-catalog-search')?.focus();
+  return true;
 }
 
 function paidRenderCoursesList(courses) {
@@ -217,6 +215,10 @@ function paidRenderCoursesList(courses) {
     return course.status === 'not-started' || course.status === 'locked';
   });
 
+  for (var group of [['completed', completed], ['inprogress', inprogress], ['notstarted', notstarted]]) {
+    var count = document.getElementById('courses-' + group[0] + '-count');
+    if (count) count.textContent = group[1].length + (group[1].length === 1 ? ' curso' : ' cursos');
+  }
   if (completedSection) completedSection.classList.toggle('hidden', completed.length === 0);
   if (inprogressSection) inprogressSection.classList.toggle('hidden', inprogress.length === 0);
   if (notstartedSection) notstartedSection.classList.toggle('hidden', notstarted.length === 0);
@@ -332,41 +334,35 @@ async function paidOpenCourseModal(encodedCourse) {
     console.error('Erro ao abrir curso:', error);
     return;
   }
+  var userInfo = getCurrentUserInfo();
+  if (!userInfo.isLoggedIn || !userInfo.user) { openModal('login-modal'); return; }
+  if (!course || !course.id) return;
 
   currentOpenCourse = course;
-  var owner = getCurrentUserInfo().user?.id || null;
+  var owner = userInfo.user.id;
   var current = () => currentOpenCourse === course && (getCurrentUserInfo().user?.id || null) === owner;
+  // Catalog data is not authority for protected lesson URLs or access status.
+  course.lessons = [];
+  resetCourseLearning(course, owner);
 
   var modal = document.getElementById('course-modal');
   var titleEl = document.getElementById('course-modal-title');
   var teacherEl = document.getElementById('course-modal-teacher');
   var descEl = document.getElementById('course-modal-description');
-  var videoWrapper = document.getElementById('course-video-wrapper');
+  var status = document.getElementById('course-content-status');
   var certBtn = document.getElementById('course-cert-btn');
 
   if (titleEl) titleEl.textContent = course.title || 'Curso';
-  if (teacherEl) teacherEl.textContent = course.teacher_name ? 'Professor: ' + course.teacher_name : 'Professor: A definir';
+  if (teacherEl) teacherEl.textContent = course.teacher_name ? 'Professor: ' + course.teacher_name : 'Professor a definir';
   if (descEl) descEl.textContent = course.description || 'Sem descrição disponível.';
+  if (certBtn) { certBtn.classList.add('hidden'); certBtn.classList.remove('flex'); certBtn.disabled = true; }
 
-  if (videoWrapper) videoWrapper.classList.add('hidden');
-  if (certBtn) {
-    certBtn.classList.add('hidden');
-    certBtn.classList.remove('flex');
-  }
-
-  invalidateCoursePlayer();
-  var oldLessons = document.getElementById('course-lessons-container');
-  if (oldLessons) oldLessons.replaceChildren();
   var content = document.getElementById('course-content-area');
   var accessPanel = document.getElementById('course-access-panel');
   if (content) content.classList.add('hidden');
   if (accessPanel) accessPanel.classList.add('hidden');
-
-  if (modal) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    restorePageScroll();
-  }
+  if (status) { status.textContent = 'Carregando curso…'; status.classList.remove('hidden'); }
+  if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); presentCourseLearningModal(); }
 
   var access = null;
   if (course.is_paid) {
@@ -374,9 +370,8 @@ async function paidOpenCourseModal(encodedCourse) {
     if (!current()) return;
     course.accessStatus = access ? access.status : null;
     course.hasAccess = !!(access && access.status === 'active');
-
     if (!course.hasAccess) {
-      currentOpenCourse = course;
+      if (status) status.classList.add('hidden');
       paidSetCourseContentVisibility(false);
       paidRenderAccessPanel(course, access);
       return;
@@ -389,11 +384,19 @@ async function paidOpenCourseModal(encodedCourse) {
     if (!current()) return;
     console.error('Erro ao carregar conteúdo protegido do curso:', error);
     course.lessons = [];
-    showToast('Não foi possível carregar as aulas deste curso.', 'error');
+    if (status) {
+      status.textContent = 'Não foi possível carregar as aulas deste curso.';
+      var retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'learning-secondary'; retry.textContent = 'Tentar novamente';
+      retry.onclick = () => { if (current()) paidOpenCourseModal(encodedCourse); };
+      status.appendChild(retry);
+    }
+    return;
   }
-
   if (!current()) return;
+  if (status) status.classList.add('hidden');
   paidSetCourseContentVisibility(true);
+  authorizeCourseLearning(course);
   await renderCourseLessons(course);
   if (!current()) return;
   await updateCertificateButton(course.id, normalizeLessons(course.lessons).length);
@@ -409,6 +412,8 @@ async function requestCurrentCourseAccess() {
     return;
   }
 
+  var course = currentOpenCourse;
+  var current = () => currentOpenCourse === course && getCurrentUserInfo().user?.id === userInfo.user.id;
   var action = document.getElementById('course-access-action');
   if (action) {
     action.disabled = true;
@@ -416,7 +421,8 @@ async function requestCurrentCourseAccess() {
   }
 
   try {
-    var existing = await paidGetCurrentCourseAccess(currentOpenCourse.id);
+    var existing = await paidGetCurrentCourseAccess(course.id);
+    if (!current()) return;
     var payload = {
       course_id: currentOpenCourse.id,
       user_id: userInfo.user.id,
@@ -443,8 +449,10 @@ async function requestCurrentCourseAccess() {
     }
 
     if (result.error) throw result.error;
+    if (!current()) return;
 
-    var refreshed = await paidGetCurrentCourseAccess(currentOpenCourse.id);
+    var refreshed = await paidGetCurrentCourseAccess(course.id);
+    if (!current()) return;
     currentOpenCourse.accessStatus = refreshed ? refreshed.status : 'pending';
     paidRenderAccessPanel(currentOpenCourse, refreshed || { status: 'pending' });
 
@@ -454,20 +462,25 @@ async function requestCurrentCourseAccess() {
 
     await paidLoadCoursesData();
   } catch (error) {
+    if (!current()) return;
     console.error('Erro ao solicitar acesso ao curso:', error);
     if (action) action.disabled = false;
     if (typeof showToast === 'function') {
       showToast('Não foi possível enviar a solicitação de acesso.', 'error');
     }
-    paidRenderAccessPanel(currentOpenCourse, await paidGetCurrentCourseAccess(currentOpenCourse.id));
+    var refreshed = await paidGetCurrentCourseAccess(course.id);
+    if (current()) paidRenderAccessPanel(course, refreshed);
   }
 }
 
 var paidCoursesOriginalDownloadCertificate = window.downloadCertificate;
 
 async function paidCoursesDownloadCertificate() {
-  if (currentOpenCourse && currentOpenCourse.is_paid) {
-    var access = await paidGetCurrentCourseAccess(currentOpenCourse.id);
+  var course = currentOpenCourse;
+  var owner = getCurrentUserInfo().user?.id;
+  if (course && course.is_paid) {
+    var access = await paidGetCurrentCourseAccess(course.id);
+    if (currentOpenCourse !== course || getCurrentUserInfo().user?.id !== owner) return;
     if (!access || access.status !== 'active') {
       if (typeof showToast === 'function') {
         showToast('Este certificado só fica disponível após a liberação do curso.', 'warning');
