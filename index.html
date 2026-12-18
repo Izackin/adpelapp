@@ -30,6 +30,7 @@
   <script src="js/pulpito-vault.js" defer></script>
   <script src="js/pulpito.js" defer></script>
   <script src="js/app-updates.js" defer></script>
+  <script src="js/library-reading.js" defer></script>
   <script src="js/library.js" defer></script>
   <script src="js/agenda.js" defer></script>
   <script src="js/optional-resources.js" defer></script>
@@ -177,6 +178,7 @@
 <link rel="stylesheet" href="release-polish.css" data-adpel-release-polish="true">
 <link rel="stylesheet" href="app-premium.css">
 <link rel="stylesheet" href="course-premium.css">
+<link rel="stylesheet" href="library-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -508,25 +510,41 @@
       </div>
 
       <!-- SECT: LIBRARY -->
-      <div id="library" class="hidden space-y-5 app-inner-view">
-        <div class="app-inner-heading">
-          <div>
-            <p class="app-eyebrow">Aprender</p><h2>Biblioteca digital</h2>
-            <p class="text-gray-500 mt-1">Livros, revistas e materiais de leitura.</p>
+      <div id="library" class="hidden app-inner-view library-premium-page">
+        <header class="course-page-heading">
+          <button type="button" onclick="navigateTo('learn')" class="learning-back" aria-label="Voltar para Aprender"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <h2>Biblioteca</h2>
+        </header>
+        <div class="library-hero">
+          <div><h3>Seu próximo livro</h3><p>Descubra livros e materiais para crescer na fé.</p></div>
+        </div>
+        <div class="library-controls">
+          <label class="course-search-field" for="library-search"><i class="fas fa-search" aria-hidden="true"></i><input id="library-search" type="search" aria-label="Buscar livros" oninput="filterLibraryCatalog()" placeholder="Livro, autor ou categoria"></label>
+          <div class="app-catalog-toolbar library-filter-toolbar">
+            <label class="sr-only" for="library-category">Categoria</label>
+            <select id="library-category" onchange="filterLibraryCatalog()"><option value="">Todas as categorias</option></select>
+            <span id="library-count" role="status" aria-live="polite"></span>
           </div>
         </div>
-
-        <div class="app-catalog-controls">
-          <label class="sr-only" for="library-search">Buscar livros</label>
-          <input id="library-search" type="search" oninput="filterLibraryCatalog()" placeholder="Buscar livro, autor ou categoria">
-          <label class="sr-only" for="library-category">Categoria</label>
-          <select id="library-category" onchange="filterLibraryCatalog()"><option value="">Todas as categorias</option></select>
-          <span id="library-count" role="status" aria-live="polite"></span>
+        <div class="library-tabs" role="group" aria-label="Acervo pessoal">
+          <button type="button" class="library-tab" data-library-filter="all" aria-pressed="true" onclick="setLibraryFilter('all')"><i class="fas fa-book-open" aria-hidden="true"></i> Todos</button>
+          <button type="button" class="library-tab" data-library-filter="recent" aria-pressed="false" onclick="setLibraryFilter('recent')"><i class="fas fa-clock" aria-hidden="true"></i> Recentes</button>
+          <button type="button" class="library-tab" data-library-filter="favorites" aria-pressed="false" onclick="setLibraryFilter('favorites')"><i class="fas fa-heart" aria-hidden="true"></i> Favoritos</button>
         </div>
         <div id="library-loading" class="app-inner-status hidden" role="status">Carregando biblioteca…</div>
-
-        <!-- Books Grid -->
-        <div id="books-grid" class="app-library-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        <div id="library-shelves" class="library-shelves hidden">
+          <section id="library-recent-section" class="hidden" aria-labelledby="library-recent-title">
+            <div class="course-section-heading"><h3 id="library-recent-title">Continue lendo</h3><button type="button" class="library-text-action" onclick="setLibraryFilter('recent')">Ver recentes <i class="fas fa-chevron-right" aria-hidden="true"></i></button></div>
+            <div id="library-recent-books" class="library-carousel library-recent-carousel" tabindex="0" aria-label="Leituras recentes"></div>
+          </section>
+          <section id="library-featured-section" class="hidden" aria-labelledby="library-featured-title">
+            <div class="course-section-heading"><h3 id="library-featured-title">Em destaque</h3></div>
+            <div id="featured-books" class="library-carousel" tabindex="0" aria-label="Livros em destaque"></div>
+          </section>
+          <section aria-labelledby="library-grid-title">
+            <div class="course-section-heading"><h3 id="library-grid-title">Explore o acervo</h3></div>
+            <div id="books-grid" class="app-library-grid library-book-grid"></div>
+          </section>
         </div>
       </div>
 
@@ -804,6 +822,41 @@
           </section>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Biblioteca: detalhes e leitura, fora dos demais diálogos -->
+  <div id="library-book-modal" class="hidden fixed inset-0" role="dialog" aria-modal="true" aria-labelledby="library-book-title">
+    <div class="library-dialog">
+      <header class="library-dialog-header">
+        <div><h2 id="library-book-title">Livro</h2><p id="library-book-author"></p></div>
+        <button id="library-book-close" type="button" class="learning-back" onclick="closeLibraryBook()" aria-label="Fechar livro"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </header>
+      <section id="library-book-details" class="library-book-details">
+        <div id="library-book-cover" class="library-detail-cover"></div>
+        <div class="library-detail-info">
+          <p id="library-book-category" class="library-detail-category"></p>
+          <p id="library-book-description"></p>
+          <p id="library-book-resume" class="library-resume-label hidden"></p>
+          <button id="library-book-read" type="button" class="learning-primary hidden" onclick="startLibraryReading()"><i class="fas fa-book-open" aria-hidden="true"></i> <span id="library-read-label">Ler PDF</span></button>
+          <a id="library-original-link" target="_blank" rel="noopener noreferrer" class="learning-secondary hidden"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir arquivo original</a>
+          <button id="library-detail-favorite" type="button" class="learning-secondary" onclick="toggleOpenBookFavorite()"><i class="fas fa-heart" aria-hidden="true"></i> <span>Favoritar</span></button>
+          <div id="library-book-status" class="library-reader-status hidden" role="status"></div>
+        </div>
+      </section>
+      <section id="library-pdf-reader" class="library-pdf-reader hidden" aria-label="Leitor de PDF">
+        <div class="library-reader-toolbar">
+          <button type="button" class="learning-secondary" onclick="showLibraryBookDetails()"><i class="fas fa-chevron-left" aria-hidden="true"></i> Detalhes</button>
+          <a id="library-reader-external" target="_blank" rel="noopener noreferrer" class="learning-secondary"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i> Abrir original</a>
+        </div>
+        <div id="library-reader-status" class="library-reader-status" role="status">Carregando PDF…</div>
+        <div id="library-reader-frame" class="library-reader-frame hidden"></div>
+        <form id="library-page-form" class="library-page-form" onsubmit="event.preventDefault();saveLibraryPage()">
+          <label for="library-page-number">Marcar página</label>
+          <div class="library-page-actions"><input id="library-page-number" type="number" min="1" max="100000" step="1" required inputmode="numeric" aria-label="Número da página"><button type="submit" class="learning-primary"><i class="fas fa-bookmark" aria-hidden="true"></i> Salvar</button></div>
+          <p id="library-page-feedback" role="status" aria-live="polite">Informe a página em que parou. O marcador fica neste dispositivo.</p>
+        </form>
+      </section>
     </div>
   </div>
 
