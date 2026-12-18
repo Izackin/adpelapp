@@ -33,6 +33,7 @@
   <script src="js/library.js" defer></script>
   <script src="js/agenda.js" defer></script>
   <script src="js/optional-resources.js" defer></script>
+  <script src="js/course-learning.js" defer></script>
   <script src="js/courses.js" defer></script>
   <script src="js/paid-courses.js" defer></script>
   <script src="js/home.js" defer></script>
@@ -175,6 +176,7 @@
 <link rel="stylesheet" href="pulpito.css">
 <link rel="stylesheet" href="release-polish.css" data-adpel-release-polish="true">
 <link rel="stylesheet" href="app-premium.css">
+<link rel="stylesheet" href="course-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -405,12 +407,18 @@
 
       <!-- SECT: APRENDER -->
       <section id="learn" class="app-hub hidden">
-        <header class="app-hub-header"><p class="app-eyebrow">Aprender</p><h2>Sua jornada de formação</h2><p>Cursos e biblioteca reunidos com seu progresso e certificados.</p></header>
-        <div class="app-destination-grid">
-          <button onclick="navigateTo('courses')" class="app-destination-card"><i class="fas fa-graduation-cap" aria-hidden="true"></i><div><strong>Cursos</strong><span>Comece ou continue sua formação.</span></div></button>
-          <button onclick="navigateTo('library')" class="app-destination-card"><i class="fas fa-book" aria-hidden="true"></i><div><strong>Biblioteca</strong><span>Leia livros e materiais digitais.</span></div></button>
-          <button onclick="navigateTo('certificate')" class="app-destination-card"><i class="fas fa-certificate" aria-hidden="true"></i><div><strong>Certificados</strong><span>Veja suas conquistas concluídas.</span></div></button>
-          <button onclick="navigateTo('ranking')" class="app-destination-card"><i class="fas fa-chart-line" aria-hidden="true"></i><div><strong>Progresso</strong><span>Acompanhe sua caminhada.</span></div></button>
+        <header class="app-hub-header app-premium-heading"><h2>Sua jornada de formação</h2></header>
+        <div class="learning-hero">
+          <div class="learning-hero-content">
+            <h3>Cursos</h3>
+            <p>Aprenda no seu ritmo e acompanhe cada etapa da sua formação.</p>
+            <button type="button" class="learning-primary" onclick="navigateTo('courses')">Acessar meus cursos <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="app-premium-links">
+          <button type="button" onclick="navigateTo('library')" class="app-premium-link"><i class="fas fa-book" aria-hidden="true"></i><span><strong>Biblioteca</strong><small>Livros e materiais digitais</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="navigateTo('certificate')" class="app-premium-link"><i class="fas fa-certificate" aria-hidden="true"></i><span><strong>Certificados</strong><small>Veja suas conquistas</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="navigateTo('ranking')" class="app-premium-link"><i class="fas fa-chart-line" aria-hidden="true"></i><span><strong>Progresso</strong><small>Acompanhe sua caminhada</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         </div>
       </section>
 
@@ -461,63 +469,41 @@
       </section>
 
       <!-- SECT: COURSES -->
-      <div id="courses" class="hidden space-y-5 app-inner-view">
-        <div class="app-inner-heading">
-          <div>
-            <p class="app-eyebrow">Aprender</p><h2>Meus cursos</h2>
-            <p class="text-gray-500 mt-1">Acompanhe seu progresso e continue aprendendo.</p>
+      <div id="courses" class="hidden app-inner-view course-premium-page">
+        <header class="course-page-heading">
+          <button type="button" onclick="navigateTo('learn')" class="learning-back" aria-label="Voltar para Aprender"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <h2>Meus cursos</h2>
+          <button type="button" onclick="navigateTo('certificate')" class="learning-secondary"><i class="fas fa-award" aria-hidden="true"></i> Certificados</button>
+        </header>
+        <div class="course-catalog-controls">
+          <label class="course-search-field" for="course-catalog-search"><i class="fas fa-search" aria-hidden="true"></i>
+            <input id="course-catalog-search" type="search" aria-label="Buscar cursos" oninput="filterCourseCatalog()" placeholder="Curso, categoria ou professor">
+          </label>
+          <div class="app-catalog-toolbar course-filter-toolbar">
+            <label class="sr-only" for="course-catalog-filter">Filtrar cursos por situação</label>
+            <select id="course-catalog-filter" onchange="filterCourseCatalog()"><option value="">Todos os cursos</option><option value="in-progress">Em andamento</option><option value="not-started">Disponíveis e exclusivos</option><option value="completed">Concluídos</option></select>
+            <span id="course-catalog-count" role="status" aria-live="polite"></span>
           </div>
-        </div>
-
-        <!-- Search Bar -->
-        <div class="relative">
-          <i class="fas fa-search absolute left-4 top-3.5 text-gray-400"></i>
-          <input id="course-catalog-search" type="search" aria-label="Buscar cursos" oninput="filterCourseCatalog()" placeholder="Buscar por nome ou categoria" class="w-full md:w-96 pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none shadow-sm">
-        </div>
-
-        <div class="app-catalog-toolbar">
-          <label class="sr-only" for="course-catalog-filter">Filtrar cursos por situação</label>
-          <select id="course-catalog-filter" onchange="filterCourseCatalog()"><option value="">Todos os cursos</option><option value="in-progress">Em andamento</option><option value="not-started">Disponíveis e exclusivos</option><option value="completed">Concluídos</option></select>
-          <span id="course-catalog-count" role="status" aria-live="polite"></span>
         </div>
         <div id="course-catalog-loading" class="app-inner-status hidden" role="status">Carregando cursos…</div>
-        <!-- Carrosséis de Cursos -->
-        <div id="courses-carousels" class="space-y-10 hidden">
-          <!-- Continue estudando -->
-          <div id="courses-inprogress-section">
-            <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-              Continuar Assistindo
-            </h3>
-            <div id="courses-inprogress" class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide scroll-smooth"></div>
-          </div>
-
-          <!-- Concluídos -->
-          <div id="courses-completed-section">
-            <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-green-500"></span>
-              Concluídos
-            </h3>
-            <div id="courses-completed" class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide scroll-smooth"></div>
-          </div>
-
-          <!-- Explore os cursos -->
-          <div id="courses-notstarted-section">
-            <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-              Não Iniciados
-            </h3>
-            <div id="courses-notstarted" class="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide scroll-smooth"></div>
-          </div>
+        <div id="courses-carousels" class="course-carousels hidden">
+          <section id="courses-inprogress-section" aria-labelledby="courses-inprogress-title">
+            <div class="course-section-heading"><h3 id="courses-inprogress-title">Continue aprendendo</h3><span id="courses-inprogress-count"></span></div>
+            <div id="courses-inprogress" class="course-carousel" tabindex="0" aria-label="Cursos em andamento"></div>
+          </section>
+          <section id="courses-notstarted-section" aria-labelledby="courses-notstarted-title">
+            <div class="course-section-heading"><h3 id="courses-notstarted-title">Explore os cursos</h3><span id="courses-notstarted-count"></span></div>
+            <div id="courses-notstarted" class="course-carousel" tabindex="0" aria-label="Cursos disponíveis e exclusivos"></div>
+          </section>
+          <section id="courses-completed-section" aria-labelledby="courses-completed-title">
+            <div class="course-section-heading"><h3 id="courses-completed-title">Concluídos</h3><span id="courses-completed-count"></span></div>
+            <div id="courses-completed" class="course-carousel" tabindex="0" aria-label="Cursos concluídos"></div>
+          </section>
         </div>
-
-        <!-- Empty State (sem cursos) -->
-        <div id="courses-empty" class="bg-white rounded-xl shadow-sm overflow-hidden hidden">
-          <div class="p-8 text-center empty-state">
-            <div class="empty-state-icon"><i class="fas fa-graduation-cap text-3xl"></i></div>
-            <h3 id="course-catalog-empty-title">Nenhum curso disponível</h3>
-            <p id="course-catalog-empty-description">Não há cursos publicados no momento.</p>
-          </div>
+        <div id="courses-empty" class="course-empty-panel hidden">
+          <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+          <h3 id="course-catalog-empty-title">Nenhum curso disponível</h3>
+          <p id="course-catalog-empty-description">Não há cursos publicados no momento.</p>
         </div>
       </div>
 
@@ -558,18 +544,17 @@
       </div>
 
       <!-- SECT: CERTIFICATES -->
-      <div id="certificate" class="hidden space-y-8">
-        <div class="text-center mb-12">
-          <div class="inline-block p-4 bg-yellow-50 rounded-full mb-4">
-            <i class="fas fa-certificate text-4xl text-yellow-500"></i>
-          </div>
-          <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Meus Certificados</h2>
-          <p class="text-gray-500 mt-2 max-w-xl mx-auto">Reconhecimento das suas conquistas e conclusões de cursos.</p>
+      <div id="certificate" class="hidden app-inner-view course-premium-page">
+        <header class="course-page-heading">
+          <button type="button" onclick="navigateTo('learn')" class="learning-back" aria-label="Voltar para Aprender"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <h2>Meus certificados</h2>
+          <button type="button" onclick="navigateTo('courses')" class="learning-secondary"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Cursos</button>
+        </header>
+        <div class="learning-certificate-summary">
+          <span class="learning-cert-emblem"><i class="fas fa-award" aria-hidden="true"></i></span>
+          <div><h3>Suas conquistas</h3><p id="certificate-catalog-count" role="status" aria-live="polite">Certificados emitidos pela ADPEL</p></div>
         </div>
-
-        <!-- Certificates Grid -->
-        <div id="certificates-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        </div>
+        <div id="certificates-list" class="learning-certificate-grid"></div>
       </div>
 
       <!-- SECT: RANKING -->
@@ -747,22 +732,21 @@
   </main>
 
   <!-- COURSE MODAL -->
-  <div id="course-modal" class="hidden fixed inset-0 z-50 flex items-start sm:items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto py-4 sm:py-10 px-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl mx-4 overflow-hidden animate-fade-in my-auto relative">
-      <div class="bg-gradient-to-r from-adpel-800 to-adpel-700 p-6 text-white flex justify-between items-start gap-4">
-        <div class="min-w-0">
-          <h2 id="course-modal-title" class="text-2xl font-bold truncate">Título do Curso</h2>
-          <p id="course-modal-teacher" class="text-adpel-100 text-sm mt-1">Professor</p>
+  <div id="course-modal" class="hidden fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+    <div class="course-learning-dialog">
+      <header class="course-dialog-header">
+        <div class="course-dialog-title">
+          <h2 id="course-modal-title">Curso</h2>
+          <p id="course-modal-teacher"></p>
         </div>
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <button id="course-cert-btn" onclick="downloadCertificate()" class="hidden bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition backdrop-blur-sm border border-white/30 items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-            <i class="fas fa-award"></i> <span>Certificado</span>
-          </button>
-          <button type="button" onclick="closeCourseModal()" aria-label="Fechar curso" class="text-white/80 hover:text-white transition p-1 min-w-[44px] min-h-[44px]"><i class="fas fa-times text-xl"></i></button>
-        </div>
-      </div>
-      <div class="p-6 space-y-6">
-        <p id="course-modal-description" class="text-gray-600 text-sm leading-relaxed"></p>
+        <button type="button" id="course-modal-close" onclick="closeCourseModal()" class="learning-back" aria-label="Fechar curso"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </header>
+      <div class="course-dialog-body">
+        <details id="course-description-panel" class="course-description" open>
+          <summary>Sobre o curso <i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+          <p id="course-modal-description"></p>
+        </details>
+        <div id="course-content-status" class="course-status hidden" role="status"></div>
 
         <div id="course-access-panel" class="hidden course-access-panel">
           <div class="course-access-panel__icon"><i class="fas fa-lock"></i></div>
@@ -781,18 +765,43 @@
           </div>
         </div>
 
-        <div id="course-content-area">
-          <div id="course-video-wrapper" class="hidden aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
-            <div id="yt-player" class="w-full h-full"></div>
+
+        <div id="course-content-area" class="course-workspace hidden">
+          <div class="course-learning-stage">
+            <section id="course-overview" class="course-overview">
+              <div class="course-overview-cover">
+                <img id="course-overview-image" class="hidden" alt="" decoding="async">
+                <span class="course-overview-icon"><i class="fas fa-graduation-cap" aria-hidden="true"></i></span>
+              </div>
+              <div class="course-overview-body">
+                <div class="course-overview-progress">
+                  <span id="course-progress-ring" class="course-progress-ring" style="--course-percent:0%"><strong id="course-progress-percent">—</strong></span>
+                  <div><h3>Seu progresso</h3><p id="course-progress-detail" aria-live="polite">Carregando progresso…</p></div>
+                </div>
+                <button type="button" id="course-resume-action" class="learning-primary hidden"><i class="fas fa-play" aria-hidden="true"></i><span id="course-resume-label">Começar aula</span></button>
+              </div>
+            </section>
+            <section id="course-playing-panel" class="course-playing-panel hidden" aria-labelledby="course-player-title">
+              <div id="course-video-wrapper" class="course-video hidden"><div id="yt-player"></div></div>
+              <div class="course-playing-info">
+                <p id="course-player-position"></p>
+                <h3 id="course-player-title"></h3>
+                <p id="course-player-status" role="status"></p>
+                <nav class="course-player-nav" aria-label="Navegar entre aulas">
+                  <button type="button" id="course-player-prev" class="learning-secondary"><i class="fas fa-chevron-left" aria-hidden="true"></i> Anterior</button>
+                  <button type="button" id="course-player-next" class="learning-primary">Próxima aula <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+                </nav>
+                <button type="button" id="course-player-overview" class="learning-plain"><i class="fas fa-list" aria-hidden="true"></i> Voltar à visão geral</button>
+              </div>
+            </section>
           </div>
-          
-          <div class="mt-6">
-            <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2"><i class="fas fa-list-ul text-adpel-600"></i> Aulas do Curso</h3>
-            <div id="course-lessons-container" class="space-y-2">
-              <!-- Lessons -->
-            </div>
-            <p id="course-no-lessons" class="hidden text-sm text-gray-500 italic mt-2">Nenhuma aula foi cadastrada para este curso.</p>
-          </div>
+          <section class="course-lessons-panel" aria-labelledby="course-lessons-title">
+            <div class="course-section-heading"><h3 id="course-lessons-title">Aulas do curso</h3><span id="course-lessons-count"></span></div>
+            <div id="course-lessons-status" class="course-status hidden" role="status"></div>
+            <div id="course-lessons-container" class="course-lesson-list"></div>
+            <p id="course-no-lessons" class="course-status hidden">Nenhuma aula foi cadastrada para este curso.</p>
+            <button type="button" id="course-cert-btn" onclick="downloadCertificate()" class="learning-certificate-action hidden" disabled><i class="fas fa-award" aria-hidden="true"></i> <span>Certificado</span></button>
+          </section>
         </div>
       </div>
     </div>
@@ -875,6 +884,7 @@
         <button id="oferta-pagar-btn" onclick="processarOferta()" disabled class="w-full py-4 bg-gray-300 text-gray-500 rounded-xl font-bold text-lg transition-all duration-300 cursor-not-allowed">
           <i class="fas fa-lock mr-2"></i> Selecione um valor
         </button>
+        </div>
 
         <!-- Área PIX (QR Code + Código) -->
         <div id="oferta-pix-container" class="hidden space-y-4">

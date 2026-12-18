@@ -7,6 +7,9 @@ let currentCourseForPlayer = null;
 let currentLessonIndexForPlayer = null;
 
 let currentOpenCourse = null;
+let courseLearningState = null;
+let courseModalOpener = null;
+let courseLessonRenderRequest = 0;
 
 async function loadCoursesData() {
   try {
@@ -231,7 +234,7 @@ function renderYouTubeFallback(wrapper, video) {
   wrapper.replaceChildren();
 
   const content = document.createElement('div');
-  content.className = 'w-full h-full min-h-[220px] flex flex-col items-center justify-center gap-3 bg-slate-950 text-white text-center p-6';
+  content.className = 'course-video-fallback';
 
   const icon = document.createElement('i');
   icon.className = 'fab fa-youtube text-4xl text-red-500';
@@ -245,7 +248,7 @@ function renderYouTubeFallback(wrapper, video) {
     link.href = video.watchUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
-    link.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition';
+    link.className = 'learning-secondary';
     link.textContent = 'Assistir no YouTube';
     content.appendChild(link);
   }
@@ -361,65 +364,220 @@ async function toggleLessonComplete(courseId,index,options={}) {
   return task;
 }
 
+// Presentation state is scoped to the actual authorized course and signed-in account.
+function courseLearningCurrent(course) {
+  return courseLearningState && courseLearningState.course === course &&
+    currentOpenCourse === course && getCurrentUserInfo().user?.id === courseLearningState.owner;
+}
+
+function courseLearningStorage() {
+  try { return window.localStorage; } catch (_) { return null; }
+}
+
+function resetCourseLearning(course, owner) {
+  const modal = document.getElementById('course-modal');
+  if (modal?.classList.contains('hidden')) courseModalOpener = document.activeElement;
+  ++courseLessonRenderRequest;
+  invalidateCoursePlayer();
+  courseLearningState = { course, owner, authorized: false, activeIndex: null, completed: [], progressKnown: false };
+  const wrapper = document.getElementById('course-video-wrapper');
+  if (wrapper) { wrapper.classList.add('hidden'); wrapper.replaceChildren(); }
+  document.getElementById('course-playing-panel')?.classList.add('hidden');
+  document.getElementById('course-overview')?.classList.remove('hidden');
+  document.getElementById('course-resume-action')?.classList.add('hidden');
+  document.getElementById('course-lessons-container')?.replaceChildren();
+  document.getElementById('course-no-lessons')?.classList.add('hidden');
+  document.getElementById('course-lessons-status')?.classList.add('hidden');
+  const description = document.getElementById('course-description-panel');
+  if (description) description.open = true;
+  const cover = document.getElementById('course-overview-image');
+  if (cover) {
+    cover.classList.add('hidden');
+    cover.removeAttribute('src');
+    const imageUrl = safeImageUrl(course.thumbnail_url);
+    if (imageUrl) {
+      cover.onerror = () => cover.classList.add('hidden');
+      cover.onload = () => { if (courseLearningCurrent(course) && cover.getAttribute('src') === imageUrl) cover.classList.remove('hidden'); };
+      cover.src = imageUrl;
+    }
+  }
+  const percent = document.getElementById('course-progress-percent');
+  const ring = document.getElementById('course-progress-ring');
+  const detail = document.getElementById('course-progress-detail');
+  if (percent) percent.textContent = '—';
+  if (ring) ring.style.setProperty('--course-percent', '0%');
+  if (detail) detail.textContent = 'Carregando progresso…';
+}
+
+function presentCourseLearningModal() {
+  restorePageScroll();
+  document.body.style.overflow = 'hidden';
+  const dialog = document.querySelector('#course-modal > .course-learning-dialog');
+  if (dialog) dialog.scrollTop = 0;
+  document.getElementById('course-modal-close')?.focus({ preventScroll: true });
+}
+
+function authorizeCourseLearning(course) {
+  if (courseLearningCurrent(course)) courseLearningState.authorized = true;
+}
+
+function updateCoursePlayingInfo(course) {
+  if (!courseLearningCurrent(course) || !courseLearningState.authorized) return;
+  const index = courseLearningState.activeIndex;
+  const lessons = normalizeLessons(course.lessons);
+  if (!Number.isInteger(index) || !lessons[index]) return;
+  const title = document.getElementById('course-player-title');
+  const position = document.getElementById('course-player-position');
+  const status = document.getElementById('course-player-status');
+  if (title) title.textContent = lessons[index].title || `Aula ${index + 1}`;
+  if (position) position.textContent = `Aula ${index + 1} de ${lessons.length}`;
+  const finished = courseLearningState.completed.includes(index);
+  if (status) {
+    status.textContent = !courseLearningState.progressKnown ? 'Progresso indisponível' : finished ? 'Aula concluída' : 'A conclusão é registrada ao terminar o vídeo no aplicativo.';
+    status.classList.toggle('is-completed', finished && courseLearningState.progressKnown);
+  }
+  const previous = document.getElementById('course-player-prev');
+  const next = document.getElementById('course-player-next');
+  if (previous) { previous.disabled = index === 0; previous.onclick = () => showCourseLesson(course, index - 1); }
+  if (next) { next.disabled = index >= lessons.length - 1; next.onclick = () => showCourseLesson(course, index + 1); }
+  const overview = document.getElementById('course-player-overview');
+  if (overview) overview.onclick = () => showCourseOverview(course);
+
+  document.querySelectorAll('#course-lessons-container [data-lesson-index]').forEach(button => {
+    const active = Number(button.dataset.lessonIndex) === index;
+    button.classList.toggle('is-active', active);
+    if (active) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+    const label = button.querySelector('small');
+    if (label) label.textContent = courseLearningState.completed.includes(Number(button.dataset.lessonIndex)) ? 'Concluída' : active ? 'Aula selecionada' : 'Assistir aula';
+  });
+}
+
+function showCourseOverview(course) {
+  if (!courseLearningCurrent(course) || !courseLearningState.authorized) return;
+  invalidateCoursePlayer();
+  courseLearningState.activeIndex = null;
+  const wrapper = document.getElementById('course-video-wrapper');
+  if (wrapper) { wrapper.classList.add('hidden'); wrapper.replaceChildren(); }
+  document.getElementById('course-playing-panel')?.classList.add('hidden');
+  document.getElementById('course-overview')?.classList.remove('hidden');
+  document.querySelectorAll('#course-lessons-container [data-lesson-index]').forEach(button => {
+    button.classList.remove('is-active'); button.removeAttribute('aria-current');
+    const label = button.querySelector('small');
+    if (label) label.textContent = courseLearningState.completed.includes(Number(button.dataset.lessonIndex)) ? 'Concluída' : 'Assistir aula';
+  });
+  refreshCourseLearningSummary(course);
+  document.getElementById('course-resume-action')?.focus({ preventScroll: true });
+  document.getElementById('course-overview')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+}
+
+function showCourseLesson(course, index) {
+  if (!courseLearningCurrent(course) || !courseLearningState.authorized) return;
+  const lessons = normalizeLessons(course.lessons);
+  if (!Number.isInteger(index) || index < 0 || index >= lessons.length) return;
+  const lesson = lessons[index];
+  courseLearningState.activeIndex = index;
+  const video = normalizeYouTubeUrl(lesson.url);
+  // Record only a deliberate opening of a valid supported video, and only after access.
+  if (video) window.ADPELCourseLearning.recordLesson(courseLearningStorage(), courseLearningState.owner, String(course.id), index);
+  document.getElementById('course-overview')?.classList.add('hidden');
+  const player = document.getElementById('course-playing-panel');
+  player?.classList.remove('hidden');
+  const description = document.getElementById('course-description-panel');
+  if (description) description.open = false;
+  const wrapper = document.getElementById('course-video-wrapper');
+  if (wrapper) {
+    wrapper.classList.remove('hidden');
+    if (video) loadYouTubePlayer(video, course.id, index, lesson.title || `Aula ${index + 1}`);
+    else { invalidateCoursePlayer(); renderYouTubeFallback(wrapper, null); }
+  }
+  updateCoursePlayingInfo(course);
+  player?.scrollIntoView({ block: 'start', behavior: 'auto' });
+  const title = document.getElementById('course-player-title');
+  title?.setAttribute('tabindex', '-1');
+  title?.focus({ preventScroll: true });
+}
+
+function refreshCourseLearningSummary(course) {
+  if (!courseLearningCurrent(course) || !courseLearningState.authorized) return;
+  const state = courseLearningState;
+  const lessons = normalizeLessons(course.lessons);
+  const metrics = window.ADPELCourseLearning.progress(lessons.length, state.completed);
+  const percent = document.getElementById('course-progress-percent');
+  const ring = document.getElementById('course-progress-ring');
+  const detail = document.getElementById('course-progress-detail');
+  const resume = document.getElementById('course-resume-action');
+  const resumeLabel = document.getElementById('course-resume-label');
+  const count = document.getElementById('course-lessons-count');
+  if (percent) percent.textContent = state.progressKnown && metrics.total ? metrics.percent + '%' : '—';
+  if (ring) ring.style.setProperty('--course-percent', (state.progressKnown ? metrics.percent : 0) + '%');
+  if (detail) detail.textContent = !metrics.total ? 'Nenhuma aula publicada' : state.progressKnown ? metrics.done + ' de ' + metrics.total + ' aulas concluídas' : 'Progresso indisponível. Você ainda pode assistir às aulas.';
+  if (count) count.textContent = metrics.total + (metrics.total === 1 ? ' aula' : ' aulas');
+  const last = window.ADPELCourseLearning.lastLesson(courseLearningStorage(), state.owner, String(course.id), lessons.length);
+  const recommended = window.ADPELCourseLearning.recommendation(lessons.length, state.completed, last);
+  if (resume) {
+    resume.classList.toggle('hidden', recommended === null);
+    resume.onclick = recommended === null ? null : () => showCourseLesson(course, recommended);
+    if (resumeLabel && recommended !== null) {
+      const action = metrics.total > 0 && state.progressKnown && metrics.done === metrics.total ? 'Rever' : metrics.done || last !== null ? 'Continuar na' : 'Começar';
+      resumeLabel.textContent = action + ' aula ' + (recommended + 1);
+    }
+  }
+  if (state.progressKnown && typeof paidSyncCatalogProgress === 'function') paidSyncCatalogProgress(course, metrics, state.owner);
+  updateCoursePlayingInfo(course);
+}
+
 async function renderCourseLessons(course) {
   const lessonsContainer = document.getElementById('course-lessons-container');
   const noLessonsEl = document.getElementById('course-no-lessons');
-  const videoWrapper = document.getElementById('course-video-wrapper');
-  if (!lessonsContainer) return;
+  const lessonStatus = document.getElementById('course-lessons-status');
+  if (!lessonsContainer || !courseLearningCurrent(course) || !courseLearningState.authorized) return;
 
-  lessonsContainer.innerHTML = '';
-  if (noLessonsEl) noLessonsEl.classList.add('hidden');
-
+  const request = ++courseLessonRenderRequest;
   const lessons = normalizeLessons(course.lessons);
-  if (lessons.length === 0) {
-    if (noLessonsEl) noLessonsEl.classList.remove('hidden');
-    return;
+  if (noLessonsEl) noLessonsEl.classList.toggle('hidden', lessons.length > 0);
+  if (lessonStatus && !lessonsContainer.children.length && lessons.length) {
+    lessonStatus.textContent = 'Carregando progresso…';
+    lessonStatus.classList.remove('hidden');
   }
 
-  const completedIndexes = await getLessonProgress(course.id);
-  if (currentOpenCourse!==course) return;
+  let completedIndexes = [], known = true;
+  try { if (lessons.length) completedIndexes = await getLessonProgress(course.id, { strict: true }); }
+  catch (_) { known = false; }
+  if (request !== courseLessonRenderRequest || !courseLearningCurrent(course)) return;
 
+  const metrics = window.ADPELCourseLearning.progress(lessons.length, completedIndexes);
+  courseLearningState.completed = [...metrics.completed];
+  courseLearningState.progressKnown = known;
+  if (lessonStatus) {
+    lessonStatus.classList.toggle('hidden', known || !lessons.length);
+    if (!known) {
+      lessonStatus.textContent = 'Progresso indisponível.';
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.textContent = 'Tentar novamente'; retry.className = 'learning-secondary';
+      retry.onclick = () => renderCourseLessons(course).then(() => {
+        if (courseLearningCurrent(course)) updateCertificateButton(course.id, lessons.length);
+      });
+      lessonStatus.appendChild(retry);
+    }
+  }
+  lessonsContainer.replaceChildren();
   lessons.forEach((lesson, index) => {
-    const lessonTitle = lesson.title || `Aula ${index + 1}`;
-    const lessonUrl = lesson.url;
-    const youtubeVideo = normalizeYouTubeUrl(lessonUrl);
-    const isYouTube = !!youtubeVideo;
-    const isCompleted = isLessonCompleted(completedIndexes, index);
-
-    const item = document.createElement('div');
-    item.className = `flex items-center gap-3 p-3 rounded-lg border transition cursor-pointer select-none ${
-      isCompleted ? 'bg-green-50 border-green-200 hover:bg-green-100' : 'bg-gray-50 border-gray-100 hover:bg-blue-50'
-    }`;
-
-    item.innerHTML = `
-      <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition ${
-        isCompleted ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'
-      }">
-        <i class="fas fa-check text-xs"></i>
-      </div>
-      <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center flex-shrink-0 font-bold text-sm">${index + 1}</div>
-      <div class="flex-1 min-w-0">
-        <p class="text-sm font-medium text-gray-800 truncate">${escapeHtml(lessonTitle)}</p>
-        <p class="text-xs ${isCompleted ? 'text-green-600 font-medium' : 'text-gray-500'}">${isCompleted ? 'Concluído' : 'Clique para assistir'}</p>
-      </div>
-    `;
-
-    item.addEventListener('click', () => {
-      if (currentOpenCourse!==course) return;
-      if (isYouTube && videoWrapper) {
-        videoWrapper.classList.remove('hidden');
-        loadYouTubePlayer(youtubeVideo, course.id, index, lessonTitle);
-      } else {
-        if (videoWrapper) {
-          videoWrapper.classList.remove('hidden');
-          invalidateCoursePlayer();
-          renderYouTubeFallback(videoWrapper, null);
-        }
-      }
-    });
-
+    const completed = metrics.completed.has(index);
+    const active = courseLearningState.activeIndex === index;
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'course-lesson-row' + (completed ? ' is-completed' : '') + (active ? ' is-active' : '');
+    item.dataset.lessonIndex = String(index);
+    if (active) item.setAttribute('aria-current', 'step');
+    item.innerHTML = '<span class="course-lesson-number">' + (completed ? '<i class="fas fa-check" aria-hidden="true"></i>' : String(index + 1).padStart(2,'0')) + '</span>' +
+      '<span class="course-lesson-text"><strong>' + escapeHtml(lesson.title || `Aula ${index + 1}`) + '</strong><small>' +
+      (completed ? 'Concluída' : active ? 'Aula selecionada' : 'Assistir aula') + '</small></span>' +
+      '<i class="fas fa-play course-lesson-play" aria-hidden="true"></i>';
+    item.addEventListener('click', () => showCourseLesson(course, index));
     lessonsContainer.appendChild(item);
   });
+  refreshCourseLearningSummary(course);
 }
 
 async function openCourseModal(encodedCourse) {
@@ -431,7 +589,12 @@ async function openCourseModal(encodedCourse) {
     return;
   }
 
+  const info = getCurrentUserInfo();
+  if (!info.isLoggedIn || !info.user) { openModal('login-modal'); return; }
   currentOpenCourse = course;
+  resetCourseLearning(course, info.user.id);
+  authorizeCourseLearning(course);
+  document.getElementById('course-content-area')?.classList.remove('hidden');
 
   const modal = document.getElementById('course-modal');
   const titleEl = document.getElementById('course-modal-title');
@@ -453,23 +616,33 @@ async function openCourseModal(encodedCourse) {
   if (modal) {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
-    restorePageScroll();
+    presentCourseLearningModal();
   }
 }
 
 function closeCourseModal() {
   const modal = document.getElementById('course-modal');
-  const videoWrapper = document.getElementById('course-video-wrapper');
+  const wrapper = document.getElementById('course-video-wrapper');
+  const state = courseLearningState;
+  const opener = courseModalOpener;
+  ++courseLessonRenderRequest;
   invalidateCoursePlayer();
-  if (videoWrapper) videoWrapper.classList.add('hidden');
+  if (wrapper) { wrapper.classList.add('hidden'); wrapper.replaceChildren(); }
+  document.getElementById('course-lessons-container')?.replaceChildren();
+  document.getElementById('course-content-area')?.classList.add('hidden');
+  document.getElementById('course-access-panel')?.classList.add('hidden');
   if (modal) {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     document.body.style.overflow = '';
   }
-  currentCourseForPlayer = null;
-  currentLessonIndexForPlayer = null;
   currentOpenCourse = null;
+  courseLearningState = null;
+  courseModalOpener = null;
+  if (state && getCurrentUserInfo().user?.id === state.owner) {
+    const refreshed = typeof paidRefreshCatalogAfterCourse === 'function' && paidRefreshCatalogAfterCourse(state.owner, state.course.id);
+    if (!refreshed && opener?.isConnected) opener.focus({ preventScroll: true });
+  }
 }
 
 let coursePlayerRequest = 0;
@@ -523,7 +696,7 @@ async function loadYouTubePlayer(video, courseId, lessonIndex, lessonTitle) {
     retry.type='button';retry.className='mt-3 px-4 py-3 rounded-lg bg-blue-700 text-white';
     retry.textContent='Tentar novamente';
     retry.onclick=()=>{if(currentOpenCourse===course && (getCurrentUserInfo().user?.id||null)===owner)loadYouTubePlayer(normalizedVideo,courseId,lessonIndex,lessonTitle);};
-    wrapper.appendChild(retry);
+    (wrapper.firstElementChild || wrapper).appendChild(retry);
   }
 }
 
@@ -537,26 +710,50 @@ function onPlayerStateChange(event) {
 
 async function updateCertificateButton(courseId, totalLessons) {
   const btn = document.getElementById('course-cert-btn');
-  if (!btn) return;
-
-  const completedIndexes = await getLessonProgress(courseId);
-  if (currentOpenCourse?.id !== courseId) return;
-  const validCompleted = new Set(completedIndexes.filter(index => Number.isInteger(index) && index >= 0 && index < totalLessons));
-  const allCompleted = totalLessons > 0 && validCompleted.size === totalLessons;
-
-  if (allCompleted) {
-    btn.classList.remove('hidden', 'opacity-50', 'cursor-not-allowed');
-    btn.classList.add('flex');
-    btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-award"></i> <span>Baixar Certificado</span>';
-  } else {
-    btn.classList.remove('hidden', 'flex');
-    btn.classList.add('flex', 'opacity-50', 'cursor-not-allowed');
-    btn.disabled = true;
-    const remaining = totalLessons - validCompleted.size;
-    btn.innerHTML = `<i class="fas fa-lock"></i> <span>Certificado (${remaining} aula${remaining !== 1 ? 's' : ''} rest.)</span>`;
+  const course = currentOpenCourse;
+  const owner = getCurrentUserInfo().user?.id;
+  if (!btn || course?.id !== courseId || !owner) return;
+  if (totalLessons < 1) { btn.classList.add('hidden'); btn.disabled = true; return; }
+  let completedIndexes;
+  try { completedIndexes = await getLessonProgress(courseId, { strict: true }); }
+  catch (_) {
+    if (currentOpenCourse === course && getCurrentUserInfo().user?.id === owner) {
+      btn.classList.remove('hidden');
+      btn.disabled = true;
+      btn.classList.remove('is-earned');
+      btn.innerHTML = '<i class="fas fa-circle-info" aria-hidden="true"></i> <span>Progresso indisponível</span>';
+    }
+    return;
+  }
+  if (currentOpenCourse !== course || getCurrentUserInfo().user?.id !== owner) return;
+  const metrics = window.ADPELCourseLearning.progress(totalLessons, completedIndexes);
+  const allCompleted = metrics.total > 0 && metrics.done === metrics.total;
+  btn.classList.remove('hidden');
+  btn.disabled = !allCompleted;
+  btn.classList.toggle('is-earned', allCompleted);
+  if (allCompleted) btn.innerHTML = '<i class="fas fa-award" aria-hidden="true"></i> <span>Baixar certificado</span>';
+  else {
+    const remaining = metrics.total - metrics.done;
+    btn.innerHTML = `<i class="fas fa-lock" aria-hidden="true"></i> <span>Certificado · faltam ${remaining} aula${remaining !== 1 ? 's' : ''}</span>`;
   }
 }
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Tab') return;
+  const modal = document.getElementById('course-modal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  if (['certificate-view-modal','login-modal','register-modal','oferta-modal','contribution-modal'].some(id => {
+    const other = document.getElementById(id); return other && !other.classList.contains('hidden');
+  })) return;
+  const controls = [...modal.querySelectorAll('button, summary, iframe, a[href], select, input')]
+    .filter(control => !control.disabled && control.getClientRects().length > 0);
+  if (!controls.length) return;
+  if (event.shiftKey && (document.activeElement === controls[0] || !modal.contains(document.activeElement))) {
+    event.preventDefault(); controls[controls.length - 1].focus();
+  } else if (!event.shiftKey && (document.activeElement === controls[controls.length - 1] || !modal.contains(document.activeElement))) {
+    event.preventDefault(); controls[0].focus();
+  }
+});
 
 let certificateIssueBusy = false;
 async function downloadCertificate() {

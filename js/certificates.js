@@ -1,61 +1,54 @@
+let certificateCatalogRequest = 0;
 async function loadCertificatesData() {
+  const request = ++certificateCatalogRequest;
+  const info = getCurrentUserInfo();
+  const owner = info.user?.id;
+  const container = document.getElementById('certificates-list');
+  const count = document.getElementById('certificate-catalog-count');
+  if (!info.isLoggedIn || !owner) { renderCertificatesList([]); return; }
+  if (count) count.textContent = 'Carregando certificados…';
+  if (container) container.innerHTML = '<div class="course-status" role="status">Carregando certificados…</div>';
   try {
-    const userInfo = getCurrentUserInfo();
-    if (!userInfo.isLoggedIn) { renderCertificatesList([]); return; }
     const certificates = await ADPEL.fetch.certificates();
+    if (request !== certificateCatalogRequest || getCurrentUserInfo().user?.id !== owner) return;
     renderCertificatesList(certificates || []);
   } catch (e) {
+    if (request !== certificateCatalogRequest || getCurrentUserInfo().user?.id !== owner) return;
     console.error(e);
-    renderCertificatesList([]);
+    if (count) count.textContent = 'Não foi possível carregar os certificados';
+    if (container) container.innerHTML = '<div class="course-empty-panel"><p>Não foi possível consultar os certificados.</p><button type="button" class="learning-secondary" onclick="loadCertificatesData()">Tentar novamente</button></div>';
   }
 }
 
 function renderCertificatesList(certificates) {
   const container = document.getElementById('certificates-list');
+  const count = document.getElementById('certificate-catalog-count');
   if (!container) return;
-  const isLoggedIn = getCurrentUserInfo().isLoggedIn;
-
-  if (!isLoggedIn) {
-    container.innerHTML = `
-      <div class="col-span-full bg-white rounded-xl border border-gray-200 p-12 text-center">
-        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <i class="fas fa-lock text-2xl text-gray-400"></i>
-        </div>
-        <h3 class="font-semibold text-gray-800 mb-2">Área Exclusiva para Membros</h3>
-        <p class="text-gray-500 text-sm mb-6">Faça login para visualizar seus certificados.</p>
-        <button onclick="openModal('login-modal')" class="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition">Entrar na Plataforma</button>
-      </div>`;
+  const info = getCurrentUserInfo();
+  if (!info.isLoggedIn || !info.user) {
+    if (count) count.textContent = 'Entre para visualizar seus certificados';
+    container.innerHTML = '<div class="course-empty-panel"><i class="fas fa-lock" aria-hidden="true"></i><h3>Área exclusiva para membros</h3><p>Entre na sua conta para consultar seus certificados.</p><button type="button" class="learning-primary" onclick="openModal(\'login-modal\')">Entrar na plataforma</button></div>';
     return;
   }
-
-  if (!certificates || certificates.length === 0) {
-    container.innerHTML = `
-      <div class="col-span-full text-center py-12 bg-white rounded-xl border border-dashed border-gray-300">
-        <i class="fas fa-certificate text-4xl text-gray-300 mb-3"></i>
-        <p class="text-gray-500 font-medium">Voce ainda nao possui certificados.</p>
-        <p class="text-sm text-gray-400 mt-2">Ao finalizar seus cursos, eles aparecerao aqui.</p>
-      </div>`;
+  const own = (certificates || []).filter(cert => cert && cert.id && cert.user_id === info.user.id);
+  if (count) count.textContent = own.length + (own.length === 1 ? ' certificado emitido' : ' certificados emitidos');
+  if (!own.length) {
+    container.innerHTML = '<div class="course-empty-panel"><i class="fas fa-award" aria-hidden="true"></i><h3>Você ainda não possui certificados</h3><p>Conclua cursos para liberar seus certificados.</p><button type="button" class="learning-primary" onclick="navigateTo(\'courses\')">Ver cursos <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>';
     return;
   }
-  container.innerHTML = certificates.map(cert => {
-    const certTitle = escapeHtml(cert.title || 'Certificado');
-    const certDesc = escapeHtml(cert.description || 'Certificado de conclusão');
-    return `
-    <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-100 hover:shadow-lg transition">
-      <div class="flex items-center gap-4">
-        <div class="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center">
-          <i class="fas fa-certificate text-2xl text-yellow-600"></i>
-        </div>
-        <div>
-          <h4 class="font-bold text-gray-800">${certTitle}</h4>
-          <p class="text-sm text-gray-500 mt-1">${certDesc}</p>
-        </div>
+  container.innerHTML = own.map(cert => {
+    const date = new Date(cert.completed_at || cert.created_at || '');
+    const dateLabel = Number.isFinite(date.getTime()) ? date.toLocaleDateString('pt-BR') : '';
+    return `<article class="learning-certificate-card">
+      <div class="learning-certificate-art"><i class="fas fa-award" aria-hidden="true"></i><span>Certificado ADPEL</span></div>
+      <div class="learning-certificate-content">
+        <h3>${escapeHtml(cert.title || 'Certificado')}</h3>
+        <p>${escapeHtml(cert.description || 'Certificado emitido')}</p>
+        ${dateLabel ? '<span class="learning-certificate-date"><i class="fas fa-calendar-days" aria-hidden="true"></i> Emitido em ' + escapeHtml(dateLabel) + '</span>' : ''}
+        <button type="button" class="learning-secondary" onclick="viewCertificate('${encodeInlineJson({id:cert.id})}')"><i class="fas fa-eye" aria-hidden="true"></i> Visualizar certificado</button>
       </div>
-      <button onclick="viewCertificate('${encodeInlineJson(cert)}')" class="mt-4 w-full py-2 bg-yellow-50 text-yellow-700 rounded-lg text-sm font-medium hover:bg-yellow-100 transition flex items-center justify-center gap-2">
-        <i class="fas fa-eye"></i> Visualizar Certificado
-      </button>
-    </div>
-  `}).join('');
+    </article>`;
+  }).join('');
 }
 
 function buildCertificateHTML({ userName, certTitle, courseTitle, description, duration, completedDate, logoUrl, certificateId }) {
@@ -266,7 +259,8 @@ function closeCertificateViewModal() {
   if (modal) {
     modal.classList.add('hidden');
     modal.classList.remove('flex');
-    document.body.style.overflow = '';
+    const courseModal = document.getElementById('course-modal');
+    document.body.style.overflow = courseModal && !courseModal.classList.contains('hidden') ? 'hidden' : '';
   }
 }
 
