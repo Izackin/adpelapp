@@ -1,0 +1,117 @@
+/* ADPEL Premium V7 — voluntary gifts and church goals. */
+.adpel-premium #cofres { width:100%;max-width:64rem;min-width:0;margin-inline:auto;display:grid;gap:1rem; }
+.adpel-premium #cofres.hidden { display:none!important; }
+.adpel-premium #cofres .course-page-heading { margin-bottom:0; }
+.adpel-premium #cofres .offering-goals-hero { border:1px solid #385371;border-radius:1.4rem 1.4rem 2.3rem 1.4rem;min-height:clamp(170px,25vw,250px);padding:clamp(1.1rem,4vw,2rem);display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(90deg,#071225ed,#071225a3 58%,#07122524),url('images/premium/offering-church.webp') center 54%/cover,#13243b; }
+.adpel-premium #cofres .offering-goals-hero h3 { font-size:clamp(1.35rem,5vw,2.05rem);font-weight:800;color:#f5f7fc;letter-spacing:-.035em;line-height:1.15; }
+.adpel-premium #cofres .offering-goals-hero p { color:#e0eaf7!important;font-size:.95rem;line-height:1.5;max-width:23rem;margin-top:.5rem; }
+.offering-goals-heading { display:flex;justify-content:space-between;align-items:baseline;gap:.5rem; }
+.offering-goals-heading h3 { font-weight:760;font-size:1.13rem;color:#eff4fc; }
+.offering-goals-heading span { font-size:.83rem;color:#bdd0e6; }
+.adpel-premium #cofres-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:1rem; }
+.adpel-premium #cofres-list .offering-goal-card { background:#14243b!important;border:1px solid #344e6a!important;border-radius:1.3rem;overflow:hidden;min-width:0;box-shadow:none!important;backdrop-filter:none!important;display:flex;flex-direction:column;transform:none!important; }
+.offering-goal-image { aspect-ratio:16/8;overflow:hidden;background:#0c1b2c; }
+.offering-goal-image[hidden] { display:none; }
+.adpel-premium #cofres-list .offering-goal-image img { width:100%;height:100%;object-fit:cover;border-radius:0; }
+.offering-goal-content { padding:clamp(.95rem,3vw,1.3rem);display:flex;flex-direction:column;gap:.88rem;flex:1;min-width:0; }
+.offering-goal-title { display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;flex-wrap:wrap; }
+.adpel-premium #cofres-list .offering-goal-title h3 { font-size:1.15rem;font-weight:800;letter-spacing:-.025em;color:#f2f6fd;overflow-wrap:anywhere;line-height:1.3; }
+.adpel-premium #cofres-list .offering-goal-desc { color:#c8d7ea!important;line-height:1.5;font-size:.91rem;white-space:pre-wrap;overflow-wrap:anywhere; }
+.offering-complete { background:#193d37;color:#b3ead0;border:1px solid #427b65;border-radius:999px;padding:.33rem .6rem;font-size:.76rem;font-weight:750;white-space:nowrap; }
+.offering-goal-progress,.offering-progress-unavailable { background:#0e1b2e;border:1px solid #314763;border-radius:1rem;padding:.9rem; }
+.offering-goal-values { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem; }
+.offering-goal-values small { display:block;color:#b7c9e1;font-size:.78rem; }
+.offering-goal-values strong { display:block;color:#f0f5ff;font-weight:760;font-size:clamp(.91rem,3.5vw,1.17rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:.23rem; }
+.offering-goal-values>div:first-child strong { color:#e9ca97; }
+.offering-progress-track { width:100%;height:8px;overflow:hidden;background:#233a54;border-radius:999px;margin:.85rem 0 .5rem; }
+.offering-progress-track span { display:block;height:100%;background:linear-gradient(90deg,#78a3da,#e4c18c);border-radius:999px; }
+.offering-progress-meta { display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;color:#bed0e6;font-size:.82rem; }
+.offering-progress-meta strong { color:#edce9c;flex-shrink:0; }
+.offering-progress-meta span { text-align:right;overflow-wrap:anywhere; }
+.offering-progress-unavailable span,.offering-progress-unavailable p { color:#c6d7eb!important;font-size:.88rem; }
+.offering-goal-details { display:flex;gap:.8rem;flex-wrap:wrap;color:#b8cbe2;font-size:.82rem; }
+.offering-goal-details:empty { display:none; }
+.offering-goal-details i { color:#90b3df;margin-right:.3rem; }
+.offering-personal { padding:.8rem;background:#182e49;border:1px solid #3c587b;border-radius:.9rem;display:grid;gap:.18rem; }
+.offering-personal span { font-size:.78rem;color:#c8d9ec; }
+.offering-personal strong { font-size:1.03rem;color:#eff5ff;font-weight:750; }
+.offering-text-button { min-height:44px;text-align:left;color:#b7d5ff;text-decoration:underline;font-weight:700;font-size:.83rem; }
+.offering-primary,.offering-secondary { min-height:48px;display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;border-radius:999px;padding:.75rem 1rem;font-size:.95rem;line-height:1.3;font-weight:800;text-align:center;border:1px solid transparent;white-space:normal; }
+.adpel-premium :is(#cofres,#oferta-modal) .offering-primary { background:#e5c18c!important;color:#19283e!important;border-color:#e5c18c!important;box-shadow:none!important; }
+.adpel-premium :is(#cofres,#oferta-modal) .offering-secondary { background:#193452!important;border-color:#466d98!important;color:#e7f1ff!important;box-shadow:none!important; }
+.adpel-premium :is(#cofres,#oferta-modal) :is(.offering-primary,.offering-secondary):disabled { background:#202e41!important;color:#9aabc1!important;border-color:#3c4d65!important;cursor:not-allowed;opacity:1!important; }
+.adpel-premium #cofres-list .offering-goal-content>.offering-primary { margin-top:auto; }
+.adpel-premium #cofres-list .offering-goal-complete-note { margin-top:auto;background:#193b35;border:1px solid #3a735d;color:#b6e8d1!important;padding:.75rem;border-radius:999px;text-align:center;font-weight:750; }
+.offering-empty { grid-column:1/-1;background:#14243b!important;color:#d6e2f1;border:1px solid #34506f;border-radius:1.1rem;padding:1.3rem;display:grid;justify-items:center;gap:.9rem;text-align:center;min-width:0; }
+.offering-empty i { color:#e7c892;font-size:1.6rem; }
+.offering-empty h3 { color:#f0f5fd;font-weight:760;font-size:1.1rem; }
+.offering-empty p { color:#c8d8ef!important;font-size:.92rem;line-height:1.5; }
+.offering-empty .offering-primary,.offering-empty .offering-secondary { max-width:18rem; }
+
+.adpel-premium #oferta-modal { position:fixed;inset:0;z-index:90;background:rgba(3,10,21,.76);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:clamp(.65rem,3vw,1.8rem);overflow:hidden; }
+.adpel-premium #oferta-modal.hidden { display:none!important; }
+.adpel-premium #oferta-modal>.offering-modal-dialog { display:flex;flex-direction:column;width:min(100%,34rem)!important;max-width:34rem!important;margin:0!important;min-height:0;max-height:min(92dvh,780px)!important;overflow:hidden!important;background:#112136!important;background-image:none!important;border:1px solid #3b5574!important;color:#eff4fc!important;border-radius:1.45rem!important;box-shadow:0 18px 60px #0007!important;padding:0!important; }
+.offering-modal-head { display:flex;align-items:center;gap:.7rem;padding:1rem 1.2rem;border-bottom:1px solid #304a68;background:#172c46;flex-shrink:0; }
+.offering-modal-head .learning-back { flex-shrink:0; }
+.offering-modal-title { flex:1;min-width:0; }
+.adpel-premium #oferta-modal h2 { font-size:clamp(1.13rem,4vw,1.4rem)!important;font-weight:800;letter-spacing:-.025em;color:#f2f6fd!important;line-height:1.2; }
+.adpel-premium #oferta-modal #oferta-step { font-size:.83rem;color:#c6d8ed!important;margin-top:.2rem; }
+.offering-modal-body { min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:1.1rem;scrollbar-width:thin;scrollbar-color:#45678d #112136; }
+.offering-step { display:grid;gap:1rem; }
+.offering-step.hidden { display:none!important; }
+.offering-intro { padding:1.1rem 1rem;background:linear-gradient(90deg,#0d1e33f5,#0d1e3390 63%,#0d1e3333),url('images/premium/offering-church.webp') center/cover,#162c47;border:1px solid #3e5776;border-radius:1.15rem 1.15rem 1.9rem 1.15rem; }
+.offering-intro>i { display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#263d5c;border:1px solid #617b9c;color:#e5c18c;font-size:1.2rem;margin-bottom:.8rem; }
+.adpel-premium #oferta-modal .offering-intro h3,.adpel-premium #oferta-modal .offering-step-heading { color:#f1f5fc!important;font-size:1.18rem;font-weight:800;line-height:1.3; }
+.adpel-premium #oferta-modal .offering-intro p { color:#e0eaf7!important;font-size:.9rem;margin-top:.4rem; }
+.adpel-premium #oferta-modal :is(.offering-choice,.offering-goal-choice) { display:flex;align-items:center;gap:.85rem;min-height:70px;width:100%;text-align:left;padding:.95rem!important;background:#162d48!important;color:#eef5ff!important;border:1px solid #405e80!important;border-radius:1.1rem!important;box-shadow:none!important; }
+.offering-choice-icon { width:46px;height:46px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:#263f62;color:#dec28f;font-size:1.1rem; }
+.offering-choice>span:nth-child(2),.offering-goal-choice>span { flex:1;min-width:0; }
+.offering-choice strong,.offering-goal-choice strong { display:block;overflow-wrap:anywhere;font-size:1rem;line-height:1.3;font-weight:770; }
+.offering-choice small,.offering-goal-choice small { display:block;color:#c5d6ed;font-size:.85rem;margin-top:.25rem;line-height:1.4;overflow-wrap:anywhere; }
+.offering-choice>i,.offering-goal-choice>i { color:#b1c9e8;flex-shrink:0; }
+.adpel-premium #oferta-modal .offering-goal-choice:disabled { background:#1a3038!important;border-color:#3b6c5c!important;color:#c3ead7!important;opacity:1;cursor:default; }
+.offering-choice-list { display:grid;gap:.65rem; }
+.offering-destination { background:#172e49;border:1px solid #3c597c;border-radius:1rem;padding:.85rem 1rem;display:grid;gap:.3rem; }
+.offering-destination span,.offering-value-summary span { color:#c1d4ed;font-size:.83rem; }
+.offering-destination strong { color:#f0f6fe;overflow-wrap:anywhere;font-size:1rem; }
+.offering-amount-options { display:flex;flex-wrap:wrap;gap:.5rem; }
+.adpel-premium #oferta-modal .oferta-valor-btn { display:inline-flex;align-items:center;justify-content:center;flex:1 0 28%;min-height:48px;background:#182e49!important;border:1px solid #496a90!important;color:#e8f2ff!important;padding:.7rem .5rem!important;border-radius:999px!important;font-weight:760;box-shadow:none!important; }
+.adpel-premium #oferta-modal .oferta-valor-btn[aria-pressed="true"] { background:#e5c18c!important;border-color:#e5c18c!important;color:#15243a!important; }
+.offering-field { display:grid;gap:.5rem;min-width:0; }
+.adpel-premium #oferta-modal .offering-field label { color:#e2ecfa!important;font-weight:700;font-size:.9rem; }
+.offering-input-wrap { position:relative; }
+.offering-input-wrap span { position:absolute;left:1rem;top:50%;transform:translateY(-50%);color:#b8cce5;font-weight:750; }
+.adpel-premium #oferta-modal .offering-field input,.adpel-premium #oferta-modal .offering-field textarea { background:#0a192b!important;color:#eff5ff!important;border:1px solid #49688c!important;border-radius:.95rem!important;width:100%;min-height:48px;padding:.85rem 1rem!important;outline:0; }
+.adpel-premium #oferta-modal #oferta-personalizado { padding-left:3.35rem!important;font-weight:800;font-size:1.25rem; }
+.adpel-premium #oferta-modal #oferta-personalizado[aria-invalid="true"] { border-color:#f0a28e!important; }
+.adpel-premium #oferta-modal #pix-codigo { font-size:.78rem!important;line-height:1.4;overflow-wrap:anywhere;resize:vertical; }
+.adpel-premium #oferta-modal .offering-note { color:#bed0e6!important;font-size:.86rem;line-height:1.5; }
+.offering-note:empty { display:none; }
+.offering-value-summary { background:#192e48;border:1px solid #74694e;border-radius:1.2rem;padding:1rem;display:grid;gap:.25rem;text-align:center; }
+.offering-value-summary strong { color:#f2d398;font-weight:850;font-size:clamp(1.5rem,6vw,2rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.offering-value-summary small { color:#c4d6e9;font-size:.84rem;line-height:1.4;overflow-wrap:anywhere; }
+.offering-pix-instructions { display:flex;align-items:center;gap:.75rem; }
+.offering-pix-instructions i { color:#a9c9ed;font-size:1.15rem; }
+.offering-pix-instructions strong { color:#e9f2fe;font-weight:750;font-size:.91rem; }
+.adpel-premium #oferta-modal .offering-pix-instructions p { color:#c1d3e9!important;font-size:.83rem;margin-top:.15rem; }
+.offering-qr-frame { display:grid;justify-items:center;gap:.45rem;text-align:center; }
+.adpel-premium #oferta-modal #pix-qrcode { width:min(100%,210px)!important;height:auto!important;aspect-ratio:1;object-fit:contain;background:white!important;border:8px solid white!important;border-radius:.85rem;image-rendering:pixelated; }
+.adpel-premium #oferta-modal #pix-qrcode[hidden] { display:none!important; }
+.offering-confirm-panel { padding:1rem;background:#0d1e31;border:1px solid #3a587a;border-radius:1.15rem;display:grid;gap:.75rem; }
+.offering-confirm-panel.hidden { display:none!important; }
+.adpel-premium #oferta-modal .offering-check { display:flex;align-items:center;gap:.7rem;min-height:48px;color:#edf4ff!important;font-size:.91rem;line-height:1.45;cursor:pointer; }
+.adpel-premium #oferta-modal #oferta-paid-check { width:23px!important;height:23px!important;flex-shrink:0;accent-color:#638fca; }
+.offering-success { text-align:center;display:grid;justify-items:center;gap:.65rem;padding:.75rem 0; }
+.offering-success>i { display:grid;place-items:center;background:#1d443b;border:1px solid #457c65;border-radius:50%;color:#b5eacd;width:68px;height:68px;font-size:2rem; }
+.adpel-premium #oferta-modal .offering-success h3 { color:#f4f8ff!important;font-size:1.35rem;font-weight:800; }
+.adpel-premium #oferta-modal .offering-success p { color:#c2d5e9!important;overflow-wrap:anywhere; }
+.adpel-premium :is(#cofres,#oferta-modal) :focus-visible { outline:2px solid #a7c9ff!important;outline-offset:2px; }
+@media(max-width:639px){
+ .adpel-premium #oferta-modal{align-items:flex-end;padding:.5rem .5rem max(.5rem,env(safe-area-inset-bottom));}
+ .adpel-premium #oferta-modal>.offering-modal-dialog{max-height:calc(100dvh - 1rem - env(safe-area-inset-bottom,0px))!important;border-radius:1.4rem 1.4rem .9rem .9rem!important;}
+ .offering-modal-head{padding:.85rem .9rem;gap:.55rem;}
+ .offering-modal-body{padding:.9rem;}
+ .offering-step{gap:.85rem;}
+ .offering-intro{padding:.9rem;}
+}
+@media(max-width:340px){.offering-choice-icon{width:38px;height:38px;}.offering-goal-values{grid-template-columns:1fr;}.offering-goal-content{padding:.85rem;}.offering-progress-meta{flex-wrap:wrap;}.offering-progress-meta span{text-align:left;}}

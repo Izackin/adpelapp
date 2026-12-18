@@ -12,206 +12,124 @@ let userCofreContributions = {};
 // LOAD DATA
 // ==========================
 
-async function loadCofresData() {
-  try {
-    if (!window.supabaseClient) {
-      console.warn('[Cofres] Supabase client não disponível');
-      cofresData = [];
-      cofresStats = {};
-      renderCofresSection();
-      return;
-    }
+let cofresOwner = null;
+let cofresGeneration = 0;
+let cofresPending = null;
+let cofresLoadState = 'idle';
 
-    const { data: goals, error: goalsError } = await window.supabaseClient
-      .from('fundraising_goals')
-      .select('*')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false });
-
-    if (goalsError) throw goalsError;
-    
-    // Proteção contra dados corrompidos
-    cofresData = (goals || []).filter(function(g) {
-      return g && g.id && g.name && g.name !== 'undefined' && g.name !== 'null';
-    });
-
-    const { data: stats, error: statsError } = await window.supabaseClient
-      .from('fundraising_stats')
-      .select('*');
-
-    if (statsError) throw statsError;
-
-    cofresStats = {};
-    (stats || []).forEach(function(s) {
-      if (s && s.goal_id) {
-        cofresStats[s.goal_id] = s;
-      }
-    });
-
-    userCofreContributions = {};
-    var userInfo = (typeof getCurrentUserInfo === 'function') ? getCurrentUserInfo() : { isLoggedIn: false };
-    if (userInfo.isLoggedIn && userInfo.user && userInfo.user.id) {
-      var contributionsResult = await window.supabaseClient
-        .from('fundraising_contributions')
-        .select('goal_id, amount, created_at, paid_at, status')
-        .eq('user_id', userInfo.user.id)
-        .not('goal_id', 'is', null)
-        .eq('status', 'confirmed')
-        .order('created_at', { ascending: false })
-        .limit(200);
-
-      if (contributionsResult.error && typeof isOfferingSchemaError === 'function' && isOfferingSchemaError(contributionsResult.error)) {
-        contributionsResult = await window.supabaseClient
-          .from('fundraising_contributions')
-          .select('goal_id, amount, created_at')
-          .eq('user_id', userInfo.user.id)
-          .not('goal_id', 'is', null)
-          .order('created_at', { ascending: false })
-          .limit(200);
-      }
-
-      if (!contributionsResult.error && Array.isArray(contributionsResult.data)) {
-        contributionsResult.data.forEach(function(item) {
-          if (!item || !item.goal_id) return;
-          if (!userCofreContributions[item.goal_id]) {
-            userCofreContributions[item.goal_id] = { total: 0, count: 0, latest: null };
-          }
-          userCofreContributions[item.goal_id].total += Number(item.amount || 0);
-          userCofreContributions[item.goal_id].count += 1;
-          userCofreContributions[item.goal_id].latest = userCofreContributions[item.goal_id].latest || (item.paid_at || item.created_at || null);
-        });
-      } else if (contributionsResult.error) {
-        console.warn('[Cofres] Nao foi possivel carregar ofertas do usuario:', contributionsResult.error);
-      }
-    }
-
-    renderCofresSection();
-  } catch (e) {
-    console.error('[Cofres] Erro ao carregar:', e);
-    cofresData = [];
-    cofresStats = {};
-    userCofreContributions = {};
-    renderCofresSection();
+function currentCofresOwner(){
+  const info=getCurrentUserInfo();
+  return info.isLoggedIn&&info.user?info.user.id:null;
+}
+function clearCofresData(){
+  cofresData=[];cofresStats=Object.create(null);userCofreContributions=Object.create(null);
+}
+function resetCofresSession(){
+  ++cofresGeneration;cofresOwner=null;cofresPending=null;cofresLoadState='idle';clearCofresData();
+  renderCofresSection();
+}
+function renderCofresViews(){
+  renderCofresSection();
+  if(typeof renderCofresNoModal==='function')renderCofresNoModal();
+}
+function loadCofresData(){
+  const owner=currentCofresOwner();
+  if(owner!==cofresOwner){
+    ++cofresGeneration;cofresOwner=owner;cofresPending=null;clearCofresData();
   }
+  if(!owner){cofresLoadState='idle';renderCofresViews();return Promise.resolve();}
+  if(cofresPending)return cofresPending;
+  const generation=++cofresGeneration;
+  const isCurrent=()=>cofresGeneration===generation&&cofresOwner===owner&&currentCofresOwner()===owner;
+  cofresLoadState='loading';renderCofresViews();
+  const pending=(async()=>{
+    try{
+      if(!window.supabaseClient)throw new Error('Serviço indisponível');
+      const result=await window.supabaseClient.from('fundraising_goals').select('*').eq('is_active',true).order('created_at',{ascending:false});
+      if(!isCurrent())return;
+      if(result.error)throw result.error;
+      const goals=(result.data||[]).filter(g=>g&&g.id&&g.is_active===true&&g.name&&g.name!=='undefined'&&g.name!=='null');
+      const statsResult=await window.supabaseClient.from('fundraising_stats').select('*');
+      if(!isCurrent())return;
+      if(statsResult.error)throw statsResult.error;
+      const stats=Object.create(null);
+      (statsResult.data||[]).forEach(row=>{if(row?.goal_id)stats[row.goal_id]=row;});
+      const contributions=Object.create(null);
+      let history=await window.supabaseClient.from('fundraising_contributions').select('goal_id, amount, created_at, paid_at, status').eq('user_id',owner).not('goal_id','is',null).eq('status','confirmed').order('created_at',{ascending:false}).limit(200);
+      if(!isCurrent())return;
+      let legacy=false;
+      if(history.error&&typeof isOfferingSchemaError==='function'&&isOfferingSchemaError(history.error)){
+        legacy=true;
+        history=await window.supabaseClient.from('fundraising_contributions').select('goal_id, amount, created_at').eq('user_id',owner).not('goal_id','is',null).order('created_at',{ascending:false}).limit(200);
+      }
+      if(!isCurrent())return;
+      if(!history.error&&Array.isArray(history.data)){
+        history.data.forEach(item=>{
+          if(!item?.goal_id||(!legacy&&item.status!=='confirmed'))return;
+          const amount=Number(item.amount);
+          if(!Number.isFinite(amount)||amount<=0)return;
+          if(!contributions[item.goal_id])contributions[item.goal_id]={total:0,count:0};
+          contributions[item.goal_id].total+=amount;contributions[item.goal_id].count++;
+        });
+      }
+      cofresData=goals;cofresStats=stats;userCofreContributions=contributions;cofresLoadState='ready';
+      renderCofresViews();
+    }catch(error){
+      if(!isCurrent())return;
+      console.warn('[Cofres] Não foi possível consultar objetivos:',error);
+      clearCofresData();cofresLoadState='error';renderCofresViews();
+    }
+  })().finally(()=>{if(cofresPending===pending)cofresPending=null;});
+  cofresPending=pending;return pending;
 }
 
-// ==========================
-// RENDER SECTION
-// ==========================
+function cofreMetrics(goal){
+  const stats=cofresStats[goal.id];
+  const target=Number(goal.target_amount);
+  const current=stats&&stats.current_amount!=null?Number(stats.current_amount):NaN;
+  const available=Number.isFinite(current)&&current>=0;
+  const validTarget=Number.isFinite(target)&&target>0;
+  const complete=available&&validTarget&&current>=target;
+  const percent=available&&validTarget?(complete?100:Math.max(0,Math.min(99,Math.floor(current/target*100)))):null;
+  const people=stats&&stats.contributor_count!=null?Number(stats.contributor_count):NaN;
+  return {target:validTarget?target:null,current:available?current:null,percent,complete,remaining:available&&validTarget?Math.max(0,target-current):null,people:Number.isInteger(people)&&people>=0?people:null};
+}
+function cofreProgressMarkup(metrics){
+  const target=metrics.target!=null?'R$ '+formatBRL(metrics.target):'Meta não informada';
+  if(metrics.current==null||metrics.percent==null){
+    return '<div class="offering-progress-unavailable"><span>Meta: '+escapeHtml(target)+'</span><p>Progresso ainda não disponível.</p></div>';
+  }
+  return '<div class="offering-goal-progress"><div class="offering-goal-values"><div><small>Valor registrado</small><strong>R$ '+escapeHtml(formatBRL(metrics.current))+'</strong></div><div><small>Meta</small><strong>'+escapeHtml(target)+'</strong></div></div><div class="offering-progress-track" role="progressbar" aria-label="Progresso do objetivo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+metrics.percent+'"><span style="width:'+metrics.percent+'%"></span></div><div class="offering-progress-meta"><strong>'+metrics.percent+'%</strong><span>'+(metrics.complete?'Meta alcançada':'Faltam R$ '+escapeHtml(formatBRL(metrics.remaining)))+'</span></div></div>';
+}
 
-function renderCofresSection() {
-  var container = document.getElementById('cofres-list');
-  if (!container) return;
-  var isLoggedIn = getCurrentUserInfo().isLoggedIn;
-
-  // Proteção contra dados corrompidos
-  if (!Array.isArray(cofresData)) cofresData = [];
-  if (typeof cofresStats !== 'object' || cofresStats === null) cofresStats = {};
-
-  if (!cofresData.length) {
-    container.innerHTML =
-      '<div class="col-span-full text-center py-12" style="background:rgba(15,23,42,0.6);border-radius:1rem;border:1px solid rgba(6,182,212,0.2);backdrop-filter:blur(10px);">' +
-        '<div style="width:5rem;height:5rem;background:linear-gradient(135deg,#16a34a,#059669);color:white;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;box-shadow:0 0 15px rgba(22,163,74,0.4);">' +
-          '<i class="fas fa-piggy-bank text-2xl"></i>' +
-        '</div>' +
-        '<p class="text-gray-400 font-medium">Nenhum cofre ativo no momento.</p>' +
-        '<p class="text-sm text-gray-500 mt-2">Novos objetivos aparecerão aqui.</p>' +
-      '</div>';
+function renderCofresSection(){
+  const container=document.getElementById('cofres-list'),count=document.getElementById('cofres-count');
+  if(!container)return;
+  container.classList.remove('blur-overlay');
+  if(count)count.textContent='';
+  if(!currentCofresOwner()){
+    container.innerHTML='<div class="offering-empty"><i class="fas fa-lock" aria-hidden="true"></i><h3>Entre para acompanhar os objetivos</h3><p>Os detalhes dos cofres são exibidos aos membros conectados.</p><button type="button" onclick="openModal(&quot;login-modal&quot;)" class="offering-primary">Entrar</button></div>';
     return;
   }
-
-  var html = '';
-  for (var i = 0; i < cofresData.length; i++) {
-    var goal = cofresData[i];
-    // Proteção contra dados corrompidos
-    if (!goal || !goal.id) continue;
-    var goalName = (goal.name && goal.name !== 'undefined' && goal.name !== 'null') ? goal.name : 'Cofre';
-    var goalDesc = (goal.description && goal.description !== 'undefined' && goal.description !== 'null') ? goal.description : '';
-    var goalImage = (goal.image_url && goal.image_url !== 'undefined' && goal.image_url !== 'null') ? goal.image_url : '';
-    var stats = cofresStats[goal.id] || {};
-    var currentAmount = parseFloat(stats.current_amount) || 0;
-    var targetAmount = parseFloat(goal.target_amount) || 0;
-    var remaining = Math.max(0, targetAmount - currentAmount);
-    var progressPct = targetAmount > 0 ? Math.min(100, Math.round((currentAmount / targetAmount) * 100)) : 0;
-    var contributors = parseInt(stats.contributor_count, 10) || 0;
-    var userContribution = userCofreContributions[goal.id] || null;
-    var isComplete = progressPct >= 100;
-    var goalEndDate = (goal.end_date && goal.end_date !== 'undefined' && goal.end_date !== 'null') ? goal.end_date : '';
-
-    html += '<div class="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-lg transition group border border-gray-100">';
-
-    // Imagem
-    if (goalImage) {
-      html += '<div class="relative h-48 overflow-hidden">' +
-        '<img src="' + escapeHtml(goalImage) + '" alt="' + escapeHtml(goalName) + '" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.style.display=\'none\'">' +
-        '<div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>' +
-        '<div class="absolute bottom-3 left-3 right-3">' +
-          '<h3 class="font-bold text-white text-lg truncate">' + escapeHtml(goalName) + '</h3>' +
-        '</div>';
-      if (isComplete) {
-        html += '<div class="absolute top-3 right-3 bg-green-500 text-white px-2 py-1 rounded text-xs font-bold shadow-sm">✅ Alcançado!</div>';
-      }
-      html += '</div>';
-    }
-
-    html += '<div class="p-5">';
-
-    if (!goalImage) {
-      html += '<h3 class="font-bold text-gray-800 text-lg mb-2">' + escapeHtml(goalName) + '</h3>';
-    }
-
-    if (goalDesc) {
-      html += '<p class="text-sm text-gray-500 mb-4 line-clamp-2">' + escapeHtml(goalDesc) + '</p>';
-    }
-
-    // Barra de progresso
-    html += '<div class="mb-3">' +
-      '<div class="flex justify-between text-xs mb-1">' +
-        '<span class="text-green-400 font-bold">R$ ' + formatBRL(currentAmount) + '</span>' +
-        '<span class="text-gray-500">Meta: R$ ' + formatBRL(targetAmount) + '</span>' +
-      '</div>' +
-      '<div class="w-full bg-gray-200/50 rounded-full h-3 overflow-hidden">' +
-        '<div class="h-3 rounded-full transition-all duration-700 ' + (isComplete ? 'bg-green-500' : 'bg-gradient-to-r from-green-500 to-emerald-400') + '" style="width: ' + progressPct + '%"></div>' +
-      '</div>' +
-      '<div class="flex justify-between text-xs mt-1.5">' +
-        '<span class="' + (isComplete ? 'text-green-400 font-bold' : 'text-adpel-400') + '">' + progressPct + '% alcançado</span>' +
-        (!isComplete ? '<span class="text-amber-400">Faltam: R$ ' + formatBRL(remaining) + '</span>' : '') +
-      '</div>' +
-    '</div>';
-
-    html += '<p class="text-xs text-gray-400 mb-3"><i class="fas fa-users mr-1"></i> ' + contributors + ' pessoa' + (contributors !== 1 ? 's' : '') + ' contribuíram</p>';
-
-    if (isLoggedIn && userContribution && userContribution.total > 0) {
-      html += '<div class="mb-3 rounded-xl border border-green-100 bg-green-50 p-3">' +
-        '<p class="text-xs font-bold text-green-700 flex items-center gap-1"><i class="fas fa-check-circle"></i> Voce ja ofertou neste cofre</p>' +
-        '<p class="text-sm text-gray-700 mt-1">Total: <strong>R$ ' + formatBRL(userContribution.total) + '</strong> em ' + userContribution.count + ' oferta' + (userContribution.count !== 1 ? 's' : '') + '.</p>' +
-        '<button onclick="navigateTo(\'profile\')" class="mt-2 text-xs font-bold text-green-700 hover:text-green-900 underline">Ver minhas ofertas</button>' +
-      '</div>';
-    }
-
-    if (goalEndDate) {
-      html += '<p class="text-xs text-gray-500 mb-3"><i class="fas fa-calendar mr-1"></i> Encerra em: ' + formatCofreDate(goalEndDate) + '</p>';
-    }
-
-    // Botão
-    if (isComplete) {
-      html += '<div class="w-full py-2.5 bg-green-100 text-green-700 rounded-xl text-sm font-bold text-center"><i class="fas fa-check-circle mr-1"></i> Meta alcançada! Glória a Deus!</div>';
-    } else {
-      html += '<button onclick="openOfertaModalForCofre(\'' + goal.id + '\')" class="w-full py-2.5 bg-gradient-to-r from-green-600 to-emerald-500 text-white rounded-xl text-sm font-bold hover:from-green-700 hover:to-emerald-600 transition flex items-center justify-center gap-2 shadow-sm">' +
-        '<i class="fas fa-heart"></i> Contribuir</button>';
-    }
-
-    html += '</div></div>';
+  if(cofresOwner!==currentCofresOwner()||cofresLoadState==='loading'||cofresLoadState==='idle'){
+    container.innerHTML='<div class="offering-empty" role="status"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i><p>Carregando objetivos…</p></div>';return;
   }
-
-  container.innerHTML = html;
-
-  // Blur overlay para não-logados
-  if (!isLoggedIn) {
-    container.classList.add('blur-overlay');
-  } else {
-    container.classList.remove('blur-overlay');
+  if(cofresLoadState==='error'){
+    container.innerHTML='<div class="offering-empty" role="status"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><h3>Não foi possível consultar os cofres</h3><button type="button" class="offering-secondary" onclick="loadCofresData()">Tentar novamente</button></div>';return;
   }
+  if(count)count.textContent=cofresData.length+' '+(cofresData.length===1?'objetivo':'objetivos');
+  if(!cofresData.length){
+    container.innerHTML='<div class="offering-empty"><i class="fas fa-bullseye" aria-hidden="true"></i><h3>Nenhum objetivo ativo no momento</h3><button type="button" onclick="openOfertaModal()" class="offering-secondary">Oferta livre</button></div>';return;
+  }
+  container.innerHTML=cofresData.map(goal=>{
+    const name=goal.name,description=String(goal.description||'').trim(),image=safeImageUrl(goal.image_url,{allowRelative:true}),metrics=cofreMetrics(goal),mine=userCofreContributions[goal.id];
+    const date=formatCofreDate(goal.end_date);
+    return '<article class="offering-goal-card">'+(image?'<div class="offering-goal-image"><img src="'+escapeHtml(image)+'" alt="" loading="lazy" onerror="this.parentElement.hidden=true"></div>':'')+'<div class="offering-goal-content"><div class="offering-goal-title"><h3>'+escapeHtml(name)+'</h3>'+(metrics.complete?'<span class="offering-complete"><i class="fas fa-check" aria-hidden="true"></i> Alcançada</span>':'')+'</div>'+
+      (description&&!['undefined','null'].includes(description)?'<p class="offering-goal-desc">'+escapeHtml(description)+'</p>':'')+cofreProgressMarkup(metrics)+
+      '<div class="offering-goal-details">'+(metrics.people!=null?'<span><i class="fas fa-users" aria-hidden="true"></i> '+metrics.people+' '+(metrics.people===1?'pessoa':'pessoas')+'</span>':'')+(date?'<span><i class="fas fa-calendar" aria-hidden="true"></i> Até '+escapeHtml(date)+'</span>':'')+'</div>'+
+      (mine&&mine.total>0?'<div class="offering-personal"><span>Suas ofertas no histórico disponível</span><strong>R$ '+escapeHtml(formatBRL(mine.total))+'</strong><button type="button" onclick="openProfileOfferings()" class="offering-text-button">Ver minhas ofertas</button></div>':'')+
+      (metrics.complete?'<p class="offering-goal-complete-note"><i class="fas fa-check-circle" aria-hidden="true"></i> Meta alcançada</p>':'<button type="button" class="offering-primary" data-goal-id="'+escapeHtml(goal.id)+'" onclick="openOfertaModalForCofre(this.dataset.goalId)">Contribuir <i class="fas fa-arrow-right" aria-hidden="true"></i></button>')+'</div></article>';
+  }).join('');
 }
 
 // ==========================
@@ -219,37 +137,8 @@ function renderCofresSection() {
 // ==========================
 
 function openContributionModal(goalId, goalName, targetAmount) {
-  if (typeof openOfertaModalForCofre === 'function') {
-    openOfertaModalForCofre(goalId);
-    return;
-  }
-
-  var userInfo = getCurrentUserInfo();
-  if (!userInfo.isLoggedIn) {
-    showToast('Faça login para contribuir.', 'warning');
-    openModal('login-modal');
-    return;
-  }
-
-  // Proteção contra parâmetros inválidos
-  if (!goalId) {
-    showToast('Erro: cofre não identificado.', 'error');
-    return;
-  }
-
-  currentContributionGoalId = goalId;
-  var safeName = (goalName && goalName !== 'undefined' && goalName !== 'null') ? goalName : 'Cofre';
-  var safeTarget = parseFloat(targetAmount) || 0;
-  var modal = document.getElementById('contribution-modal');
-  if (modal) {
-    document.getElementById('contribution-goal-name').textContent = safeName;
-    document.getElementById('contribution-target-display').textContent = formatBRL(safeTarget);
-    document.getElementById('contribution-amount').value = '';
-    document.getElementById('contribution-anonymous').checked = false;
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    document.body.style.overflow = '';
-  }
+  if(typeof openOfertaModalForCofre==='function'){openOfertaModalForCofre(goalId);return;}
+  showToast('O fluxo de PIX não está disponível. Tente novamente.','warning');
 }
 
 function closeContributionModal() {
@@ -262,80 +151,13 @@ function closeContributionModal() {
   currentContributionGoalId = null;
 }
 
-async function handleContribution(e) {
-  e.preventDefault();
-
-  if (!currentContributionGoalId) {
-    showToast('Erro: cofre não identificado.', 'error');
-    return;
-  }
-
-  var amountInput = document.getElementById('contribution-amount');
-  var anonymousCheckbox = document.getElementById('contribution-anonymous');
-  var amount = parseFloat(amountInput.value);
-  var anonymous = anonymousCheckbox.checked;
-
-  if (!amount || amount <= 0) {
-    showToast('Informe um valor válido.', 'error');
-    return;
-  }
-
-  var userInfo = getCurrentUserInfo();
-  if (!userInfo.isLoggedIn || !userInfo.user) {
-    showToast('Faça login para contribuir.', 'warning');
-    return;
-  }
-
-  try {
-    var result = await window.supabaseClient
-      .from('fundraising_contributions')
-      .insert([{
-        goal_id: currentContributionGoalId,
-        user_id: userInfo.user.id,
-        amount: amount,
-        anonymous: anonymous
-      }])
-      .select('*')
-      .single();
-
-    if (result.error) throw result.error;
-
-    if (typeof createCashMovementFromOffering === 'function') {
-      var goal = null;
-      if (Array.isArray(cofresData)) {
-        goal = cofresData.find(function(item) { return item && item.id === currentContributionGoalId; });
-      }
-      try {
-        await createCashMovementFromOffering({
-          id: result.data && result.data.id,
-          source_id: result.data && result.data.id,
-          source: 'fundraising_contribution',
-          goal_id: currentContributionGoalId,
-          goal_name: goal ? goal.name : '',
-          user_id: userInfo.user.id,
-          amount: amount,
-          status: 'confirmado',
-          payment_method: 'Pix',
-          paid_at: result.data && (result.data.paid_at || result.data.created_at),
-          created_at: result.data && result.data.created_at
-        });
-      } catch (cashError) {
-        console.warn('Contribuicao registrada, mas nao entrou no caixa automaticamente:', cashError);
-      }
-    }
-
-    showToast('Contribuição de R$ ' + formatBRL(amount) + ' registrada! Deus abençoe!', 'success');
-    closeContributionModal();
-    await loadCofresData();
-  } catch (err) {
-    console.error('Erro ao registrar contribuição:', err);
-    showToast('Erro ao registrar contribuição. Tente novamente.', 'error');
-  }
+async function handleContribution(event){
+  event.preventDefault();
+  const goalId=currentContributionGoalId;
+  closeContributionModal();
+  if(goalId&&typeof openOfertaModalForCofre==='function')openOfertaModalForCofre(goalId);
+  else showToast('Abra um objetivo para contribuir via PIX.','warning');
 }
-
-// ==========================
-// HELPERS
-// ==========================
 
 function formatBRL(value) {
   return Number(value || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');

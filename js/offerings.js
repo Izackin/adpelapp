@@ -11,346 +11,201 @@ function restorePageScroll() {
   document.documentElement.classList.remove('overflow-hidden');
 }
 
-function openOfertaModal(options) {
-  options = options || {};
-  const modal = document.getElementById('oferta-modal');
-  if (modal) {
-    if (modal.parentElement !== document.body) {
-      document.body.appendChild(modal);
-    }
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    restorePageScroll();
-  }
-  // Esconder footer no mobile para nÃ£o aparecer atrÃ¡s do modal
-  const footer = document.querySelector('footer');
-  if (footer) footer.classList.add('hidden');
+let offeringGeneration=0;
+let offeringModalState=null;
+let offeringBusy=null;
+let offeringPix=null;
+let offeringUncertain=false;
 
+function offeringOwner(){const info=getCurrentUserInfo();return info.isLoggedIn&&info.user?info.user.id:null;}
+function offeringCurrent(token){return !!token&&offeringModalState===token&&token.generation===offeringGeneration&&token.owner===offeringOwner();}
+function offeringDestination(){return ofertaTipo==='destinada'&&ofertaCofreSelecionado?String(ofertaCofreSelecionado.name||'Cofre'):'Oferta livre — ADPEL';}
+function offeringAmountText(value){return 'R$ '+formatBRL(value);}
+function parseOfferingAmount(value){
+  const raw=String(value??'').trim();
+  if(!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(raw))return 0;
+  const amount=Number(raw.replace(',','.'));
+  const cents=Math.round(amount*100);
+  return Number.isSafeInteger(cents)&&cents>0&&cents<=999999999999?cents/100:0;
+}
+function resetOfferingSession(){
+  ++offeringGeneration;offeringBusy=null;
+  if(offeringModalState)closeOfertaModal(true);else resetOfertaSelecao();
+}
+function openOfertaModal(options){
+  if(offeringBusy||offeringModalState)return;
+  const modal=document.getElementById('oferta-modal');
+  if(!modal)return;
+  if(modal.parentElement!==document.body)document.body.appendChild(modal);
+  offeringModalState={generation:++offeringGeneration,owner:offeringOwner(),opener:document.activeElement,overflow:document.body.style.overflow};
   resetOfertaSelecao();
-  mostrarEtapa('tipo');
-
-  // Carregar cofres se necessÃ¡rio
-  if (typeof loadCofresData === 'function' && (!Array.isArray(cofresData) || cofresData.length === 0)) {
-    loadCofresData();
-  }
-}
-
-function openOfertaModalForCofre(goalId) {
-  const userInfo = getCurrentUserInfo();
-  if (!userInfo.isLoggedIn) {
-    showToast('Faca login para contribuir.', 'warning');
-    openModal('login-modal');
-    restorePageScroll();
-    return;
-  }
-  const abrir = function() {
-    openOfertaModal();
-    abrirOfertaDestinadaParaCofre(goalId);
-  };
-  if (typeof loadCofresData === 'function' && (!Array.isArray(cofresData) || cofresData.length === 0)) {
-    loadCofresData().then(abrir).catch(abrir);
-  } else {
-    abrir();
-  }
-}
-
-function abrirOfertaDestinadaParaCofre(goalId) {
-  ofertaTipo = 'destinada';
-  renderCofresNoModal();
-  selecionarCofreOferta(goalId);
-}
-
-function selecionarTipoOferta(tipo) {
-  ofertaTipo = tipo;
-
-  if (tipo === 'destinada') {
-    // Mostrar etapa de cofres
-    mostrarEtapa('cofres');
-    renderCofresNoModal();
-  } else {
-    // Oferta livre: ir direto para valor
-    mostrarEtapa('valor');
-  }
-}
-
-function voltarEtapaTipo() {
-  ofertaTipo = null;
-  ofertaCofreSelecionado = null;
+  modal.classList.remove('hidden');modal.classList.add('flex');
+  document.body.style.overflow='hidden';
   mostrarEtapa('tipo');
 }
-
-function renderCofresNoModal() {
-  var container = document.getElementById('oferta-cofres-lista');
-  if (!container) return;
-
-  // Usar cofresData do fundraising.js ou buscar
-  var cofres = (typeof cofresData !== 'undefined' && Array.isArray(cofresData)) ? cofresData : [];
-
-  if (cofres.length === 0) {
-    container.innerHTML = '<p class="text-sm text-gray-500 text-center py-4">Nenhum cofre ativo no momento.</p>';
-    return;
+function openOfertaModalForCofre(goalId){
+  if(!offeringOwner()){showToast('Faça login para contribuir.','warning');openModal('login-modal');return;}
+  if(offeringBusy)return;
+  openOfertaModal();
+  abrirOfertaDestinadaParaCofre(goalId);
+}
+async function abrirOfertaDestinadaParaCofre(goalId){
+  const token=offeringModalState;if(!offeringCurrent(token)||!token.owner)return;
+  selecionarTipoOferta('destinada');
+  if(cofresLoadState!=='ready'||cofresOwner!==token.owner)await loadCofresData();
+  if(offeringCurrent(token)&&ofertaEtapaAtual===2)selecionarCofreOferta(goalId);
+}
+function selecionarTipoOferta(tipo){
+  if(!offeringCurrent(offeringModalState)||offeringBusy||!['livre','destinada'].includes(tipo))return;
+  if(tipo==='destinada'&&!offeringOwner()){
+    closeOfertaModal();showToast('Entre para escolher um objetivo.','warning');openModal('login-modal');return;
   }
-
-  container.innerHTML = cofres.map(function(cofre) {
-    if (!cofre || !cofre.id) return '';
-    var stats = (typeof cofresStats !== 'undefined' && cofresStats[cofre.id]) ? cofresStats[cofre.id] : {};
-    var currentAmount = parseFloat(stats.current_amount) || 0;
-    var targetAmount = parseFloat(cofre.target_amount) || 0;
-    var progressPct = targetAmount > 0 ? Math.min(100, Math.round((currentAmount / targetAmount) * 100)) : 0;
-    var isComplete = progressPct >= 100;
-
-    var nomeSeguro = (cofre.name && cofre.name !== 'undefined' && cofre.name !== 'null') ? cofre.name : 'Cofre';
-
-    return '<button onclick="selecionarCofreOferta(\'' + cofre.id + '\')" ' +
-      'class="w-full p-3 border-2 border-gray-200 rounded-xl text-left hover:border-green-500 hover:bg-green-50 transition group" ' +
-      (isComplete ? 'disabled' : '') + '>' +
-      '<div class="flex items-center justify-between">' +
-      '<div class="flex-1">' +
-      '<p class="font-semibold text-gray-800 text-sm">' + escapeHtml(nomeSeguro) + '</p>' +
-      '<div class="mt-1 w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">' +
-      '<div class="h-1.5 rounded-full ' + (isComplete ? 'bg-gray-400' : 'bg-green-500') + '" style="width:' + progressPct + '%"></div>' +
-      '</div>' +
-      '<p class="text-xs text-gray-500 mt-1">R$ ' + (typeof formatBRL === 'function' ? formatBRL(currentAmount) : currentAmount.toFixed(2)) + ' / R$ ' + (typeof formatBRL === 'function' ? formatBRL(targetAmount) : targetAmount.toFixed(2)) + '</p>' +
-      '</div>' +
-      '<i class="fas fa-chevron-right text-gray-400 ml-2"></i>' +
-      '</div>' +
-      '</button>';
+  ofertaTipo=tipo;ofertaCofreSelecionado=null;
+  if(tipo==='destinada'){
+    mostrarEtapa('cofres');renderCofresNoModal();
+    if(cofresLoadState!=='ready'||cofresOwner!==offeringOwner())loadCofresData();
+  }else mostrarEtapa('valor');
+}
+function voltarEtapaTipo(){
+  if(offeringBusy||offeringUncertain)return;
+  ofertaTipo=null;ofertaCofreSelecionado=null;mostrarEtapa('tipo');
+}
+function voltarEtapaOferta(){
+  if(offeringBusy||offeringUncertain)return;
+  if(ofertaEtapaAtual===4){
+    if(!confirm('Altere o valor somente se ainda não realizou o PIX. Deseja voltar?'))return;
+    offeringPix=null;document.getElementById('pix-codigo').value='';
+    document.getElementById('pix-qrcode').removeAttribute('src');
+    document.getElementById('oferta-paid-check').checked=false;
+    mostrarEtapa('valor');return;
+  }
+  if(ofertaEtapaAtual===3&&ofertaTipo==='destinada'){ofertaCofreSelecionado=null;mostrarEtapa('cofres');renderCofresNoModal();return;}
+  if(ofertaEtapaAtual===3||ofertaEtapaAtual===2)voltarEtapaTipo();
+}
+function renderCofresNoModal(){
+  const container=document.getElementById('oferta-cofres-lista');
+  if(!container)return;
+  if(!offeringCurrent(offeringModalState)||!offeringOwner()){container.replaceChildren();return;}
+  if(cofresOwner!==offeringOwner()||cofresLoadState==='loading'||cofresLoadState==='idle'){
+    container.innerHTML='<p class="offering-note" role="status">Carregando objetivos…</p>';return;
+  }
+  if(cofresLoadState==='error'){container.innerHTML='<div class="offering-empty"><p>Não foi possível consultar os objetivos.</p><button type="button" onclick="loadCofresData()" class="offering-secondary">Tentar novamente</button></div>';return;}
+  if(!cofresData.length){container.innerHTML='<p class="offering-note">Nenhum objetivo ativo no momento.</p>';return;}
+  container.innerHTML=cofresData.map(goal=>{
+    const metrics=cofreMetrics(goal);
+    return '<button type="button" class="offering-goal-choice" data-goal-id="'+escapeHtml(goal.id)+'" onclick="selecionarCofreOferta(this.dataset.goalId)" '+(metrics.complete?'disabled':'')+'><span><strong>'+escapeHtml(goal.name)+'</strong><small>'+(metrics.complete?'Meta alcançada':metrics.percent!=null?metrics.percent+'% · R$ '+escapeHtml(formatBRL(metrics.current))+' de R$ '+escapeHtml(formatBRL(metrics.target)):'Progresso ainda não disponível')+'</small></span><i class="fas '+(metrics.complete?'fa-check':'fa-chevron-right')+'" aria-hidden="true"></i></button>';
   }).join('');
 }
-
-function selecionarCofreOferta(cofreId) {
-  // Buscar o cofre nos dados
-  var cofres = (typeof cofresData !== 'undefined' && Array.isArray(cofresData)) ? cofresData : [];
-  var cofre = cofres.find(function(c) { return c.id === cofreId; });
-  if (!cofre) {
-    showToast('Cofre nÃ£o encontrado.', 'error');
-    return;
-  }
-
-  ofertaCofreSelecionado = cofre;
-  // AvanÃ§ar para etapa de valor
-  mostrarEtapa('valor');
-
-  showToast('Cofre selecionado: ' + (cofre.name || 'Objetivo'), 'info');
+function selecionarCofreOferta(cofreId){
+  if(!offeringCurrent(offeringModalState)||!offeringOwner()||offeringBusy||ofertaTipo!=='destinada'||ofertaEtapaAtual!==2)return;
+  const goal=cofresOwner===offeringOwner()&&cofresLoadState==='ready'?cofresData.find(row=>row.id===cofreId):null;
+  if(!goal||cofreMetrics(goal).complete){showToast('Este objetivo não está disponível para contribuição.','warning');return;}
+  ofertaCofreSelecionado=goal;mostrarEtapa('valor');
 }
-
-function closeOfertaModal() {
-  const modal = document.getElementById('oferta-modal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    restorePageScroll();
-  }
-  // Restaurar footer
-  const footer = document.querySelector('footer');
-  if (footer) footer.classList.remove('hidden');
-
+function closeOfertaModal(force=false){
+  if(offeringBusy&&!force){showToast('Aguarde o registro da oferta.','info');return;}
+  const modal=document.getElementById('oferta-modal'),state=offeringModalState;
+  if(!state)return;
+  offeringModalState=null;++offeringGeneration;offeringBusy=null;
+  if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
+  document.body.style.overflow=state.overflow;
   resetOfertaSelecao();
-  // Garantir que volte para etapa tipo na prÃ³xima abertura
-  mostrarEtapa('tipo');
+  if(!force&&state.opener?.isConnected)state.opener.focus({preventScroll:true});
 }
-
-function mostrarEtapa(etapa) {
-  const etapas = {
-    'tipo': document.getElementById('oferta-etapa-tipo'),
-    'cofres': document.getElementById('oferta-etapa-cofres'),
-    'valor': document.getElementById('oferta-etapa-valor'),
-    'pix': document.getElementById('oferta-pix-container'),
-    'sucesso': document.getElementById('oferta-sucesso')
-  };
-
-  // Esconder todas
-  Object.values(etapas).forEach(el => { if (el) el.classList.add('hidden'); });
-
-  // Mostrar a etapa desejada
-  if (etapas[etapa]) {
-    etapas[etapa].classList.remove('hidden');
-    ofertaEtapaAtual = ['tipo','cofres','valor','pix','sucesso'].indexOf(etapa) + 1;
-  }
-}
-
-function resetOfertaSelecao() {
-  ofertaValorSelecionado = 0;
-  ofertaTipo = null;
-  ofertaCofreSelecionado = null;
-  ofertaIdRegistrado = null;
-  ofertaEtapaAtual = 1;
-
-  document.querySelectorAll('.oferta-valor-btn').forEach(btn => {
-    btn.classList.remove('border-green-500', 'bg-green-50', 'text-green-700');
-    btn.classList.add('border-gray-200', 'text-gray-700');
-  });
-  const personalizado = document.getElementById('oferta-personalizado');
-  if (personalizado) personalizado.value = '';
-  const valorSelecionado = document.getElementById('oferta-valor-selecionado');
-  if (valorSelecionado) valorSelecionado.classList.add('hidden');
-
-  // Resetar Ã¡rea PIX
-  const pixContainer = document.getElementById('oferta-pix-container');
-  const pixQrcode = document.getElementById('pix-qrcode');
-  const pixCodigo = document.getElementById('pix-codigo');
-  const sucesso = document.getElementById('oferta-sucesso');
-  if (pixContainer) pixContainer.classList.add('hidden');
-  if (pixQrcode) pixQrcode.src = '';
-  if (pixCodigo) pixCodigo.value = '';
-  if (sucesso) sucesso.classList.add('hidden');
-
-  atualizarBotaoOferta();
-}
-
-function selectOfertaValor(valor) {
-  ofertaValorSelecionado = valor;
-  document.getElementById('oferta-personalizado').value = '';
-
-  document.querySelectorAll('.oferta-valor-btn').forEach(btn => {
-    const btnValor = parseFloat(btn.getAttribute('data-valor'));
-    if (btnValor === valor) {
-      btn.classList.add('border-green-500', 'bg-green-50', 'text-green-700');
-      btn.classList.remove('border-gray-200', 'text-gray-700');
-    } else {
-      btn.classList.remove('border-green-500', 'bg-green-50', 'text-green-700');
-      btn.classList.add('border-gray-200', 'text-gray-700');
-    }
-  });
-
-  mostrarValorSelecionado();
-  atualizarBotaoOferta();
-}
-
-function onOfertaPersonalizadoChange() {
-  const input = document.getElementById('oferta-personalizado');
-  const val = parseFloat(input.value);
-  if (!isNaN(val) && val > 0) {
-    ofertaValorSelecionado = val;
-    document.querySelectorAll('.oferta-valor-btn').forEach(btn => {
-      btn.classList.remove('border-green-500', 'bg-green-50', 'text-green-700');
-      btn.classList.add('border-gray-200', 'text-gray-700');
-    });
-    mostrarValorSelecionado();
-    atualizarBotaoOferta();
-  } else {
-    ofertaValorSelecionado = 0;
-    document.getElementById('oferta-valor-selecionado').classList.add('hidden');
+function mostrarEtapa(etapa){
+  const etapas={tipo:'oferta-etapa-tipo',cofres:'oferta-etapa-cofres',valor:'oferta-etapa-valor',pix:'oferta-pix-container',sucesso:'oferta-sucesso'};
+  if(!etapas[etapa])return;
+  Object.entries(etapas).forEach(([key,id])=>document.getElementById(id)?.classList.toggle('hidden',key!==etapa));
+  ofertaEtapaAtual=['tipo','cofres','valor','pix','sucesso'].indexOf(etapa)+1;
+  const labels={tipo:'Escolha o tipo',cofres:'Escolha o objetivo',valor:'Valor da oferta',pix:'Pagamento via PIX',sucesso:'Registro concluído'};
+  const step=document.getElementById('oferta-step');
+  if(step){step.textContent=labels[etapa];step.setAttribute('tabindex','-1');}
+  document.getElementById('oferta-back')?.classList.toggle('hidden',etapa==='tipo'||etapa==='sucesso'||offeringUncertain);
+  if(etapa==='valor'){
+    document.getElementById('oferta-destino-label').textContent=offeringDestination();
+    document.getElementById('oferta-guest-note').classList.toggle('hidden',!!offeringOwner());
     atualizarBotaoOferta();
   }
+  const body=document.querySelector('.offering-modal-body');
+  if(body)body.scrollTop=0;
+  if(offeringModalState)step?.focus({preventScroll:true});
+}
+function resetOfertaSelecao(){
+  ofertaValorSelecionado=0;ofertaTipo=null;ofertaCofreSelecionado=null;ofertaIdRegistrado=null;ofertaEtapaAtual=1;
+  offeringPix=null;offeringUncertain=false;
+  document.querySelectorAll('.oferta-valor-btn').forEach(btn=>btn.setAttribute('aria-pressed','false'));
+  const input=document.getElementById('oferta-personalizado');if(input){input.value='';input.removeAttribute('aria-invalid');}
+  const check=document.getElementById('oferta-paid-check');if(check){check.checked=false;check.disabled=false;}
+  const img=document.getElementById('pix-qrcode');if(img){img.onload=null;img.onerror=null;img.removeAttribute('src');img.hidden=false;}
+  const code=document.getElementById('pix-codigo');if(code)code.value='';
+  ['oferta-confirm-status','oferta-sucesso-msg','oferta-sucesso-valor','oferta-id-registrado'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='';});
+  document.getElementById('oferta-cofres-lista')?.replaceChildren();
+  document.getElementById('oferta-valor-selecionado')?.classList.add('hidden');
+  atualizarBotaoOferta();atualizarConfirmacaoOferta();
+}
+function selectOfertaValor(valor){
+  if(offeringBusy||!offeringCurrent(offeringModalState)||ofertaEtapaAtual!==3)return;
+  ofertaValorSelecionado=parseOfferingAmount(valor);
+  const input=document.getElementById('oferta-personalizado');input.value='';input.removeAttribute('aria-invalid');
+  document.querySelectorAll('.oferta-valor-btn').forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.valor)===ofertaValorSelecionado)));
+  mostrarValorSelecionado();atualizarBotaoOferta();
+}
+function onOfertaPersonalizadoChange(){
+  if(offeringBusy||!offeringCurrent(offeringModalState)||ofertaEtapaAtual!==3)return;
+  const input=document.getElementById('oferta-personalizado');
+  ofertaValorSelecionado=parseOfferingAmount(input.value);
+  input.setAttribute('aria-invalid',String(!!input.value&&!ofertaValorSelecionado));
+  document.querySelectorAll('.oferta-valor-btn').forEach(btn=>btn.setAttribute('aria-pressed','false'));
+  mostrarValorSelecionado();atualizarBotaoOferta();
+}
+function mostrarValorSelecionado(){
+  const display=document.getElementById('oferta-valor-display'),container=document.getElementById('oferta-valor-selecionado');
+  if(display&&container){display.textContent=offeringAmountText(ofertaValorSelecionado);container.classList.toggle('hidden',!ofertaValorSelecionado);}
+}
+function atualizarBotaoOferta(){
+  const button=document.getElementById('oferta-pagar-btn');if(button)button.disabled=!parseOfferingAmount(ofertaValorSelecionado)||!!offeringBusy;
+}
+function atualizarConfirmacaoOferta(){
+  const button=document.getElementById('oferta-confirm-btn'),check=document.getElementById('oferta-paid-check');
+  if(button)button.disabled=!check?.checked||!offeringPix||!offeringOwner()||!!offeringBusy||offeringUncertain||!!ofertaIdRegistrado;
+  if(check)check.disabled=!!offeringBusy||offeringUncertain||!!ofertaIdRegistrado;
+}
+async function processarOferta(){
+  const token=offeringModalState;
+  if(!offeringCurrent(token)||ofertaEtapaAtual!==3||offeringBusy)return;
+  const amount=parseOfferingAmount(ofertaValorSelecionado);
+  if(!amount){showToast('Informe um valor válido.','warning');return;}
+  if(ofertaTipo==='destinada'){
+    const goal=cofresLoadState==='ready'&&cofresOwner===token.owner&&cofresData.find(row=>row.id===ofertaCofreSelecionado?.id);
+    if(!token.owner||!goal||cofreMetrics(goal).complete){showToast('O objetivo não está disponível. Volte e escolha outro.','warning');return;}
+  }else if(ofertaTipo!=='livre')return;
+  const pixPayload=gerarPixPayload(amount,ofertaTipo==='destinada'?'OFERTA '+ofertaCofreSelecionado.name:'OFERTA ADPEL');
+  offeringPix=Object.freeze({owner:token.owner,amount,goalId:ofertaTipo==='destinada'?ofertaCofreSelecionado.id:null,destination:offeringDestination(),goalName:ofertaTipo==='destinada'?ofertaCofreSelecionado.name:'',payload:pixPayload,receipt:gerarCodigoReciboOferta()});
+  const snapshot=offeringPix;
+  document.getElementById('pix-codigo').value=pixPayload;
+  document.getElementById('pix-valor-display').textContent=offeringAmountText(amount);
+  document.getElementById('pix-destino-label').textContent=snapshot.destination;
+  document.getElementById('oferta-confirm-panel').classList.toggle('hidden',!token.owner);
+  document.getElementById('oferta-guest-pix-note').classList.toggle('hidden',!!token.owner);
+  document.getElementById('oferta-paid-check').checked=false;
+  document.getElementById('oferta-confirm-status').textContent='';
+  const img=document.getElementById('pix-qrcode'),qrStatus=document.getElementById('pix-qr-status');
+  img.hidden=false;qrStatus.textContent='Carregando QR Code…';
+  img.onload=()=>{if(offeringCurrent(token)&&offeringPix===snapshot)qrStatus.textContent='';};
+  img.onerror=()=>{if(offeringCurrent(token)&&offeringPix===snapshot){img.hidden=true;qrStatus.textContent='QR Code indisponível. Utilize o código Copia e Cola abaixo.';}};
+  img.src='https://api.qrserver.com/v1/create-qr-code/?size=250x250&data='+encodeURIComponent(pixPayload)+'&margin=10';
+  mostrarEtapa('pix');atualizarConfirmacaoOferta();
 }
 
-function mostrarValorSelecionado() {
-  const display = document.getElementById('oferta-valor-display');
-  const container = document.getElementById('oferta-valor-selecionado');
-  if (display && container && ofertaValorSelecionado > 0) {
-    display.textContent = `R$ ${ofertaValorSelecionado.toFixed(2).replace('.', ',')}`;
-    container.classList.remove('hidden');
-  }
-}
-
-function atualizarBotaoOferta() {
-  const btn = document.getElementById('oferta-pagar-btn');
-  if (!btn) return;
-  if (ofertaValorSelecionado > 0) {
-    btn.disabled = false;
-    btn.className = 'w-full py-4 bg-green-600 text-white rounded-xl font-bold text-lg hover:bg-green-700 transition-all duration-300 shadow-md';
-    btn.innerHTML = '<i class="fas fa-arrow-right mr-2"></i> Continuar para Pagamento';
-  } else {
-    btn.disabled = true;
-    btn.className = 'w-full py-4 bg-gray-300 text-gray-500 rounded-xl font-bold text-lg transition-all duration-300 cursor-not-allowed';
-    btn.innerHTML = '<i class="fas fa-lock mr-2"></i> Selecione um valor';
-  }
-}
-
-async function processarOferta() {
-  if (ofertaValorSelecionado <= 0) {
-    showToast('Selecione um valor para ofertar.', 'warning');
-    return;
-  }
-
-  // A oferta destinada tambem sera registrada somente ao confirmar pagamento.
-  if (false && ofertaTipo === 'destinada' && ofertaCofreSelecionado) {
-    const userInfo = getCurrentUserInfo();
-    if (userInfo.isLoggedIn && userInfo.user) {
-      try {
-        const { data, error } = await window.supabaseClient
-          .from('fundraising_contributions')
-          .insert([{
-            goal_id: ofertaCofreSelecionado.id,
-            user_id: userInfo.user.id,
-            amount: ofertaValorSelecionado,
-            anonymous: false
-          }])
-          .select('id');
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          ofertaIdRegistrado = data[0].id;
-        }
-      } catch (e) {
-        console.error('Erro ao registrar oferta destinada:', e);
-        // NÃ£o bloqueia - continua para gerar PIX mesmo se falhar registro
-      }
-    }
-  }
-
-  // Mostrar etapa PIX
-  mostrarEtapa('pix');
-
-  // Atualizar label do destino no container PIX
-  const pixContainer = document.getElementById('oferta-pix-container');
-  if (pixContainer) {
-    // Adicionar label de destino se nÃ£o existir
-    var destinoEl = document.getElementById('pix-destino-label');
-    if (!destinoEl) {
-      destinoEl = document.createElement('p');
-      destinoEl.id = 'pix-destino-label';
-      destinoEl.className = 'text-sm text-gray-600 text-center mb-2';
-      pixContainer.insertBefore(destinoEl, pixContainer.firstChild);
-    }
-    if (ofertaTipo === 'destinada' && ofertaCofreSelecionado) {
-      destinoEl.textContent = 'Destino: ' + (ofertaCofreSelecionado.name || 'Cofre');
-    } else {
-      destinoEl.textContent = 'Oferta Livre - ADPEL';
-    }
-  }
-
-  // Gerar payload PIX (com identificador se for oferta destinada)
-  var descricaoRaw = '';
-  if (ofertaTipo === 'destinada' && ofertaCofreSelecionado) {
-    var nomeCofre = String(ofertaCofreSelecionado.name || 'Cofre');
-    // Limpar nome do cofre contra corrupÃ§Ã£o
-    nomeCofre = nomeCofre
-      .replace(/undefinednull/gi, '')
-      .replace(/undefined/gi, '')
-      .replace(/\bnull\b/gi, '')
-      .trim();
-    if (!nomeCofre || nomeCofre.length < 1) nomeCofre = 'Cofre';
-    descricaoRaw = 'OFERTA ' + nomeCofre;
-  } else {
-    descricaoRaw = 'OFERTA ADPEL';
-  }
-  // Sanitizar descriÃ§Ã£o final (apenas alfanumÃ©rico, jÃ¡ serÃ¡ sanitizado em sanitizarTxId)
-  var descricao = String(descricaoRaw)
-    .replace(/undefinednull/gi, '')
-    .replace(/undefined/gi, '')
-    .replace(/\bnull\b/gi, '')
-    .trim();
-  if (!descricao || descricao.length < 2) descricao = 'OFERTAADPEL';
-
-  const pixPayload = gerarPixPayload(ofertaValorSelecionado, descricao);
-
-  // Exibir cÃ³digo PIX no textarea
-  document.getElementById('pix-codigo').value = pixPayload;
-
-  // Gerar QR Code
-  const qrImage = document.getElementById('pix-qrcode');
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(pixPayload)}&margin=10`;
-  qrImage.src = qrUrl;
-  qrImage.alt = 'QR Code PIX';
-
-  // Atualizar valor exibido
-  document.getElementById('pix-valor-display').textContent = ofertaValorSelecionado.toFixed(2).replace('.', ',');
-
-  showToast('QR Code PIX gerado com sucesso!', 'success');
-}
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Tab'||!offeringModalState)return;
+  const modal=document.getElementById('oferta-modal');
+  const controls=[...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled])')].filter(el=>el.getClientRects().length);
+  if(!controls.length){event.preventDefault();return;}
+  const first=controls[0],last=controls[controls.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+});
 
 // ==========================
 // FUNÃ‡Ã•ES PIX - BR Code EMV
@@ -460,28 +315,15 @@ function calcularCRC16(str) {
     .toUpperCase();
 }
 
-function copiarPix() {
-  const textarea = document.getElementById('pix-codigo');
-  if (!textarea) return;
-
-  textarea.select();
-  textarea.setSelectionRange(0, 99999); // Mobile
-
-  try {
-    navigator.clipboard.writeText(textarea.value).then(() => {
-      showToast('CÃ³digo PIX copiado! Cole no seu app bancÃ¡rio.', 'success');
-    }).catch(() => {
-      // Fallback para navegadores antigos
-      document.execCommand('copy');
-      showToast('CÃ³digo PIX copiado!', 'success');
-    });
-  } catch (e) {
-    document.execCommand('copy');
-    showToast('CÃ³digo PIX copiado!', 'success');
-  }
-
-  // Desselecionar
-  window.getSelection().removeAllRanges();
+async function copiarPix(){
+  const token=offeringModalState,snapshot=offeringPix,textarea=document.getElementById('pix-codigo');
+  if(!offeringCurrent(token)||!snapshot||ofertaEtapaAtual!==4||textarea?.value!==snapshot.payload)return;
+  let copied=false;
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(snapshot.payload);copied=true;}}catch(error){}
+  if(!offeringCurrent(token)||offeringPix!==snapshot)return;
+  if(!copied){try{textarea.focus();textarea.select();textarea.setSelectionRange(0,textarea.value.length);copied=document.execCommand('copy')===true;}catch(error){}}
+  if(copied)showToast('Código PIX copiado. Confira os dados no seu banco.','success');
+  else showToast('Não foi possível copiar automaticamente. Selecione e copie o código.','warning');
 }
 
 function gerarCodigoReciboOferta() {
@@ -520,7 +362,7 @@ async function getOfferingPayerInfo(userId) {
   try {
     var sessionResult = await window.supabaseClient.auth.getSession();
     var user = sessionResult && sessionResult.data && sessionResult.data.session ? sessionResult.data.session.user : null;
-    if (user) {
+    if (user && user.id===userId) {
       info.email = user.email || '';
       info.name = user.user_metadata && user.user_metadata.full_name ? user.user_metadata.full_name : '';
     }
@@ -528,7 +370,7 @@ async function getOfferingPayerInfo(userId) {
     console.warn('Nao foi possivel ler sessao para oferta:', error);
   }
 
-  if (userId) {
+  if (userId&&userId===offeringOwner()) {
     try {
       var profileResult = await window.supabaseClient
         .from('profiles')
@@ -548,8 +390,9 @@ async function getOfferingPayerInfo(userId) {
   return info;
 }
 
-async function createCashMovementFromOffering(offering) {
-  if (!window.supabaseClient || !offering) return { success: false, skipped: true };
+async function createCashMovementFromOffering(offering, token) {
+  const isCurrent=()=>offering&&offering.user_id===offeringOwner()&&(!token||offeringCurrent(token));
+  if (!window.supabaseClient || !isCurrent()) return { success: false, skipped: true };
 
   var amount = Number(offering.amount || 0);
   if (!amount || amount <= 0) return { success: false, skipped: true };
@@ -557,8 +400,9 @@ async function createCashMovementFromOffering(offering) {
   var source = offering.source || 'offering_app';
   var sourceId = offering.id || offering.source_id || null;
   var isGoal = !!(offering.goal_id || offering.goal_name);
-  var goalName = offering.goal_name || (ofertaCofreSelecionado && ofertaCofreSelecionado.name) || '';
+  var goalName = offering.goal_name || '';
   var payer = await getOfferingPayerInfo(offering.user_id);
+  if(!isCurrent())return {success:false,skipped:true};
   var movementDate = String(offering.paid_at || offering.created_at || new Date().toISOString()).slice(0, 10);
   var category = isGoal ? 'Campanha/Cofre' : 'Oferta';
   var description = isGoal
@@ -594,6 +438,7 @@ async function createCashMovementFromOffering(offering) {
     if (existing.error && !isCashSourceSchemaError(existing.error)) throw existing.error;
   }
 
+  if(!isCurrent())return {success:false,skipped:true};
   var result = await window.supabaseClient
     .from('cash_movements')
     .insert([fullData]);
@@ -616,6 +461,7 @@ async function createCashMovementFromOffering(offering) {
       return { success: true, skipped: true, id: fallbackExisting.data.id };
     }
 
+    if(!isCurrent())return {success:false,skipped:true};
     result = await window.supabaseClient
       .from('cash_movements')
       .insert([{
@@ -635,174 +481,75 @@ async function createCashMovementFromOffering(offering) {
   return { success: true, skipped: false };
 }
 
-async function registrarOfertaConfirmada() {
-  if (ofertaIdRegistrado) return ofertaIdRegistrado;
-  const userInfo = getCurrentUserInfo();
-  if (!userInfo.isLoggedIn || !userInfo.user) {
-    showToast('Faca login para registrar sua oferta.', 'warning');
-    return null;
+function offeringRejected(error){
+  return /^(22|23|42)/.test(String(error?.code||''))||error?.code==='PGRST204';
+}
+async function registrarOfertaConfirmada(snapshot,token){
+  if(!offeringCurrent(token)||offeringBusy!==token||snapshot!==offeringPix||!snapshot.owner)return null;
+  if(ofertaIdRegistrado)return ofertaIdRegistrado;
+  const payload={goal_id:snapshot.goalId,user_id:snapshot.owner,amount:snapshot.amount,anonymous:false,contribution_type:snapshot.goalId?'destinada':'livre',status:'confirmed',receipt_code:snapshot.receipt,paid_at:new Date().toISOString()};
+  let result=await window.supabaseClient.from('fundraising_contributions').insert([payload]).select('*').single();
+  if(!offeringCurrent(token))return null;
+  // Legacy schema compatibility only on an explicitly rejected missing-column request.
+  if(result.error&&['42703','PGRST204'].includes(String(result.error.code))&&isOfferingSchemaError(result.error)){
+    result=await window.supabaseClient.from('fundraising_contributions').insert([{goal_id:payload.goal_id,user_id:payload.user_id,amount:payload.amount,anonymous:false}]).select('*').single();
   }
-
-  const isDestinada = ofertaTipo === 'destinada' && ofertaCofreSelecionado && ofertaCofreSelecionado.id;
-  const payload = {
-    goal_id: isDestinada ? ofertaCofreSelecionado.id : null,
-    user_id: userInfo.user.id,
-    amount: ofertaValorSelecionado,
-    anonymous: false,
-    contribution_type: isDestinada ? 'destinada' : 'livre',
-    status: 'confirmed',
-    receipt_code: gerarCodigoReciboOferta(),
-    paid_at: new Date().toISOString()
-  };
-
-  let result = await window.supabaseClient
-    .from('fundraising_contributions')
-    .insert([payload])
-    .select('*')
-    .single();
-
-  if (result.error && isOfferingSchemaError(result.error)) {
-    console.warn('Banco local sem colunas novas de ofertas. Usando registro compativel:', result.error);
-    result = await window.supabaseClient
-      .from('fundraising_contributions')
-      .insert([{
-        goal_id: payload.goal_id,
-        user_id: payload.user_id,
-        amount: payload.amount,
-        anonymous: payload.anonymous
-      }])
-      .select('*')
-      .single();
-  }
-
-  if (result.error) throw result.error;
-  var contribution = result.data || payload;
-  ofertaIdRegistrado = contribution.id || contribution.receipt_code || payload.receipt_code;
-
-  if (isDestinada) {
-    await atualizarEstatisticasCofre(ofertaCofreSelecionado.id, ofertaValorSelecionado);
-  }
-
-  try {
+  if(!offeringCurrent(token))return null;
+  if(result.error){const error=new Error('Registro não confirmado');error.knownRejected=offeringRejected(result.error);throw error;}
+  const contribution=result.data;
+  if(!contribution?.id||contribution.user_id!==snapshot.owner||Number(contribution.amount)!==snapshot.amount||(contribution.goal_id??null)!==snapshot.goalId)throw new Error('Resposta sem registro confirmado');
+  ofertaIdRegistrado=contribution.id;
+  // This remains manual declaration, not verification by the bank.
+  try{
     await createCashMovementFromOffering({
-      id: contribution.id || null,
-      source_id: contribution.id || null,
-      source: 'fundraising_contribution',
-      goal_id: payload.goal_id,
-      goal_name: isDestinada && ofertaCofreSelecionado ? ofertaCofreSelecionado.name : '',
-      user_id: payload.user_id,
-      amount: payload.amount,
-      status: 'confirmado',
-      payment_method: 'Pix',
-      paid_at: contribution.paid_at || payload.paid_at,
-      created_at: contribution.created_at || payload.paid_at
-    });
-  } catch (cashError) {
-    console.warn('Oferta registrada, mas nao entrou no caixa automaticamente:', cashError);
-  }
-
-  if (currentSection === 'profile') {
-    renderProfileOfferings(userInfo);
-  }
-
-  return ofertaIdRegistrado;
+      id:contribution.id,source_id:contribution.id,source:'fundraising_contribution',
+      goal_id:snapshot.goalId,goal_name:snapshot.goalName,user_id:snapshot.owner,amount:snapshot.amount,status:'confirmado',payment_method:'Pix',
+      paid_at:contribution.paid_at||payload.paid_at,created_at:contribution.created_at||payload.paid_at
+    },token);
+  }catch(error){console.warn('Oferta registrada, mas não entrou no caixa automaticamente:',error);}
+  if(!offeringCurrent(token))return null;
+  if(snapshot.goalId&&typeof loadCofresData==='function')loadCofresData();
+  return contribution.id;
 }
-
-async function atualizarEstatisticasCofre(goalId, amount) {
-  // O banco atualiza fundraising_stats por trigger apos inserir em fundraising_contributions.
-  // No frontend, apenas recarregamos os dados para refletir o novo progresso do cofre.
-  if (!goalId) return;
-  if (typeof loadCofresData === 'function') {
-    await loadCofresData();
-    return;
-  }
-  if (typeof renderCofresSection === 'function') renderCofresSection();
-  if (typeof renderCofresNoModal === 'function') renderCofresNoModal();
+async function atualizarEstatisticasCofre(goalId,amount){
+  if(goalId&&typeof loadCofresData==='function')await loadCofresData();
 }
-
-async function confirmarPagamento() {
-  try {
-    await registrarOfertaConfirmada();
-  } catch (e) {
-    console.error('Erro ao registrar oferta confirmada:', e);
-    showToast('Erro ao registrar oferta. Tente novamente.', 'error');
-    return;
+async function confirmarPagamento(){
+  const token=offeringModalState,snapshot=offeringPix;
+  if(!offeringCurrent(token)||!token.owner||ofertaEtapaAtual!==4||!snapshot||offeringBusy||offeringUncertain||ofertaIdRegistrado||!document.getElementById('oferta-paid-check')?.checked)return;
+  offeringBusy=token;atualizarConfirmacaoOferta();
+  const status=document.getElementById('oferta-confirm-status');
+  status.textContent='Registrando sua declaração…';
+  try{
+    if(!window.supabaseClient){const error=new Error('Serviço indisponível');error.knownRejected=true;throw error;}
+    const id=await registrarOfertaConfirmada(snapshot,token);
+    if(!offeringCurrent(token)||!id)return;
+    document.getElementById('oferta-sucesso-msg').textContent=snapshot.goalId?'Destino: '+snapshot.destination:'Oferta livre — ADPEL';
+    document.getElementById('oferta-sucesso-valor').textContent=offeringAmountText(snapshot.amount);
+    document.getElementById('oferta-id-registrado').textContent='Referência do registro: '+id;
+    status.textContent='';
+    mostrarEtapa('sucesso');showToast('Oferta registrada no aplicativo.','success');
+    try{
+      const activity=window.ADPELJourney?.registerSpiritualActivity?window.ADPELJourney.registerSpiritualActivity('offering_made'):window.ADPELJourney?.registerOffering?.();
+      Promise.resolve(activity).catch(error=>console.warn('Não foi possível registrar atividade da jornada:',error));
+    }catch(error){console.warn('Não foi possível registrar atividade da jornada:',error);}
+  }catch(error){
+    if(!offeringCurrent(token))return;
+    offeringUncertain=!error.knownRejected;
+    status.textContent=offeringUncertain?'Não foi possível confirmar se o registro foi salvo. Não repita o PIX ou o registro. Confira seu histórico ou fale com a administração.':'Não foi possível salvar o registro. Se o PIX já foi realizado, não pague novamente; tente apenas registrar.';
+    if(offeringUncertain)document.getElementById('oferta-back')?.classList.add('hidden');
+    showToast('Não foi possível confirmar o registro no aplicativo.','warning');
+  }finally{
+    if(offeringBusy===token){offeringBusy=null;atualizarConfirmacaoOferta();}
   }
-
-  // Registrar oferta livre no banco (se nÃ£o foi registrada antes)
-  if (false && ofertaTipo === 'livre' && !ofertaIdRegistrado) {
-    const userInfo = getCurrentUserInfo();
-    if (userInfo.isLoggedIn && userInfo.user) {
-      try {
-        // Para ofertas livres, registramos na tabela de contribuiÃ§Ãµes com goal_id null
-        // ou podemos criar uma tabela separada no futuro
-        const { data, error } = await window.supabaseClient
-          .from('fundraising_contributions')
-          .insert([{
-            goal_id: null, // oferta livre (sem cofre)
-            user_id: userInfo.user.id,
-            amount: ofertaValorSelecionado,
-            anonymous: false
-          }])
-          .select('id');
-
-        if (error) {
-          console.warn('Erro ao registrar oferta livre:', error);
-          // NÃ£o bloqueia
-        }
-
-        if (data && data.length > 0) {
-          ofertaIdRegistrado = data[0].id;
-        }
-      } catch (e) {
-        console.error('Erro ao registrar oferta livre:', e);
-      }
-    }
-  }
-
-  // Exibir etapa de sucesso
-  mostrarEtapa('sucesso');
-
-  // Se for destinada, recarregar dados dos cofres
-  if (ofertaTipo === 'destinada' && typeof loadCofresData === 'function') {
-    await loadCofresData();
-  }
-
-  // Personalizar mensagem
-  const msgEl = document.getElementById('oferta-sucesso-msg');
-  const idEl = document.getElementById('oferta-id-registrado');
-
-  if (msgEl) {
-    if (ofertaTipo === 'destinada' && ofertaCofreSelecionado) {
-      msgEl.textContent = 'Sua oferta foi destinada para "' + (ofertaCofreSelecionado.name || 'Cofre') + '". Deus abenÃ§oe!';
-    } else {
-      msgEl.textContent = '"Senhor, eu devolvo, porque sei que o Senhor me deu primeiro"';
-    }
-  }
-
-  // Mostrar ID para referÃªncia futura (preparaÃ§Ã£o para API de verificaÃ§Ã£o)
-  if (idEl && ofertaIdRegistrado) {
-    idEl.textContent = 'Ref: ' + ofertaIdRegistrado;
-  } else if (idEl) {
-    idEl.textContent = '';
-  }
-
-  showToast('Deus abenÃ§oe sua oferta!', 'success');
-  if (window.ADPELJourney && typeof window.ADPELJourney.registerSpiritualActivity === 'function') {
-    window.ADPELJourney.registerSpiritualActivity('offering_made');
-  } else if (window.ADPELJourney && typeof window.ADPELJourney.registerOffering === 'function') {
-    window.ADPELJourney.registerOffering();
-  }
-
-  // TODO: Futuramente, aqui serÃ¡ feita a verificaÃ§Ã£o via API de pagamento
-  // Exemplo:
-  // await verificarPagamentoPIX(ofertaIdRegistrado);
-  // ou webhook receberÃ¡ a confirmaÃ§Ã£o e atualizarÃ¡ o status no banco
 }
 
 Object.assign(window, {
   restorePageScroll,
   openOfertaModal,
+  resetOfferingSession,
+  voltarEtapaOferta,
+  atualizarConfirmacaoOferta,
   openOfertaModalForCofre,
   abrirOfertaDestinadaParaCofre,
   selecionarTipoOferta,

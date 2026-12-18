@@ -181,6 +181,7 @@
 <link rel="stylesheet" href="library-premium.css">
 <link rel="stylesheet" href="community-premium.css">
 <link rel="stylesheet" href="journey-premium.css">
+<link rel="stylesheet" href="offerings-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -453,7 +454,7 @@
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Igreja</p><div class="app-list-panel">
-          <button onclick="openOfertaModal()" class="app-list-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span><strong>Ofertas</strong><small>Acesse o fluxo existente de contribuição</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button onclick="openOfertaModal()" class="app-list-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span><strong>Ofertas</strong><small>Oferta livre ou destinada</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button onclick="navigateTo('cofres')" class="app-list-link"><i class="fas fa-piggy-bank" aria-hidden="true"></i><span><strong>Objetivos da igreja</strong><small>Acompanhe os cofres ativos</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
@@ -547,17 +548,18 @@
       </div>
 
       <!-- SECT: COFRES -->
-      <div id="cofres" class="hidden space-y-8">
-        <div class="text-center mb-8">
-          <div class="inline-block p-4 bg-green-50/10 rounded-full mb-4 border border-green-500/20">
-            <i class="fas fa-piggy-bank text-4xl text-green-400"></i>
-          </div>
-          <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Cofres de Objetivos</h2>
-          <p class="text-gray-500 mt-2 max-w-xl mx-auto">Contribua para objetivos específicos da igreja. Cada cofre é uma meta com propósito.</p>
-        </div>
-        <div id="cofres-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        </div>
-      </div>
+      <section id="cofres" class="hidden offering-goals-page" aria-labelledby="cofres-title">
+        <header class="course-page-heading">
+          <button type="button" onclick="navigateTo('more')" class="learning-back" aria-label="Voltar para Mais"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <h2 id="cofres-title">Cofres</h2>
+          <button type="button" class="learning-back" onclick="loadCofresData()" aria-label="Atualizar cofres"><i class="fas fa-rotate-right" aria-hidden="true"></i></button>
+        </header>
+        <section class="offering-goals-hero">
+          <h3>Objetivos da igreja</h3><p>Acompanhe os valores registrados e escolha um propósito para sua oferta.</p>
+        </section>
+        <div class="offering-goals-heading"><h3>Metas ativas</h3><span id="cofres-count" role="status"></span></div>
+        <div id="cofres-list" class="offering-goals-grid"><p class="offering-empty" role="status">Carregando objetivos…</p></div>
+      </section>
 
       <!-- SECT: CERTIFICATES -->
       <div id="certificate" class="hidden app-inner-view course-premium-page">
@@ -836,126 +838,59 @@
   </div>
 
   <!-- OFERTA MODAL -->
-  <div id="oferta-modal" class="hidden fixed inset-0 z-50 flex items-stretch sm:items-center justify-center bg-black/50 backdrop-blur-sm overflow-y-auto p-3 sm:py-10 sm:px-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-auto overflow-y-auto animate-fade-in my-2 sm:my-auto relative max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100vh-3rem)]">
-      <div class="bg-gradient-to-r from-green-600 to-emerald-500 p-6 text-white text-center">
-        <div class="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4">
-          <i class="fas fa-hand-holding-heart text-3xl"></i>
+  <div id="oferta-modal" class="hidden offering-modal" role="dialog" aria-modal="true" aria-labelledby="oferta-title">
+    <div class="offering-modal-dialog">
+      <header class="offering-modal-head">
+        <button id="oferta-back" type="button" class="learning-back hidden" onclick="voltarEtapaOferta()" aria-label="Voltar etapa"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+        <div class="offering-modal-title"><h2 id="oferta-title">Oferta voluntária</h2><p id="oferta-step" role="status">Tipo de oferta</p></div>
+        <button type="button" class="learning-back" onclick="closeOfertaModal()" aria-label="Fechar oferta"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </header>
+      <div class="offering-modal-body">
+        <div id="oferta-etapa-tipo" class="offering-step">
+          <div class="offering-intro"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><h3>Como você deseja contribuir?</h3><p>Escolha o destino da sua oferta.</p></div>
+          <button type="button" onclick="selecionarTipoOferta('livre')" class="offering-choice"><span class="offering-choice-icon"><i class="fas fa-heart" aria-hidden="true"></i></span><span><strong>Oferta livre</strong><small>Para a igreja, sem destinação específica.</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="selecionarTipoOferta('destinada')" class="offering-choice"><span class="offering-choice-icon"><i class="fas fa-bullseye" aria-hidden="true"></i></span><span><strong>Oferta destinada</strong><small>Para um dos objetivos ativos da igreja.</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div>
-        <h2 class="text-2xl font-bold">Oferta Voluntária</h2>
-        <p class="text-green-100 text-sm mt-1">Sua contribuição abençoa vidas</p>
-      </div>
-      <div class="p-6 space-y-6">
-        <!-- ETAPA 1: Escolher Tipo de Oferta -->
-        <div id="oferta-etapa-tipo" class="space-y-4">
-          <p class="text-gray-600 text-sm text-center">Escolha o tipo de oferta:</p>
-          <button onclick="selecionarTipoOferta('livre')" class="w-full p-4 border-2 border-gray-200 rounded-xl text-left hover:border-green-500 hover:bg-green-50 transition group">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600"><i class="fas fa-hand-holding-heart"></i></div>
-              <div>
-                <p class="font-bold text-gray-800">Oferta Livre</p>
-                <p class="text-xs text-gray-500">Contribua com qualquer valor para a igreja.</p>
-              </div>
-            </div>
-          </button>
-          <button onclick="selecionarTipoOferta('destinada')" class="w-full p-4 border-2 border-gray-200 rounded-xl text-left hover:border-green-500 hover:bg-green-50 transition group">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600"><i class="fas fa-piggy-bank"></i></div>
-              <div>
-                <p class="font-bold text-gray-800">Oferta Destinada</p>
-                <p class="text-xs text-gray-500">Escolha um cofre/objetivo específico para ofertar.</p>
-              </div>
-            </div>
-          </button>
+        <div id="oferta-etapa-cofres" class="hidden offering-step">
+          <h3 class="offering-step-heading">Escolha o objetivo</h3>
+          <div id="oferta-cofres-lista" class="offering-choice-list"></div>
         </div>
-
-        <!-- ETAPA 2: Escolher Cofre (se destinada) -->
-        <div id="oferta-etapa-cofres" class="hidden space-y-4">
-          <div class="flex items-center gap-2 mb-2">
-            <button onclick="voltarEtapaTipo()" class="text-sm text-gray-500 hover:text-gray-700"><i class="fas fa-arrow-left mr-1"></i> Voltar</button>
-            <h3 class="font-semibold text-gray-800">Escolha o Cofre</h3>
+        <div id="oferta-etapa-valor" class="hidden offering-step">
+          <div class="offering-destination"><span>Destino</span><strong id="oferta-destino-label">Oferta livre</strong></div>
+          <h3 class="offering-step-heading">Qual valor deseja ofertar?</h3>
+          <div id="oferta-valores-fixos" class="offering-amount-options" role="group" aria-label="Valores sugeridos">
+            <button type="button" onclick="selectOfertaValor(2)" data-valor="2" aria-pressed="false" class="oferta-valor-btn">R$ 2</button>
+            <button type="button" onclick="selectOfertaValor(5)" data-valor="5" aria-pressed="false" class="oferta-valor-btn">R$ 5</button>
+            <button type="button" onclick="selectOfertaValor(10)" data-valor="10" aria-pressed="false" class="oferta-valor-btn">R$ 10</button>
+            <button type="button" onclick="selectOfertaValor(15)" data-valor="15" aria-pressed="false" class="oferta-valor-btn">R$ 15</button>
+            <button type="button" onclick="selectOfertaValor(20)" data-valor="20" aria-pressed="false" class="oferta-valor-btn">R$ 20</button>
           </div>
-          <div id="oferta-cofres-lista" class="space-y-2 max-h-60 overflow-y-auto">
-            <!-- Carregado dinamicamente -->
+          <div class="offering-field"><label for="oferta-personalizado">Outro valor (R$)</label><div class="offering-input-wrap"><span aria-hidden="true">R$</span><input id="oferta-personalizado" inputmode="decimal" type="text" placeholder="0,00" maxlength="13" aria-describedby="oferta-valor-ajuda" oninput="onOfertaPersonalizadoChange()"></div><p id="oferta-valor-ajuda" class="offering-note">Informe um valor positivo, com até duas casas decimais.</p></div>
+          <div id="oferta-valor-selecionado" class="hidden offering-value-summary"><span>Valor escolhido</span><strong id="oferta-valor-display" aria-live="polite">R$ 0,00</strong></div>
+          <p id="oferta-guest-note" class="offering-note hidden">Sem entrar na conta, você pode usar o PIX de oferta livre, mas não poderá registrar a oferta no histórico pessoal.</p>
+          <button id="oferta-pagar-btn" type="button" onclick="processarOferta()" disabled class="offering-primary">Continuar para PIX <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+        </div>
+        <div id="oferta-pix-container" class="hidden offering-step">
+          <div class="offering-value-summary"><span id="pix-destino-label">Oferta livre</span><strong id="pix-valor-display"></strong><small>Confira destinatário e valor no aplicativo do seu banco antes de pagar.</small></div>
+          <div class="offering-pix-instructions"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><div><strong>Pague no aplicativo do seu banco</strong><p>Use o código Copia e Cola ou leia o QR Code.</p></div></div>
+          <div class="offering-qr-frame"><img id="pix-qrcode" alt="QR Code PIX" width="250" height="250"><p id="pix-qr-status" class="offering-note" role="status">Carregando QR Code…</p></div>
+          <div class="offering-field"><label for="pix-codigo">PIX Copia e Cola</label><textarea id="pix-codigo" readonly rows="3" spellcheck="false"></textarea></div>
+          <button type="button" onclick="copiarPix()" class="offering-primary"><i class="fas fa-copy" aria-hidden="true"></i> Copiar código PIX</button>
+          <div id="oferta-confirm-panel" class="offering-confirm-panel">
+            <p class="offering-note">O app não consulta o banco. Registre apenas depois de verificar que o pagamento foi concluído.</p>
+            <label class="offering-check"><input type="checkbox" id="oferta-paid-check" onchange="atualizarConfirmacaoOferta()"><span>Conferi o destinatário e o valor e já realizei o PIX.</span></label>
+            <button type="button" id="oferta-confirm-btn" onclick="confirmarPagamento()" disabled class="offering-secondary"><i class="fas fa-check" aria-hidden="true"></i> Registrar minha oferta</button>
           </div>
+          <div id="oferta-guest-pix-note" class="offering-note hidden">Esta oferta livre não será registrada no histórico sem uma conta. Guarde o comprovante do seu banco.</div>
+          <p id="oferta-confirm-status" class="offering-note" role="status" aria-live="polite"></p>
         </div>
-
-        <!-- ETAPA 3: Escolher Valor (aparece após selecionar tipo/cofre) -->
-        <div id="oferta-etapa-valor" class="hidden space-y-6">
-          <p class="text-gray-600 text-sm text-center">Escolha um valor ou digite o quanto desejar.</p>
-          
-          <!-- Valores fixos -->
-          <div class="grid grid-cols-3 sm:grid-cols-5 gap-3" id="oferta-valores-fixos">
-          <button onclick="selectOfertaValor(2)" data-valor="2" class="oferta-valor-btn py-3 px-4 border-2 border-gray-200 rounded-xl text-lg font-bold text-gray-700 hover:border-green-500 hover:bg-green-50 transition-all duration-200">R$2</button>
-          <button onclick="selectOfertaValor(5)" data-valor="5" class="oferta-valor-btn py-3 px-4 border-2 border-gray-200 rounded-xl text-lg font-bold text-gray-700 hover:border-green-500 hover:bg-green-50 transition-all duration-200">R$5</button>
-          <button onclick="selectOfertaValor(10)" data-valor="10" class="oferta-valor-btn py-3 px-4 border-2 border-gray-200 rounded-xl text-lg font-bold text-gray-700 hover:border-green-500 hover:bg-green-50 transition-all duration-200">R$10</button>
-          <button onclick="selectOfertaValor(15)" data-valor="15" class="oferta-valor-btn py-3 px-4 border-2 border-gray-200 rounded-xl text-lg font-bold text-gray-700 hover:border-green-500 hover:bg-green-50 transition-all duration-200">R$15</button>
-          <button onclick="selectOfertaValor(20)" data-valor="20" class="oferta-valor-btn py-3 px-4 border-2 border-gray-200 rounded-xl text-lg font-bold text-gray-700 hover:border-green-500 hover:bg-green-50 transition-all duration-200">R$20</button>
+        <div id="oferta-sucesso" class="hidden offering-step">
+          <div class="offering-success"><i class="fas fa-check" aria-hidden="true"></i><h3>Oferta registrada</h3><p id="oferta-sucesso-msg"></p></div>
+          <div class="offering-value-summary"><span>Valor declarado</span><strong id="oferta-sucesso-valor"></strong><small id="oferta-id-registrado"></small></div>
+          <p class="offering-note">O registro foi salvo no app conforme sua declaração. Não é comprovante bancário nem verificação automática do PIX.</p>
+          <button type="button" onclick="closeOfertaModal()" class="offering-primary">Concluir</button>
+          <button type="button" onclick="closeOfertaModal();openProfileOfferings()" class="offering-secondary">Minhas ofertas</button>
         </div>
-
-        <!-- Campo personalizado -->
-        <div class="relative">
-          <label class="block text-sm font-medium text-gray-700 mb-2">Outro valor (R$)</label>
-          <div class="relative">
-            <span class="absolute left-4 top-3 text-gray-500 font-medium">R$</span>
-            <input type="number" id="oferta-personalizado" min="1" step="0.01" placeholder="0,00" class="w-full pl-12 pr-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none text-lg font-bold text-gray-800" oninput="onOfertaPersonalizadoChange()">
-          </div>
-        </div>
-
-        <!-- Valor selecionado display -->
-        <div id="oferta-valor-selecionado" class="hidden bg-green-50 border border-green-200 rounded-xl p-4 text-center">
-          <p class="text-sm text-green-600 font-medium">Valor escolhido:</p>
-          <p class="text-3xl font-bold text-green-700" id="oferta-valor-display">R$ 0,00</p>
-        </div>
-
-        <!-- Botão de pagamento -->
-        <button id="oferta-pagar-btn" onclick="processarOferta()" disabled class="w-full py-4 bg-gray-300 text-gray-500 rounded-xl font-bold text-lg transition-all duration-300 cursor-not-allowed">
-          <i class="fas fa-lock mr-2"></i> Selecione um valor
-        </button>
-        </div>
-
-        <!-- Área PIX (QR Code + Código) -->
-        <div id="oferta-pix-container" class="hidden space-y-4">
-          <div class="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
-            <p class="text-sm text-green-700 font-medium mb-1">PIX para ADPEL</p>
-            <p class="text-2xl font-bold text-green-800" id="pix-valor-display">0,00</p>
-          </div>
-          
-          <div class="flex justify-center">
-            <img id="pix-qrcode" src="" alt="QR Code PIX" class="w-64 h-64 bg-white border-2 border-gray-200 rounded-xl shadow-sm object-cover" style="image-rendering: crisp-edges;">
-          </div>
-          
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Código PIX (Copia e Cola)</label>
-            <textarea id="pix-codigo" readonly rows="3" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-700 font-mono break-all resize-none select-all"></textarea>
-          </div>
-          
-          <button onclick="copiarPix()" class="w-full py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition flex items-center justify-center gap-2">
-            <i class="fas fa-copy"></i> Copiar Código PIX
-          </button>
-          
-          <button onclick="confirmarPagamento()" class="w-full py-3 bg-green-700 text-white rounded-xl font-bold hover:bg-green-800 transition flex items-center justify-center gap-2 mt-2">
-            <i class="fas fa-check-circle"></i> Já realizei o pagamento
-          </button>
-          
-          <p class="text-xs text-gray-500 text-center">Abra seu app bancário, escolha PIX Copia e Cola e cole o código acima.</p>
-        </div>
-
-        <!-- Área de sucesso após confirmação do pagamento -->
-        <div id="oferta-sucesso" class="hidden text-center py-6 space-y-4">
-          <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-            <i class="fas fa-heart text-4xl text-green-600"></i>
-          </div>
-          <p class="text-xl font-bold text-gray-800">Oferta Registrada!</p>
-          <p class="text-gray-600 italic">“Senhor, eu devolvo, porque sei que o Senhor me deu primeiro”</p>
-          <p class="text-xs text-gray-500 mt-2">Deus abençoe sua generosidade.</p>
-          <button onclick="closeOfertaModal()" class="mt-4 px-6 py-2 bg-green-600 text-white rounded-xl font-medium hover:bg-green-700 transition">Amém</button>
-        </div>
-      </div>
-      <div class="px-6 pb-6">
-        <button onclick="closeOfertaModal()" class="w-full py-2 border border-gray-300 text-gray-600 rounded-xl hover:bg-gray-50 transition">
-          Cancelar
-        </button>
       </div>
     </div>
   </div>
