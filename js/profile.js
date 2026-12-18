@@ -10,6 +10,38 @@ let selectedAvatarFile = null;
 let selectedAvatarPreviewUrl = '';
 let currentProfileTab = 'summary';
 let currentProfileUserInfo = null;
+let profileGeneration = 0;
+let publicProfileRequest = 0;
+let profileEditBusy = null;
+let profileModalFocus = null;
+
+function profileSessionToken(){return {generation:profileGeneration,id:getCurrentUserInfo().user?.id||null};}
+function profileSessionCurrent(token){return token.generation===profileGeneration&&token.id===(getCurrentUserInfo().user?.id||null);}
+function resetProfileSession(){
+  ++profileGeneration;++publicProfileRequest;profileEditBusy=null;
+  currentProfileUserInfo=null;currentProfileTab='summary';
+  closeEditProfileModal(true);closePublicProfile(true);closeOfferingReportModal();
+  window.ADPELOfferingReportData=null;
+  const container=document.getElementById('profile-content');if(container)container.replaceChildren();
+}
+function openProfileJourney(){
+  const info=getCurrentUserInfo();
+  if(!info.isLoggedIn||!info.user){openModal('login-modal');return;}
+  navigateTo('profile');
+  if(currentProfileUserInfo?.user?.id!==info.user.id)renderProfile(info);
+  setProfileTab('journey');
+}
+function openProfilePrivacy(){
+  const info=getCurrentUserInfo();
+  if(!info.isLoggedIn){openModal('login-modal');return;}
+  navigateTo('profile');
+  if(currentProfileUserInfo?.user?.id!==info.user?.id)renderProfile(info);
+  setProfileTab('privacy');
+}
+function clearProfileAvatar(){
+  if(selectedAvatarPreviewUrl.startsWith('blob:'))URL.revokeObjectURL(selectedAvatarPreviewUrl);
+  selectedAvatarPreviewUrl='';selectedAvatarFile=null;
+}
 
 function normalizeInstagram(value) {
   const raw = String(value || '').trim();
@@ -38,10 +70,7 @@ function renderProfile(userInfo) {
   if (!container) return;
   if ((currentProfileUserInfo?.user?.id || null) !== (userInfo?.user?.id || null)) currentProfileTab = 'summary';
   currentProfileUserInfo = userInfo;
-  const oldJourney = document.getElementById('profile-journey-content');
-  if (oldJourney && oldJourney.parentElement) oldJourney.parentElement.classList.add('hidden');
-  const oldMedals = document.getElementById('medals-grid');
-  if (oldMedals && oldMedals.parentElement) oldMedals.parentElement.classList.add('hidden');
+
 
   if (!userInfo.isLoggedIn) {
     container.innerHTML = [
@@ -64,19 +93,20 @@ function renderProfile(userInfo) {
   const rawName = profile.public_name || profile.full_name || user.email || 'Usuario';
   const displayName = escapeHtml(rawName);
   const displayEmail = escapeHtml(user.email || '');
-  const roleLabel = userInfo.isMaster ? 'Administrador' : 'Minha conta';
+  const roleLabel = userInfo.isMaster ? 'Administrador' : '';
   const avatar = safeImageUrl(profile.avatar_url || profile.photo_url || profile.avatar || '');
   const initials = String(rawName || 'M').trim().charAt(0).toUpperCase();
 
   container.innerHTML = [
     '<div class="profile-shell">',
+      '<header class="course-page-heading profile-page-heading"><button type="button" onclick="navigateTo(&quot;more&quot;)" class="learning-back" aria-label="Voltar para Mais"><i class="fas fa-arrow-left" aria-hidden="true"></i></button><h2>Meu perfil</h2></header>',
       '<section class="profile-cover">',
         '<div class="profile-cover-main">',
           '<div class="profile-avatar-xl">',
-          avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + displayName + '" class="w-full h-full object-cover">' : escapeHtml(initials),
+          escapeHtml(initials)+(avatar ? '<img src="' + escapeHtml(avatar) + '" alt="" class="w-full h-full object-cover" onerror="this.hidden=true">' : ''),
           '</div>',
           '<div class="profile-cover-info">',
-            '<span class="profile-role-badge">' + escapeHtml(roleLabel) + '</span>',
+            roleLabel?'<span class="profile-role-badge">' + escapeHtml(roleLabel) + '</span>':'',
             '<h3>' + displayName + '</h3>',
             profile.ministry ? '<p class="profile-ministry"><i class="fas fa-hands-praying"></i> ' + escapeHtml(profile.ministry) + '</p>' : '<p class="profile-ministry">ADPEL Digital</p>',
             '<p id="profile-cover-level" class="profile-cover-level hidden"></p>',
@@ -89,35 +119,17 @@ function renderProfile(userInfo) {
         '</div>',
       '</section>',
       '<nav class="profile-tabs" aria-label="Seções do perfil">',
-        profileTabButton('summary', 'Resumo', 'fa-id-card'),
-        profileTabButton('journey', 'Jornada', 'fa-seedling'),
-        profileTabButton('offerings', 'Contribuições', 'fa-heart'),
+        profileTabButton('summary', 'Dados', 'fa-id-card'),
+        profileTabButton('journey', 'Caminhada', 'fa-seedling'),
+        profileTabButton('offerings', 'Ofertas', 'fa-heart'),
         profileTabButton('certificates', 'Certificados', 'fa-certificate'),
         profileTabButton('privacy', 'Privacidade', 'fa-shield-halved'),
       '</nav>',
       '<section id="profile-tab-content"></section>',
     '</div>'
   ].join('');
-  renderProfileCoverJourney(user.id);
   renderProfileTabContent(currentProfileTab || 'summary');
-}
-
-async function renderProfileCoverJourney(userId) {
-  const levelEl = document.getElementById('profile-cover-level');
-  if (!levelEl || !userId || !window.supabaseClient) return;
-  try {
-    const result = await window.supabaseClient
-      .from('spiritual_progress')
-      .select('xp')
-      .eq('user_id', userId)
-      .maybeSingle();
-    if (result.error || !result.data || document.getElementById('profile-cover-level') !== levelEl || getCurrentUserInfo().user?.id !== userId) return;
-    const level = publicProfileLevelInfo(result.data.xp || 0);
-    levelEl.classList.remove('hidden');
-    levelEl.innerHTML = '<i class="fas fa-seedling"></i> Nível ' + escapeHtml(level.level) + ' · ' + escapeHtml(level.title);
-  } catch (error) {
-    console.warn('Não foi possível carregar o nível do perfil:', error);
-  }
+  window.ADPELJourney?.renderCurrentJourney();
 }
 
 function profileTabButton(tab, label, icon) {
@@ -148,6 +160,8 @@ function renderProfileTabContent(tabName) {
   container.id = 'profile-tab-content';
   previous.replaceWith(container);
   const tab = tabName || currentProfileTab || 'summary';
+  const shell=container.closest?.('.profile-shell');if(shell)shell.dataset.profileView=tab;
+  if(typeof window!=='undefined')window.ADPELOfferingReportData=null;
   if (tab === 'journey') { renderProfileJourneyTab(container, userInfo); return; }
   if (tab === 'offerings') {
     container.innerHTML = '<div id="profile-offerings-content"></div>';
@@ -159,16 +173,22 @@ function renderProfileTabContent(tabName) {
   renderProfileSummaryTab(container, userInfo);
 }
 
+function profileVisibility(profile){
+  if(!profile)return {public:null,ranking:null,phone:null};
+  const isPublic=profile.show_public_profile!==false;
+  return {public:isPublic,ranking:isPublic&&profile.show_in_ranking!==false,phone:isPublic&&profile.show_phone===true};
+}
 function renderProfileSummaryTab(container, userInfo) {
   const profile = userInfo.profile || {};
   const instagram = normalizeInstagram(profile.instagram || '');
+  const visibility=profileVisibility(userInfo.profile);
   const phoneState = profile.phone
-    ? (profile.show_phone === true ? 'Visível no perfil público' : 'Oculto no perfil público')
+    ? (visibility.phone === true ? 'Visível no perfil público' : 'Oculto no perfil público')
     : 'Telefone não informado';
   container.innerHTML = [
     '<div class="profile-section-grid">',
       '<article class="profile-section-card">',
-        '<div class="profile-section-head"><div><p class="app-eyebrow">Sobre</p><h3>Resumo do membro</h3></div><i class="fas fa-id-card"></i></div>',
+        '<div class="profile-section-head"><div><h3>Sobre mim</h3></div><i class="fas fa-id-card"></i></div>',
         profile.bio ? '<p class="profile-bio-text">' + escapeHtml(profile.bio) + '</p>' : '<p class="profile-muted-box">Adicione uma bio curta para apresentar sua caminhada à igreja.</p>',
         '<div class="profile-info-list">',
           profile.favorite_verse ? profileInfoItem('Versículo favorito', profile.favorite_verse, 'fa-book-bible') : '',
@@ -178,11 +198,11 @@ function renderProfileSummaryTab(container, userInfo) {
         '</div>',
       '</article>',
       '<article class="profile-section-card">',
-        '<div class="profile-section-head"><div><p class="app-eyebrow">Identidade pública</p><h3>Como você aparece</h3></div><i class="fas fa-users"></i></div>',
+        '<div class="profile-section-head"><div><h3>Como você aparece</h3></div><i class="fas fa-users"></i></div>',
         '<div class="profile-privacy-stack">',
-          privacyStatusLine('Perfil público', profile.show_public_profile !== false, 'Ativo', 'Inativo'),
-          privacyStatusLine('Ranking', profile.show_in_ranking !== false, 'Aparece', 'Oculto'),
-          privacyStatusLine('Telefone', profile.show_phone === true, 'Público', 'Oculto'),
+          privacyStatusLine('Perfil público', visibility.public, 'Ativo', 'Inativo'),
+          privacyStatusLine('Ranking', visibility.ranking, 'Aparece', 'Oculto'),
+          privacyStatusLine('Telefone', visibility.phone, 'Público', 'Oculto'),
         '</div>',
         '<button onclick="openEditProfileModal()" class="profile-inline-action"><i class="fas fa-sliders"></i> Editar preferências</button>',
       '</article>',
@@ -195,34 +215,14 @@ function profileInfoItem(label, value, icon, brand) {
 }
 
 function privacyStatusLine(label, active, activeText, inactiveText) {
-  return '<div class="profile-privacy-card"><span>' + escapeHtml(label) + '</span><strong class="' + (active ? 'is-on' : 'is-off') + '">' + escapeHtml(active ? activeText : inactiveText) + '</strong></div>';
+  return '<div class="profile-privacy-card"><span>' + escapeHtml(label) + '</span><strong class="' + (active ? 'is-on' : 'is-off') + '">' + escapeHtml(active===null?'Não confirmado':active ? activeText : inactiveText) + '</strong></div>';
 }
 
-async function renderProfileJourneyTab(container, userInfo) {
-  container.innerHTML = '<div class="profile-section-card"><p class="text-sm text-gray-500">Carregando jornada...</p></div>';
-  try {
-    const result = await window.supabaseClient
-      .from('spiritual_progress')
-      .select('*')
-      .eq('user_id', userInfo.user.id)
-      .maybeSingle();
-    const progress = result && !result.error && result.data ? result.data : {};
-    const level = publicProfileLevelInfo(progress.xp || 0);
-    const medals = publicProfileMedals(progress).slice(0, 6);
-    container.innerHTML = [
-      '<div class="profile-section-card">',
-        '<div class="profile-section-head"><div><p class="app-eyebrow">Minha Caminhada</p><h3>Nível ' + level.level + ' · ' + escapeHtml(level.title) + '</h3></div><i class="fas fa-seedling"></i></div>',
-        '<div class="profile-stat-grid">',
-          profileStatCard('XP', progress.xp || 0, 'fa-bolt'),
-          profileStatCard('Pontos', progress.total_points || 0, 'fa-star'),
-          profileStatCard('Sequência', (progress.streak_days || 0) + ' dias', 'fa-fire'),
-        '</div>',
-        medals.length ? '<div class="profile-medal-row">' + medals.map(function(medal) { return '<span><i class="fas ' + escapeHtml(medal.icon) + '"></i>' + escapeHtml(medal.title) + '</span>'; }).join('') + '</div>' : '<p class="profile-muted-box">Suas medalhas principais aparecerão aqui.</p>',
-        '<button onclick="navigateTo(&quot;ranking&quot;)" class="profile-inline-action"><i class="fas fa-ranking-star"></i> Ver jornada completa</button>',
-      '</div>'
-    ].join('');
-  } catch (error) {
-    container.innerHTML = '<div class="profile-section-card"><p class="profile-muted-box">Sua jornada aparecerá aqui quando estiver disponível.</p></div>';
+function renderProfileJourneyTab(container, userInfo) {
+  container.innerHTML='<div id="profile-journey-dashboard"><p class="journey-empty-note" role="status">Carregando sua caminhada...</p></div>';
+  if(window.ADPELJourney){
+    window.ADPELJourney.renderCurrentJourney?.();
+    window.ADPELJourney.init();
   }
 }
 
@@ -232,16 +232,19 @@ function profileStatCard(label, value, icon) {
 
 async function renderProfileCertificatesTab(container, userInfo) {
   container.innerHTML = '<div class="profile-section-card"><p class="text-sm text-gray-500">Carregando certificados...</p></div>';
+  const token=profileSessionToken();
   try {
     const certificates = typeof ADPEL !== 'undefined' && ADPEL.fetch && ADPEL.fetch.certificates
       ? await ADPEL.fetch.certificates()
       : [];
+    if(!profileSessionCurrent(token)||!container.isConnected)return;
     if (!certificates || !certificates.length) {
       container.innerHTML = '<div class="profile-section-card text-center"><div class="profile-empty-icon"><i class="fas fa-certificate"></i></div><h3>Seus certificados aparecerão aqui.</h3><p class="text-sm text-gray-500 mt-2">Ao concluir cursos, seus certificados ficam reunidos nesta aba.</p></div>';
       return;
     }
     container.innerHTML = '<div class="profile-section-card"><div class="profile-section-head"><div><p class="app-eyebrow">Conquistas acadêmicas</p><h3>Certificados</h3></div><i class="fas fa-certificate"></i></div><div class="profile-certificate-list">' + certificates.map(profileCertificateItem).join('') + '</div></div>';
   } catch (error) {
+    if(!profileSessionCurrent(token)||!container.isConnected)return;
     container.innerHTML = '<div class="profile-section-card text-center"><div class="profile-empty-icon"><i class="fas fa-certificate"></i></div><h3>Seus certificados aparecerão aqui.</h3><p class="text-sm text-gray-500 mt-2">Não foi possível carregar agora.</p></div>';
   }
 }
@@ -258,16 +261,16 @@ function profileCertificateItem(cert) {
 }
 
 function renderProfilePrivacyTab(container, userInfo) {
-  const profile = userInfo.profile || {};
+  const visibility=profileVisibility(userInfo.profile);
   container.innerHTML = [
     '<div class="profile-section-card">',
-      '<div class="profile-section-head"><div><p class="app-eyebrow">Privacidade</p><h3>Preferências de exposição</h3></div><i class="fas fa-shield-halved"></i></div>',
+      '<div class="profile-section-head"><div><h3>Preferências de privacidade</h3></div><i class="fas fa-shield-halved"></i></div>',
       '<div class="profile-privacy-stack">',
-        privacyStatusLine('Perfil público', profile.show_public_profile !== false, 'Ativo', 'Inativo'),
-        privacyStatusLine('Aparecer no ranking', profile.show_in_ranking !== false, 'Ativo', 'Oculto'),
-        privacyStatusLine('Telefone no perfil público', profile.show_phone === true, 'Visível', 'Oculto'),
+        privacyStatusLine('Perfil público', visibility.public, 'Ativo', 'Inativo'),
+        privacyStatusLine('Aparecer no ranking', visibility.ranking, 'Ativo', 'Oculto'),
+        privacyStatusLine('Telefone no perfil público', visibility.phone, 'Visível', 'Oculto'),
       '</div>',
-      '<p class="profile-muted-box">Seu email nunca aparece no perfil público. O telefone só aparece se você permitir.</p>',
+      '<p class="profile-muted-box">Seu e-mail não aparece no perfil público. Desativar o perfil público também oculta sua participação no ranking e seu telefone.</p>',
       '<button onclick="openEditProfileModal()" class="profile-inline-action"><i class="fas fa-pen"></i> Editar preferências</button>',
     '</div>'
   ].join('');
@@ -278,6 +281,8 @@ function ensureProfileModal(id) {
   if (!modal) {
     modal = document.createElement('div');
     modal.id = id;
+    modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-label',id==='edit-profile-modal'?'Editar perfil':'Perfil público');
     modal.className = 'hidden fixed inset-0 z-[80] items-start sm:items-center justify-center bg-black/60 backdrop-blur-sm overflow-y-auto p-4';
     document.body.appendChild(modal);
   }
@@ -290,11 +295,11 @@ function checkedAttr(value, fallback) {
 }
 
 function profileField(id, label, value, type) {
-  return '<div><label class="block text-sm font-bold text-gray-700 mb-1">' + escapeHtml(label) + '</label><input id="' + id + '" type="' + type + '" value="' + escapeHtml(value) + '" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"></div>';
+  return '<div><label for="'+id+'" class="block text-sm font-bold text-gray-700 mb-1">' + escapeHtml(label) + '</label><input id="' + id + '" type="' + type + '" value="' + escapeHtml(value) + '" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"></div>';
 }
 
 function profileTextarea(id, label, value, rows) {
-  return '<label class="block text-sm font-bold text-gray-700 mb-1">' + escapeHtml(label) + '</label><textarea id="' + id + '" rows="' + rows + '" maxlength="320" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none resize-y">' + escapeHtml(value) + '</textarea><p class="text-xs text-gray-500 mt-1">Até 320 caracteres.</p>';
+  return '<label for="'+id+'" class="block text-sm font-bold text-gray-700 mb-1">' + escapeHtml(label) + '</label><textarea id="' + id + '" rows="' + rows + '" maxlength="320" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none resize-y">' + escapeHtml(value) + '</textarea><p class="text-xs text-gray-500 mt-1">Até 320 caracteres.</p>';
 }
 
 function profileCheckbox(id, label, checked) {
@@ -307,9 +312,12 @@ function openEditProfileModal() {
     showToast('Faça login para editar seu perfil.', 'warning');
     return;
   }
-  const profile = userInfo.profile || {};
-  selectedAvatarFile = null;
+  if(!userInfo.profile||userInfo.profile.id!==userInfo.user.id){showToast('Não foi possível carregar seu perfil. Tente novamente.','warning');return;}
+  const profile = userInfo.profile;
+  if(profileEditBusy)return;
+  clearProfileAvatar();
   selectedAvatarPreviewUrl = profile.avatar_url || '';
+  profileModalFocus=document.activeElement;
   const currentAvatarUrl = safeImageUrl(profile.avatar_url || '');
   const modal = ensureProfileModal('edit-profile-modal');
   modal.classList.remove('hidden');
@@ -319,7 +327,7 @@ function openEditProfileModal() {
       '<div class="profile-edit-header">',
         '<div class="flex items-start justify-between gap-4">',
           '<div><h3 class="text-2xl font-bold">Editar perfil</h3><p class="text-blue-100 text-sm mt-1">Atualize sua bio pública e preferências de privacidade.</p></div>',
-          '<button onclick="closeEditProfileModal()" class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 min-h-[44px]"><i class="fas fa-times"></i></button>',
+          '<button type="button" aria-label="Fechar edição" onclick="closeEditProfileModal()" class="w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 min-h-[44px]"><i class="fas fa-times"></i></button>',
         '</div>',
       '</div>',
       '<form onsubmit="handleProfileSubmit(event)" class="profile-edit-form">',
@@ -333,7 +341,7 @@ function openEditProfileModal() {
               currentAvatarUrl ? '<img src="' + escapeHtml(currentAvatarUrl) + '" alt="Avatar atual" class="w-full h-full object-cover">' : '<i class="fas fa-user"></i>',
             '</div>',
             '<div class="flex-1 min-w-0">',
-              '<label class="block text-sm font-bold text-gray-700 mb-2">Foto do perfil</label>',
+              '<label for="profile-avatar-file" class="block text-sm font-bold text-gray-700 mb-2">Foto do perfil</label>',
               '<input id="profile-avatar-file" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleAvatarFileChange(event)" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">',
               '<p class="text-xs text-gray-500 mt-2">Use uma foto clara. Ela poderá aparecer no ranking e na sua BIO pública. JPG, PNG ou WEBP até 2MB.</p>',
             '</div>',
@@ -369,6 +377,7 @@ function openEditProfileModal() {
       '</form>',
     '</div>'
   ].join('');
+  modal.querySelector('button')?.focus({preventScroll:true});
 }
 
 function handleAvatarFileChange(event) {
@@ -445,11 +454,12 @@ function resizeAvatarImage(file) {
   });
 }
 
-async function uploadProfileAvatar(file, userId) {
+async function uploadProfileAvatar(file, userId, token) {
   if (!window.supabaseClient || !window.supabaseClient.storage) {
     throw new Error('Supabase Storage indisponível.');
   }
   const resized = await resizeAvatarImage(file);
+  if(token&&!profileSessionCurrent(token))throw new Error("Sessão alterada");
   if (resized.blob.size > 2 * 1024 * 1024) {
     throw new Error('A imagem processada ficou acima de 2MB.');
   }
@@ -487,12 +497,13 @@ function isAvatarUploadError(error) {
     text.indexOf('unauthorized') !== -1;
 }
 
-function closeEditProfileModal() {
-  const modal = document.getElementById('edit-profile-modal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
+function closeEditProfileModal(force=false) {
+  if(profileEditBusy&&!force)return;
+  const modal=document.getElementById('edit-profile-modal');
+  if(modal){modal.classList.add('hidden');modal.classList.remove('flex');modal.replaceChildren();}
+  clearProfileAvatar();
+  if(!force&&profileModalFocus?.isConnected)profileModalFocus.focus({preventScroll:true});
+  profileModalFocus=null;
 }
 
 async function handleProfileSubmit(event) {
@@ -500,6 +511,9 @@ async function handleProfileSubmit(event) {
   const userInfo = getCurrentUserInfo();
   if (!userInfo || !userInfo.isLoggedIn || !userInfo.user || !window.supabaseClient) return;
 
+  if(profileEditBusy)return;
+  const token=profileSessionToken();
+  const form=event.currentTarget||event.target;
   const updates = {
     public_name: document.getElementById('profile-public-name').value.trim() || null,
     bio: document.getElementById('profile-bio').value.trim().slice(0, 320) || null,
@@ -514,10 +528,13 @@ async function handleProfileSubmit(event) {
     updated_at: new Date().toISOString()
   };
 
+  profileEditBusy=token;
+  form?.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=true);
   try {
     if (selectedAvatarFile) {
       showToast('Enviando foto do perfil...', 'info');
-      updates.avatar_url = await uploadProfileAvatar(selectedAvatarFile, userInfo.user.id);
+      updates.avatar_url = await uploadProfileAvatar(selectedAvatarFile, userInfo.user.id,token);
+      if(!profileSessionCurrent(token))return;
       if (!updates.avatar_url) throw new Error('Não foi possível obter a URL pública do avatar.');
     }
 
@@ -527,7 +544,8 @@ async function handleProfileSubmit(event) {
       .eq('id', userInfo.user.id)
       .select('*')
       .single();
-    if (result.error) throw result.error;
+    if(!profileSessionCurrent(token))return;
+    if(result.error||result.data?.id!==token.id)throw result.error||new Error('Atualização não confirmada');
 
     try {
       if (window.supabaseClient.auth && typeof window.supabaseClient.auth.updateUser === 'function') {
@@ -537,13 +555,17 @@ async function handleProfileSubmit(event) {
       console.warn('Não foi possível atualizar metadata do usuário:', metadataError);
     }
 
+    if(!profileSessionCurrent(token))return;
     userInfo.profile = Object.assign({}, userInfo.profile || {}, result.data || updates);
     if (typeof currentProfile !== 'undefined') currentProfile = userInfo.profile;
-    closeEditProfileModal();
-    selectedAvatarFile = null;
+    if(typeof _profileCache!=='undefined'){_profileCache=userInfo.profile;_profileCacheTime=Date.now();}
+    window.ADPELRanking?.sessionChanged();
+    closeEditProfileModal(true);
     renderProfile(userInfo);
+    document.querySelector('#profile-content .profile-cover-btn.primary')?.focus({preventScroll:true});
     showToast('Perfil atualizado com sucesso!', 'success');
   } catch (error) {
+    if(!profileSessionCurrent(token))return;
     console.error('Erro ao salvar perfil:', error);
     if (isProfileSchemaError(error)) {
       showToast('Execute o SQL de perfil público no Supabase antes de salvar estes campos.', 'warning');
@@ -552,7 +574,7 @@ async function handleProfileSubmit(event) {
     } else {
       showToast('Erro ao salvar perfil. Tente novamente.', 'error');
     }
-  }
+  } finally {if(profileEditBusy===token){profileEditBusy=null;form?.querySelectorAll('input,textarea,button').forEach(el=>el.disabled=false);}}
 }
 
 function publicProfileLevelInfo(xp) {
@@ -575,23 +597,28 @@ function publicProfileMedals(progress) {
 }
 
 function openPublicProfile(userId) {
+  if(profileEditBusy)return;
+  profileModalFocus=document.activeElement;
   const modal = ensureProfileModal('public-profile-modal');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
-  modal.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 my-4 text-center"><p class="text-gray-500">Carregando perfil...</p></div>';
+  modal.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 my-4 text-center"><button type="button" onclick="closePublicProfile()" aria-label="Fechar perfil" class="learning-back"><i class="fas fa-xmark"></i></button><p class="text-gray-500" role="status">Carregando perfil...</p></div>';
+  modal.querySelector('button')?.focus({preventScroll:true});
   loadPublicProfile(userId);
 }
 
-function closePublicProfile() {
-  const modal = document.getElementById('public-profile-modal');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
+function closePublicProfile(force=false) {
+  ++publicProfileRequest;
+  const modal=document.getElementById('public-profile-modal');
+  if(modal){modal.classList.add('hidden');modal.classList.remove('flex');modal.replaceChildren();}
+  if(!force&&profileModalFocus?.isConnected)profileModalFocus.focus({preventScroll:true});
+  profileModalFocus=null;
 }
 
 async function loadPublicProfile(userId) {
   const modal = ensureProfileModal('public-profile-modal');
+  const token=profileSessionToken(),request=++publicProfileRequest;
+  const isCurrent=()=>request===publicProfileRequest&&profileSessionCurrent(token)&&!modal.classList.contains('hidden');
   if (!userId || !window.supabaseClient) {
     modal.innerHTML = publicProfileMessage('Perfil indisponível', 'Não foi possível identificar este membro.');
     return;
@@ -603,7 +630,8 @@ async function loadPublicProfile(userId) {
       .select('id, full_name, public_name, bio, avatar_url, favorite_verse, ministry, phone, instagram, show_phone, show_public_profile')
       .eq('id', userId)
       .single();
-    if (profileResult.error) throw profileResult.error;
+    if(!isCurrent())return;
+    if(profileResult.error||profileResult.data?.id!==userId)throw profileResult.error||new Error('Perfil não encontrado');
 
     const progressResult = await window.supabaseClient
       .from('public_spiritual_ranking')
@@ -611,17 +639,21 @@ async function loadPublicProfile(userId) {
       .eq('user_id', userId)
       .maybeSingle();
 
+    if(!isCurrent())return;
     renderPublicProfile(profileResult.data || {}, progressResult.error ? null : progressResult.data);
+    modal.querySelector('button')?.focus({preventScroll:true});
   } catch (error) {
+    if(!isCurrent())return;
     console.error('Erro ao carregar perfil público:', error);
     modal.innerHTML = publicProfileMessage('Perfil não encontrado', 'Não foi possível carregar os dados deste membro.');
+    modal.querySelector('button')?.focus({preventScroll:true});
   }
 }
 
 function publicProfileMessage(title, message) {
   return [
     '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden my-4">',
-      '<div class="p-6 text-right"><button onclick="closePublicProfile()" class="w-11 h-11 rounded-xl bg-gray-100 text-gray-700 min-h-[44px]"><i class="fas fa-times"></i></button></div>',
+      '<div class="p-6 text-right"><button type="button" aria-label="Fechar perfil" onclick="closePublicProfile()" class="w-11 h-11 rounded-xl bg-gray-100 text-gray-700 min-h-[44px]"><i class="fas fa-times"></i></button></div>',
       '<div class="px-6 pb-8 text-center">',
         '<div class="w-16 h-16 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-4"><i class="fas fa-lock text-2xl"></i></div>',
         '<h3 class="text-xl font-bold text-gray-900">' + escapeHtml(title) + '</h3>',
@@ -649,7 +681,7 @@ function renderPublicProfile(profile, progress) {
   modal.innerHTML = [
     '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden my-4 max-h-[92vh] overflow-y-auto">',
       '<div class="bg-gradient-to-r from-blue-800 via-blue-700 to-emerald-600 p-6 text-white relative">',
-        '<button onclick="closePublicProfile()" class="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 min-h-[44px]"><i class="fas fa-times"></i></button>',
+        '<button type="button" aria-label="Fechar perfil" onclick="closePublicProfile()" class="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 min-h-[44px]"><i class="fas fa-times"></i></button>',
         '<div class="flex flex-col items-center text-center pt-4">',
           '<div class="w-28 h-28 rounded-full bg-white/15 border-4 border-white/30 flex items-center justify-center overflow-hidden text-4xl font-bold">',
             avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(name) + '" class="w-full h-full object-cover">' : escapeHtml(initials),
@@ -688,6 +720,7 @@ async function renderProfileOfferings(userInfo) {
     return;
   }
 
+  const token=profileSessionToken();
   container.innerHTML = '<div class="profile-section-card"><p class="text-sm text-gray-500">Carregando contribuições...</p></div>';
   try {
     let result = await window.supabaseClient
@@ -697,6 +730,7 @@ async function renderProfileOfferings(userInfo) {
       .eq('status', 'confirmed')
       .order('created_at', { ascending: false })
       .limit(100);
+    if(!profileSessionCurrent(token)||!container.isConnected)return;
     if (result.error && isOfferingSchemaError(result.error)) {
       result = await window.supabaseClient
         .from('fundraising_contributions')
@@ -705,6 +739,7 @@ async function renderProfileOfferings(userInfo) {
         .order('created_at', { ascending: false })
         .limit(100);
     }
+    if(!profileSessionCurrent(token)||!container.isConnected)return;
     if (result.error) throw result.error;
 
     const offerings = result.data || [];
@@ -730,7 +765,7 @@ async function renderProfileOfferings(userInfo) {
           '<div>',
             '<p class="app-eyebrow">Contribuições</p>',
             '<h3><i class="fas fa-heart"></i> Minhas ofertas</h3>',
-            '<p>Seu histórico de contribuições confirmadas.</p>',
+            '<p>Até 100 contribuições mais recentes disponíveis no histórico.</p>',
           '</div>',
           '<button onclick="openOfferingReportModal()" class="profile-inline-action"><i class="fas fa-file-lines"></i> Relatório</button>',
         '</div>',
@@ -738,12 +773,12 @@ async function renderProfileOfferings(userInfo) {
           offeringMetricCard('Esta semana', sumSince(startWeek), 'fa-heart'),
           offeringMetricCard('Este mês', sumSince(startMonth), 'fa-calendar-days'),
           offeringMetricCard('Este ano', sumSince(startYear), 'fa-seedling'),
-          offeringMetricCard('Total geral', total, 'fa-hands-praying'),
+          offeringMetricCard('Total exibido', total, 'fa-hands-praying'),
         '</div>',
         '<div class="profile-stat-grid mt-4">',
           profileStatCard('Ofertas', offerings.length, 'fa-receipt'),
           profileStatCard('Cofres ajudados', goalNames.length, 'fa-vault'),
-          profileStatCard('Total ofertado', 'R$ ' + formatBRL(total), 'fa-hand-holding-heart'),
+          profileStatCard('Total exibido', 'R$ ' + formatBRL(total), 'fa-hand-holding-heart'),
         '</div>',
         '<div class="profile-offering-list">',
           '<h4>Últimas ofertas</h4>',
@@ -758,6 +793,7 @@ async function renderProfileOfferings(userInfo) {
 
     window.ADPELOfferingReportData = { userInfo: userInfo, offerings: offerings, total: total, goalNames: goalNames };
   } catch (error) {
+    if(!profileSessionCurrent(token)||!container.isConnected)return;
     console.error('Erro ao carregar ofertas do perfil:', error);
     container.innerHTML = '<div class="profile-section-card"><p class="profile-muted-box">Não foi possível carregar suas ofertas agora.</p></div>';
   }
@@ -775,7 +811,7 @@ function offeringHistoryItem(item) {
 
 function openOfferingReportModal() {
   const data = window.ADPELOfferingReportData;
-  if (!data) return;
+  if (!data||data.userInfo?.user?.id!==getCurrentUserInfo().user?.id||currentProfileTab!=='offerings') return;
   const name = escapeHtml((data.userInfo.profile && (data.userInfo.profile.public_name || data.userInfo.profile.full_name)) || (data.userInfo.user && data.userInfo.user.email) || 'Membro');
   const modalId = 'offering-report-modal';
   let modal = document.getElementById(modalId);
@@ -789,7 +825,7 @@ function openOfferingReportModal() {
     '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">',
       '<div class="bg-gradient-to-r from-green-700 to-emerald-500 p-6 text-white">',
         '<h3 class="text-2xl font-bold flex items-center gap-2"><i class="fas fa-file-lines"></i> Relatório de ofertas</h3>',
-        '<p class="text-green-100 text-sm mt-1">Resumo das suas contribuições confirmadas.</p>',
+        '<p class="text-green-100 text-sm mt-1">Resumo das contribuições disponíveis no histórico (até 100).</p>',
       '</div>',
       '<div class="p-6 space-y-4" id="offering-report-print-area">',
         '<div><p class="text-xs text-gray-500">Nome</p><p class="font-bold text-gray-900">' + name + '</p></div>',
@@ -812,8 +848,7 @@ function openOfferingReportModal() {
 
 function closeOfferingReportModal() {
   const modal = document.getElementById('offering-report-modal');
-  if (modal) modal.remove();
-  restorePageScroll();
+  if (modal) {modal.remove();restorePageScroll();}
 }
 
 function printOfferingReport() {
@@ -821,6 +856,9 @@ function printOfferingReport() {
 }
 
 Object.assign(window, {
+  openProfileJourney,
+  openProfilePrivacy,
+  resetProfileSession,
   loadProfileData,
   renderProfile,
   setProfileTab,
@@ -842,4 +880,17 @@ Object.assign(window, {
   closePublicProfile,
   loadPublicProfile,
   renderPublicProfile
+});
+
+document.addEventListener('keydown',event=>{
+  const modal=['edit-profile-modal','public-profile-modal'].map(id=>document.getElementById(id)).find(el=>el&&!el.classList.contains('hidden'));
+  if(!modal)return;
+  if(event.key==='Escape'){event.preventDefault();if(modal.id==='edit-profile-modal')closeEditProfileModal();else closePublicProfile();}
+  if(event.key==='Tab'){
+    const items=[...modal.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),a[href],select:not([disabled])')].filter(el=>el.getClientRects().length);
+    const first=items[0],last=items[items.length-1];
+    if(!first){event.preventDefault();return;}
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+  }
 });

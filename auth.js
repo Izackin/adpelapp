@@ -80,7 +80,12 @@ function setAuthSessionUser(user){
   currentUser=next;
   if (typeof window !== 'undefined') {
     window.ADPELPulpito?.sessionChanged(next?.id || null);
-    if (accountChanged) window.ADPELRanking?.sessionChanged();
+    if (accountChanged) {
+      window.resetProfileSession?.();
+      window.ADPELJourney?.resetSession?.();
+      window.ADPELJourney?.renderJourneyWidgets?.(null);
+      window.ADPELRanking?.sessionChanged();
+    }
   }
   return authSessionGeneration;
 }

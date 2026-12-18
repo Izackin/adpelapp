@@ -1,0 +1,112 @@
+/* ADPEL Premium V6 — perfil, caminhada pessoal e ranking. */
+.adpel-premium :is(#profile,#ranking) { min-width:0; }
+.adpel-premium #profile .profile-shell { max-width:54rem; gap:1rem; }
+.adpel-premium #profile .profile-page-heading { margin-bottom:0; }
+.adpel-premium #profile .profile-cover { border:1px solid #35506e; background:linear-gradient(130deg,#172b48,#101c30 68%,#293a50)!important;box-shadow:none; border-radius:1.45rem; padding:clamp(1rem,3vw,1.5rem); }
+.adpel-premium #profile .profile-cover::after { display:none; }
+.adpel-premium #profile .profile-cover-main { align-items:center;gap:.85rem; }
+.adpel-premium #profile .profile-avatar-xl { position:relative;width:clamp(64px,19vw,96px);height:clamp(64px,19vw,96px);border:2px solid #8eacd3;box-shadow:0 0 0 5px #2d4767;background:#203c5b;color:#e4c18d; }
+.adpel-premium #profile .profile-avatar-xl img { position:absolute;inset:0;object-fit:cover; }
+.adpel-premium #profile .profile-avatar-xl img[hidden] { display:none!important; }
+.adpel-premium #profile .profile-cover-info h3 { font-size:clamp(1.18rem,4vw,1.75rem);overflow-wrap:anywhere; }
+.adpel-premium #profile .profile-owner-email { color:#cbd6e9!important;opacity:1;overflow-wrap:anywhere;word-break:break-word;font-size:.84rem; }
+.adpel-premium #profile .profile-cover-level { color:#e6c797!important;background:#253b54;border-color:#6b6148; }
+.adpel-premium #profile .profile-cover-actions { grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem; }
+.adpel-premium #profile .profile-cover-btn { font-size:.88rem;white-space:normal;line-height:1.25;border-radius:999px;box-shadow:none;min-height:44px;padding:.7rem .5rem; }
+.adpel-premium #profile .profile-cover-btn.primary { background:#e5c18c;color:#142238; }
+.adpel-premium #profile .profile-cover-btn.ghost { color:#e0eaf8;background:#1d3450;border-color:#3c5676; }
+.adpel-premium #profile .profile-tabs { display:flex; flex-wrap:wrap;overflow:visible;gap:.45rem;padding:0; }
+.adpel-premium #profile .profile-tab-btn { min-height:44px;padding:.6rem .78rem;background:#14263d;border:1px solid #35506f;color:#cedaed;font-size:.85rem;box-shadow:none; }
+.adpel-premium #profile .profile-tab-btn.is-active { background:#254b83;border-color:#79a3df;color:#fff; }
+.adpel-premium #profile .profile-shell[data-profile-view="journey"] .profile-cover { display:none; }
+.adpel-premium #profile :is(.profile-section-card,.profile-offering-card) { background:#14243b!important;border:1px solid #334a65;box-shadow:none;border-radius:1.25rem;padding:clamp(1rem,3vw,1.4rem);min-width:0; }
+.adpel-premium #profile .profile-section-head h3 { color:#f1f6fd;font-weight:760;letter-spacing:-.02em;font-size:1.13rem; }
+.adpel-premium #profile .profile-section-head>i { color:#a5bddf; }
+.adpel-premium #profile :is(.profile-info-item,.profile-privacy-card,.profile-muted-box,.profile-offering-metric,.profile-stat-grid>div,.profile-offering-row,.profile-certificate-item) { background:#101e32!important;border:1px solid #304762;border-radius:.9rem;min-width:0;overflow-wrap:anywhere; }
+.adpel-premium #profile .profile-inline-action { min-height:44px;border-radius:999px;background:#203d64;border:1px solid #45688f;box-shadow:none;color:#e9f2ff;font-size:.88rem; }
+.adpel-premium #profile .profile-privacy-card .is-on { color:#9ce0c4;background:#173b39;border-color:#386459; }
+.adpel-premium #profile .profile-privacy-card .is-off { color:#cbd6e9;background:#223149;border-color:#43536a; }
+.adpel-premium #profile .profile-offering-metric strong { overflow-wrap:anywhere; }
+.adpel-premium #profile .profile-offering-head { flex-wrap:wrap; }
+.adpel-premium #profile #profile-tab-content { min-width:0; }
+.adpel-premium #journey-card.app-journey-refined { background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0; }
+.adpel-premium #journey-card::before { display:none; }
+.journey-more-entry { width:100%;min-height:124px;display:flex;align-items:flex-end;justify-content:space-between;text-align:left;gap:.6rem;border:1px solid #456083;border-radius:1.25rem 1.25rem 2.1rem 1.25rem;padding:1.15rem;background:linear-gradient(90deg,#081529eb,#0815299c 60%,#08152925),url('images/premium/journey-path.webp') center 59%/cover,#12253e;color:#f5f7fb; }
+.journey-more-entry strong { font-size:1.3rem;line-height:1.15;display:block;letter-spacing:-.025em; }
+.journey-more-entry small { display:block;font-size:.88rem;color:#dbe7f7;margin-top:.28rem; }
+.journey-more-entry>i { display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;background:#e5c18c;color:#142138;border-radius:50%; }
+.adpel-premium #profile-journey-dashboard .journey-shell { gap:1rem; min-width:0; }
+.adpel-premium #profile-journey-dashboard .journey-personal-hero { display:flex;align-items:flex-end;min-height:clamp(165px,25vw,224px);padding:clamp(1.05rem,4vw,1.65rem);border:1px solid #405c7e;border-radius:1.4rem 1.4rem 2.1rem 1.4rem;box-shadow:none;background:linear-gradient(90deg,#071225ed,#071225a3 55%,#07122522),url('images/premium/journey-path.webp') center 57%/cover,#12253e; }
+.journey-personal-hero h3 { color:#f4f7fc;font-size:clamp(1.45rem,5vw,2rem);font-weight:800;letter-spacing:-.035em;line-height:1.15; }
+.journey-personal-hero p { color:#dce8fa;font-size:.9rem;margin:.32rem 0 .6rem; }
+.journey-personal-hero strong { display:inline-block;font-size:.86rem;color:#edd39f;font-weight:750; }
+.adpel-premium #profile-journey-dashboard :is(.journey-daily-section,.journey-progress-card,.journey-medal-details,.journey-stat-card) { background:#14243b!important;border:1px solid #344c69;box-shadow:none;border-radius:1.15rem;padding:1rem;min-width:0; }
+.adpel-premium #profile-journey-dashboard .journey-section-head h3 { font-size:1.07rem;line-height:1.3;font-weight:760; }
+.adpel-premium #profile-journey-dashboard .journey-today-count { white-space:nowrap;color:#ead1a1;font-size:.94rem; }
+.adpel-premium #profile-journey-dashboard .journey-today-message { color:#ccdaee;font-size:.9rem;line-height:1.5; }
+.adpel-premium #profile-journey-dashboard .journey-progress-track { background:#09192b;height:8px; }
+.adpel-premium #profile-journey-dashboard .journey-progress-fill { background:linear-gradient(90deg,#5887cf,#e0c08c); }
+.adpel-premium #profile-journey-dashboard .journey-challenge-card { border:1px solid #34506e;border-radius:1rem;background:#101e32;box-shadow:none;min-width:0;gap:.7rem;padding:.85rem; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-card.is-completed { border-color:#356b5c;background:#112c2f; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-head { flex-wrap:wrap;gap:.5rem; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-main { min-width:0; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-head :is(h4,p) { overflow-wrap:anywhere; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-head h4 { font-size:.97rem; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-head p { color:#c9d7e9!important;font-size:.87rem; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-action { min-height:44px;border:1px solid #456b9e;background:#23497e;color:#f4f8ff;border-radius:999px;padding:.6rem .85rem;white-space:normal;font-size:.83rem; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-action.is-done { color:#a9e4cc;background:#1a443b;border-color:#376e60; }
+.adpel-premium #profile-journey-dashboard .journey-challenge-icon { box-shadow:none; background:#253f60;color:#b0cdf2; }
+.adpel-premium #profile-journey-dashboard .journey-stat-card i { color:#9abde9; }
+.adpel-premium #profile-journey-dashboard .journey-stat-card strong { color:#f3f7fd;font-size:clamp(1.25rem,4vw,1.7rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+.adpel-premium #profile-journey-dashboard .journey-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem; }
+.adpel-premium #profile-journey-dashboard .journey-stat-card span { color:#e2ecfa;font-size:.85rem; }
+.adpel-premium #profile-journey-dashboard .journey-stat-card small { color:#a9bed7;font-size:.73rem; }
+.adpel-premium #profile-journey-dashboard .journey-medal-summary { min-width:0; background:#101e32; }
+.adpel-premium #profile-journey-dashboard .journey-medal-summary.is-earned { background:#2a2c2f;border-color:#ad8d56;color:#f2d99e; }
+.adpel-premium #profile-journey-dashboard .journey-medal-summary strong { font-size:.86rem; }
+.adpel-premium #profile-journey-dashboard .journey-medal-summary small { font-size:.78rem; }
+.adpel-premium #profile-journey-dashboard .journey-secondary-action,.adpel-premium #ranking .journey-secondary-action { min-height:44px;border-radius:999px;background:#213e64;border:1px solid #41668f;color:#f0f6ff;box-shadow:none;white-space:normal; }
+.adpel-premium #ranking { max-width:54rem; }
+.adpel-premium #ranking .journey-rank-header { background:#14243b;border:1px solid #344b65;border-radius:1.2rem;gap:.8rem; }
+.adpel-premium #ranking .journey-rank-header>div:nth-child(2) { flex:1;min-width:0; }
+.adpel-premium #ranking .journey-rank-header h3 { margin:0;font-size:1.05rem; }
+.adpel-premium #ranking .journey-rank-icon { background:#2a3a52;color:#e5c18c;flex-shrink:0; }
+.adpel-premium #ranking .journey-rank-periods { background:#102035;border-color:#344c69; }
+.adpel-premium #ranking .journey-rank-periods button[aria-pressed="true"] { background:#254b83; }
+.adpel-premium #ranking :is(.journey-rank-personal,.journey-rank-note,.journey-rank-member,.journey-rank-leaders) { background:#14243b;border:1px solid #344c69;border-radius:1.15rem;min-width:0; }
+.adpel-premium #ranking .journey-rank-personal { border-color:#8a7350;background:linear-gradient(125deg,#213349,#14243b 70%); }
+.adpel-premium #ranking .journey-rank-personal-stats strong { font-size:1.5rem;color:#e9c993; }
+.adpel-premium #ranking .journey-rank-personal-stats { gap:.6rem;flex-direction:column; }
+.adpel-premium #ranking .journey-rank-personal-stats span { color:#cfdef0; }
+.adpel-premium #ranking .journey-rank-links { display:flex;flex-wrap:wrap;gap:.55rem; }
+.adpel-premium #ranking .journey-rank-links button { flex:1 1 auto;padding:.6rem .8rem; }
+.adpel-premium #ranking :is(.journey-rank-details,.journey-rank-leaders) summary { min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:750;gap:.5rem;color:#dce9f9; }
+.adpel-premium #ranking :is(.journey-rank-details,.journey-rank-leaders) summary::after { content:'+';margin-left:auto;color:#a8c5ed;font-size:1.2rem; }
+.adpel-premium #ranking :is(.journey-rank-details,.journey-rank-leaders)[open] summary::after { content:'−'; }
+.adpel-premium #ranking .journey-rank-leaders { padding:.75rem 1rem; }
+.adpel-premium #ranking .journey-rank-member.is-current-user { border-color:#7da6df; }
+.adpel-premium #ranking .journey-rank-name strong { font-size:.94rem; }
+.adpel-premium #ranking .journey-rank-score small,.adpel-premium #ranking .journey-rank-name span,.adpel-premium #ranking .journey-rank-name small { color:#c0d0e6; }
+.adpel-premium #ranking .journey-rank-podium .place-1 { border-color:#b8a06f; }
+.adpel-premium #ranking .journey-rank-member button { min-height:64px; }
+.adpel-premium #ranking .journey-rank-standings button { grid-template-columns:2rem 2.5rem minmax(0,1fr) auto;gap:.5rem; }
+.adpel-premium :is(#profile,#journey-card,#ranking,#edit-profile-modal,#public-profile-modal) :focus-visible { outline:2px solid #a7c9ff;outline-offset:2px; }
+.adpel-premium #edit-profile-modal .profile-edit-modal { background:#112035!important;border:1px solid #3b5875;box-shadow:none;border-radius:1.35rem; }
+.adpel-premium #edit-profile-modal .profile-edit-header { background:#192e4a; }
+.adpel-premium #edit-profile-modal .profile-edit-block { background:#14263e;border:1px solid #304b69; }
+.adpel-premium #edit-profile-modal .profile-edit-block :is(input:not([type=checkbox]),textarea) { background:#0c1b2f!important;border-color:#506b8d;color:#edf4ff;min-height:44px; }
+.adpel-premium #edit-profile-modal .profile-edit-block input[type=checkbox] { width:20px;height:20px;flex-shrink:0;accent-color:#467ed2; }
+.adpel-premium #edit-profile-modal .profile-edit-actions button[type=submit] { background:#e5c18c;color:#19293d;border-radius:999px; }
+.adpel-premium #edit-profile-modal .profile-edit-actions button[type=button] { background:#1b3555;border-color:#496687;color:#e9f1fb;border-radius:999px; }
+.adpel-premium #public-profile-modal>div { background:#14243b!important;color:#eff5ff;border:1px solid #34506d;border-radius:1.3rem; }
+.adpel-premium #public-profile-modal .bg-gradient-to-r { background:linear-gradient(130deg,#243e63,#13243b)!important; }
+.adpel-premium #public-profile-modal :is(.bg-gray-50,.bg-blue-50,.bg-green-50,.bg-pink-50,.bg-gray-100) { background:#101d31!important;color:#dce8f9!important;border-color:#344c69; }
+.adpel-premium #public-profile-modal :is(.text-gray-900,.text-gray-800,.text-gray-700,.text-gray-600,.text-gray-500,.text-blue-700) { color:#dce8f9!important; }
+@media(min-width:640px){.adpel-premium #profile-journey-dashboard .journey-stats-grid{grid-template-columns:repeat(4,minmax(0,1fr));}.adpel-premium #profile-journey-dashboard .journey-challenge-head{flex-wrap:nowrap;}.adpel-premium #ranking .journey-rank-personal-stats{flex-direction:row;align-items:baseline;}}
+@media(max-width:360px){.adpel-premium #profile .profile-cover-actions{grid-template-columns:1fr;}.adpel-premium #ranking .journey-rank-podium{grid-template-columns:1fr;}.adpel-premium #ranking .journey-rank-standings button{grid-template-columns:1.65rem 2rem minmax(0,1fr) auto;gap:.35rem;padding:.6rem;}.adpel-premium #profile-journey-dashboard .journey-challenge-card{grid-template-columns:1fr;}.adpel-premium #profile-journey-dashboard .journey-challenge-icon{width:42px;height:42px;}}
+/* Keep small informational text readable on the dark cards. */
+.adpel-premium #profile :is(.profile-info-item span,.profile-privacy-card span,.profile-offering-row span,.profile-certificate-item span,.profile-muted-box) { color:#c1d1e6!important; }
+.adpel-premium #profile-journey-dashboard .journey-personal-hero p { color:#e1eafa!important; }
+.adpel-premium #profile-journey-dashboard .journey-today-message { color:#c9d9ed!important; }
+.adpel-premium #edit-profile-modal :is(.text-xs,.text-sm) { color:#c2d1e4!important; }
+.adpel-premium #edit-profile-modal input[type=file]::file-selector-button { min-height:35px;border:0;border-radius:.6rem;background:#244c82;color:#edf4ff;padding:.45rem .7rem;margin-right:.65rem; }

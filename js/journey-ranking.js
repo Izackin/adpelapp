@@ -28,7 +28,7 @@
     const name = member.user_name || 'Membro';
     const avatar = safeImageUrl(member.avatar_url);
     const current = member.user_id === userId;
-    return `<li class="journey-rank-member place-${member.position}${current ? ' is-current-user' : ''}">
+    return `<li class="journey-rank-member place-${Number(member.position)||0}${current ? ' is-current-user' : ''}">
       <button type="button" data-ranking-profile="${escapeHtml(member.user_id)}">
         <span class="journey-rank-position">${numbers.format(member.position)}º</span>
         <span class="journey-rank-avatar" aria-hidden="true">
@@ -64,9 +64,12 @@
         <span>${escapeHtml(levelLabel(mine.career_level))}</span>
       </div>
       ${notice ? `<p>${notice}</p>` : ''}
-      ${mine.points_to_advance != null ? `<p>+${numbers.format(mine.points_to_advance)} para superar a pontuação imediatamente acima.</p>` : ''}
-      ${mine.best_position != null ? `<p>Melhor posição em períodos completos encerrados · ${numbers.format(mine.best_position)}º</p>` : ''}
-      ${mine.position_change != null ? `<p>${positionChange(mine.position_change)} desde o período anterior.</p>` : ''}
+      ${mine.points_to_advance != null || mine.best_position != null || mine.position_change != null ? `<details class="journey-rank-details"><summary>Detalhes da classificação</summary>
+        ${mine.points_to_advance != null ? `<p>+${numbers.format(mine.points_to_advance)} para superar a pontuação imediatamente acima.</p>` : ''}
+        ${mine.best_position != null ? `<p>Melhor posição em períodos completos encerrados · ${numbers.format(mine.best_position)}º</p>` : ''}
+        ${mine.position_change != null ? `<p>${positionChange(mine.position_change)} desde o período anterior.</p>` : ''}
+      </details>` : ''}
+      <div class="journey-rank-links"><button type="button" onclick="openProfileJourney()" class="journey-secondary-action">Minha caminhada</button><button type="button" onclick="openProfilePrivacy()" class="journey-secondary-action">Privacidade</button></div>
     </section>`;
   }
 
@@ -79,11 +82,11 @@
     }
     if (!members.length) notes.push('Nenhum participante pontuou neste período.');
     container.innerHTML = notes.map((note) => `<p class="journey-rank-note">${escapeHtml(note)}</p>`).join('')
-      + (podium.length ? `<section class="journey-rank-leaders" aria-labelledby="journey-rank-leaders-title">
-          <h3 id="journey-rank-leaders-title">Pódio</h3>
-          <ol class="journey-rank-podium">${podium.map((member) => participant(member, userId, true)).join('')}</ol>
-        </section>` : '')
       + personal(payload.mine)
+      + (podium.length ? `<details class="journey-rank-leaders" aria-labelledby="journey-rank-leaders-title">
+          <summary id="journey-rank-leaders-title">Pódio</summary>
+          <ol class="journey-rank-podium">${podium.map((member) => participant(member, userId, true)).join('')}</ol>
+        </details>` : '')
       + (members.length ? `<section aria-labelledby="journey-rank-standings-title">
           <h3 id="journey-rank-standings-title">Classificação</h3>
           <ol class="journey-rank-standings">${members.map((member) => participant(member, userId, false)).join('')}</ol>

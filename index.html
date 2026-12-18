@@ -180,6 +180,7 @@
 <link rel="stylesheet" href="course-premium.css">
 <link rel="stylesheet" href="library-premium.css">
 <link rel="stylesheet" href="community-premium.css">
+<link rel="stylesheet" href="journey-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -421,7 +422,7 @@
         <div class="app-premium-links">
           <button type="button" onclick="navigateTo('library')" class="app-premium-link"><i class="fas fa-book" aria-hidden="true"></i><span><strong>Biblioteca</strong><small>Livros e materiais digitais</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
           <button type="button" onclick="navigateTo('certificate')" class="app-premium-link"><i class="fas fa-certificate" aria-hidden="true"></i><span><strong>Certificados</strong><small>Veja suas conquistas</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-          <button type="button" onclick="navigateTo('ranking')" class="app-premium-link"><i class="fas fa-chart-line" aria-hidden="true"></i><span><strong>Progresso</strong><small>Acompanhe sua caminhada</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="openProfileJourney()" class="app-premium-link"><i class="fas fa-chart-line" aria-hidden="true"></i><span><strong>Progresso</strong><small>Acompanhe sua caminhada</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         </div>
       </section>
 
@@ -439,7 +440,8 @@
 
       <!-- SECT: MAIS -->
       <section id="more" class="app-hub hidden">
-        <header class="app-hub-header"><p class="app-eyebrow">Mais</p><h2>Conta e outros recursos</h2><p>Encontre opções pessoais e serviços sem sobrecarregar a tela inicial.</p></header>
+        <header class="app-hub-header app-premium-heading"><h2>Mais</h2></header>
+        <div id="journey-card" class="app-hub-section app-journey-refined"><div id="journey-card-content"><button type="button" class="journey-more-entry" onclick="openProfileJourney()"><strong>Minha caminhada</strong><span>Missões e conquistas</span></button></div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Conteúdo</p><div class="app-list-panel">
           <button onclick="navigateTo('library')" class="app-list-link"><i class="fas fa-book" aria-hidden="true"></i><span><strong>Biblioteca</strong><small>Livros e materiais digitais</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
@@ -447,7 +449,7 @@
 
         <div class="app-hub-section"><p class="app-hub-section__title">Minha conta</p><div class="app-list-panel">
           <button onclick="navigateTo('profile')" class="app-list-link"><i class="fas fa-user-circle" aria-hidden="true"></i><span><strong>Meu perfil</strong><small>Dados, privacidade e histórico</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-          <button onclick="navigateTo('ranking')" class="app-list-link"><i class="fas fa-ranking-star" aria-hidden="true"></i><span><strong>Minha caminhada</strong><small>Progresso, medalhas e ranking</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button onclick="navigateTo('ranking')" class="app-list-link"><i class="fas fa-ranking-star" aria-hidden="true"></i><span><strong>Ranking ADPEL</strong><small>Classificação por participação</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Igreja</p><div class="app-list-panel">
@@ -464,10 +466,6 @@
           <a href="admin.html" class="app-list-link"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Painel administrativo</strong><small>Acesso restrito</small></span><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         </div></div>
 
-        <div id="journey-card" class="app-hub-section app-journey-refined bg-white rounded-2xl p-4 border border-gray-100">
-          <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-bold text-gray-900">Minha caminhada</h2></div>
-          <div id="journey-card-content"><div class="text-center py-6 text-gray-500 text-sm">Carregando sua caminhada...</div></div>
-        </div>
       </section>
 
       <!-- SECT: COURSES -->
@@ -577,17 +575,21 @@
 
       <!-- SECT: RANKING -->
       <section id="ranking" class="hidden journey-rank" aria-labelledby="journey-rank-title">
-        <header class="journey-rank-header">
-          <div class="journey-rank-icon" aria-hidden="true"><i class="fas fa-ranking-star"></i></div>
+        <header class="course-page-heading journey-rank-heading">
+          <button type="button" onclick="navigateTo('more')" class="learning-back" aria-label="Voltar para Mais"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <h2 id="journey-rank-title">Ranking ADPEL</h2>
+        </header>
+        <div class="journey-rank-header">
+          <div class="journey-rank-icon" aria-hidden="true"><i class="fas fa-chart-simple"></i></div>
           <div>
-            <h2 id="journey-rank-title">Ranking ADPEL</h2>
-            <p>Crescendo juntos na Palavra.</p>
+            <h3>Participação na comunidade</h3>
+            <p>Os pontos registram atividades no app, não a fé ou o ministério de alguém.</p>
           </div>
           <div class="journey-rank-period">
             <span id="journey-rank-dates"></span>
             <span id="journey-rank-countdown"></span>
           </div>
-        </header>
+        </div>
         <div id="journey-rank-periods" class="journey-rank-periods" role="group" aria-label="Período do ranking">
           <button type="button" data-ranking-period="week" aria-pressed="false">Semanal</button>
           <button type="button" data-ranking-period="month" aria-pressed="false">Mensal</button>
@@ -715,35 +717,8 @@
 
       <!-- SECT: PROFILE -->
       <div id="profile" class="hidden space-y-5 app-inner-view">
-         <div id="profile-content">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">Meu Perfil</h2>
-            <div class="flex flex-col items-center mb-8">
-               <div class="w-32 h-32 bg-adpel-100 rounded-full flex items-center justify-center text-adpel-700 mb-4 text-4xl">
-                 <i class="fas fa-user-circle"></i>
-               </div>
-               <h3 class="text-xl font-bold text-gray-800">Visitante</h3>
-               <p class="text-gray-500">visitante@adpel.org.br</p>
-               <p class="text-xs text-gray-400 mt-1">Membro desde 2023</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div class="text-center p-4 bg-gray-50 rounded-xl">
-                <p class="text-2xl font-bold text-gray-700">0</p>
-                <p class="text-sm text-gray-500">Cursos Concluídos</p>
-              </div>
-              <div class="text-center p-4 bg-gray-50 rounded-xl">
-                <p class="text-2xl font-bold text-gray-700">0h</p>
-                <p class="text-sm text-gray-500">Horas de Estudo</p>
-              </div>
-            </div>
-         </div>
-         <div class="bg-white rounded-2xl shadow-sm p-8">
-           <h3 class="text-xl font-bold text-gray-800 mb-4">🌱 Minha Caminhada</h3>
-           <div id="profile-journey-content"></div>
-         </div>
-         <div class="bg-white rounded-2xl shadow-sm p-8">
-           <h3 class="text-xl font-bold text-gray-800 mb-4">Medalhas</h3>
-           <div id="medals-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
-         </div>
+         <div id="profile-content"><p class="journey-empty-note" role="status">Carregando perfil…</p></div>
+
       </div>
       
     </div>

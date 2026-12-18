@@ -53,7 +53,8 @@ function loadSectionData(section) {
   const info = getCurrentUserInfo();
   const loadKey = section + ':' + (info.isLoggedIn && info.user ? info.user.id : 'guest');
   const now = Date.now();
-  if (_lastSectionLoads[loadKey] && (now - _lastSectionLoads[loadKey] < SECTION_LOAD_DEBOUNCE)) {
+  if (_lastSectionLoads[loadKey] && (now - _lastSectionLoads[loadKey] < SECTION_LOAD_DEBOUNCE) && !(section==='profile'&&!document.getElementById('profile-tab-content'))
+    && !(section==='ranking'&&!document.getElementById('journey-rank-content')?.childElementCount)) {
     console.log(`⏭️ loadSectionData(${section}) debounce`);
     return;
   }
