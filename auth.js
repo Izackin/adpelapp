@@ -81,6 +81,7 @@ function setAuthSessionUser(user){
   if (typeof window !== 'undefined') {
     window.ADPELPulpito?.sessionChanged(next?.id || null);
     if (accountChanged) {
+      window.ADPELAuthPresentation?.sessionChanged();
       window.resetProfileSession?.();
       window.resetOfferingSession?.();
       window.resetCofresSession?.();
@@ -289,31 +290,36 @@ function bindAuthForms() {
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (registerForm.dataset.submitting === 'true') return;
+      if (window.ADPELAuthPresentation && !window.ADPELAuthPresentation.handleRegisterSubmit()) return;
 
+      const registerError = (message) => {
+        if (window.ADPELAuthPresentation) window.ADPELAuthPresentation.message('register-message-area',message);
+        else showToast(message,'error');
+      };
       const name = document.getElementById('register-name').value.trim();
       const email = document.getElementById('register-email').value.trim();
       const password = document.getElementById('register-password').value;
       const confirmPassword = document.getElementById('register-confirm').value;
       
       if (!name || !email || !password || !confirmPassword) {
-        showToast('Preencha todos os campos.', 'error');
+        registerError('Preencha todos os campos.');
         return;
       }
       
       if (password !== confirmPassword) {
-        showToast('As senhas não coincidem.', 'error');
+        registerError('As senhas não coincidem.');
         return;
       }
       
       if (password.length < 6) {
-        showToast('A senha deve ter pelo menos 6 caracteres.', 'error');
+        registerError('A senha deve ter pelo menos 6 caracteres.');
         return;
       }
       
       // Validação de email básica
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email)) {
-        showToast('Digite um email válido.', 'error');
+        registerError('Digite um email válido.');
         return;
       }
 
@@ -329,25 +335,27 @@ function bindAuthForms() {
           contactAllowed: document.getElementById('register-contact-allowed').checked
         });
       } catch (error) {
-        showToast(error.message,'error');
+        registerError(error.message);
         return;
       }
       registerForm.dataset.submitting = 'true';
+      window.ADPELAuthPresentation?.setBusy('register-modal',true);
       showLoading(true, 'register-form');
+      let signupSaved=false;
 
       try {
         const { data, error } = await ADPEL.auth.signUp(email, password, name, registration);
 
         if (error) {
           console.error('Erro técnico ao cadastrar usuário:', error);
-          showToast(getRegistrationErrorMessage(error), 'error');
+          registerError(getRegistrationErrorMessage(error));
           return;
         }
 
         if (!data || !data.user) {
           const invalidResultError = new Error('Supabase signUp retornou sucesso sem usuário.');
           console.error('Resposta técnica inesperada no cadastro:', invalidResultError, data);
-          showToast('Não foi possível confirmar a criação da conta. Tente novamente.', 'error');
+          registerError('Não foi possível confirmar a criação da conta. Tente novamente.');
           return;
         }
 
@@ -355,35 +363,42 @@ function bindAuthForms() {
         // endereço já existe retornando um usuário sem identidades vinculadas.
         if (isExistingRegistrationResult(data)) {
           console.error('Cadastro recusado: e-mail já cadastrado.', { userId: data.user.id });
-          showToast('Este e-mail já está cadastrado. Faça login ou recupere sua senha.', 'info');
+          registerError('Este e-mail já está cadastrado. Faça login ou recupere sua senha.');
           return;
         }
 
-        closeModal('register-modal');
+        signupSaved=true;
         registerForm.reset();
 
         if (data.session) {
           const activeSession=await ADPEL.auth.getSession();
-          if(activeSession?.user?.id!==data.user.id)return;
+          if(activeSession?.user?.id!==data.user.id){window.ADPELAuthPresentation?.registrationResult('session-unavailable');return;}
           const generation=setAuthSessionUser(activeSession.user);
-          if(!await refreshAuthProfile(data.user.id,generation))return;
+          if(!await refreshAuthProfile(data.user.id,generation)){closeModal('register-modal',{force:true});return;}
           const profileError=!currentProfile;
           updateAuthUI(true);
 
-          if (profileError) {
-            showToast('Conta criada e conectada, mas o perfil não pôde ser carregado. Fale com a igreja.', 'warning');
-          } else {
-            showToast('Cadastro realizado! Você já está conectado.', 'success');
+          if (!window.ADPELAuthPresentation?.registrationResult('connected',!profileError)) {
+            closeModal('register-modal',{force:true});
+            showToast(profileError
+              ?'Conta criada e conectada, mas o perfil não pôde ser carregado. Fale com a igreja.'
+              :'Cadastro realizado! Você já está conectado.',profileError?'warning':'success');
           }
           return;
         }
 
-        showToast('Cadastro realizado! Confirme seu e-mail antes de entrar.', 'success');
+        if (!window.ADPELAuthPresentation?.registrationResult('pending')) {
+          closeModal('register-modal',{force:true});
+          showToast('Cadastro realizado! Confirme seu e-mail antes de entrar.', 'success');
+        }
       } catch (error) {
         console.error('Erro técnico inesperado ao cadastrar usuário:', error);
-        showToast(getRegistrationErrorMessage(error), 'error');
+        if(signupSaved){
+          if(!window.ADPELAuthPresentation?.registrationResult('session-unavailable')){closeModal('register-modal',{force:true});showToast('Conta criada, mas não foi possível confirmar a sessão. Entre pelo login.','warning');}
+        }else registerError(getRegistrationErrorMessage(error));
       } finally {
         registerForm.dataset.submitting = 'false';
+        window.ADPELAuthPresentation?.setBusy('register-modal',false);
         showLoading(false, 'register-form');
       }
     });
@@ -422,7 +437,7 @@ function showLoading(show, formId) {
     btn.disabled = show;
     btn.innerHTML = show 
       ? '<i class="fas fa-spinner fa-spin mr-2"></i> Aguarde...'
-      : (formId === 'login-form' ? 'Entrar' : 'Criar Conta');
+      : (formId === 'login-form' ? 'Entrar' : 'Criar minha conta');
   }
 }
 
@@ -441,32 +456,35 @@ function getCurrentUserInfo() {
   };
 }
 
-// Password Reset
+// Password Reset: request link through the existing Supabase Auth endpoint.
 function toggleResetPassword(show) {
-  const box = document.getElementById('reset-password-box');
-  const submitBtn = document.getElementById('login-submit-btn');
-  const registerText = document.getElementById('login-register-text');
-  const msgArea = document.getElementById('login-message-area');
-  if (box) box.classList.toggle('hidden', !show);
-  if (submitBtn) submitBtn.classList.toggle('hidden', show);
-  if (registerText) registerText.classList.toggle('hidden', show);
-  if (msgArea && show) msgArea.classList.add('hidden');
+  window.ADPELAuthPresentation?.toggleReset(show);
 }
 
 async function sendPasswordReset() {
-  const email = document.getElementById('reset-email')?.value.trim() || document.getElementById('login-email')?.value.trim();
-  if (!email) {
-    showToast('Digite um email válido.', 'error');
-    return;
+  const presentation=window.ADPELAuthPresentation;
+  const form=document.getElementById('reset-password-box');
+  const input=document.getElementById('reset-email');
+  const button=document.getElementById('reset-submit-btn');
+  if(!form||!input||!presentation?.isResetMode()||form.dataset.submitting==='true')return;
+  const email=input.value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    presentation.message('reset-message-area','Informe um e-mail válido.');input.focus();return;
   }
+  const generation=presentation.getResetGeneration();
+  form.dataset.submitting='true';presentation.setBusy('login-modal',true);
+  presentation.message('reset-message-area','');
+  if(button)button.textContent='Solicitando…';
   try {
-    const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.href
-    });
-    if (error) throw error;
-    showToast('Link de redefinição enviado! Verifique sua caixa de entrada.', 'success');
-    toggleResetPassword(false);
-  } catch (error) {
-    showToast('Erro ao enviar link: ' + error.message, 'error');
+    const {error}=await window.supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+    if(error)throw error;
+    if(presentation.resetRequestCurrent(generation))presentation.message('reset-message-area','Se este e-mail estiver cadastrado, você receberá as instruções. Verifique sua caixa de entrada e o spam.',true);
+  } catch(error) {
+    if(presentation.resetRequestCurrent(generation))presentation.message('reset-message-area',Number(error?.status)===429
+      ?'Muitas solicitações. Aguarde alguns minutos e tente novamente.'
+      :'Não foi possível solicitar o link agora. Verifique sua conexão e tente novamente.');
+  } finally {
+    form.dataset.submitting='false';presentation.setBusy('login-modal',false);
+    if(button)button.textContent='Solicitar link';
   }
 }
