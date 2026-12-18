@@ -52,7 +52,7 @@
 
   <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#080f20">
   <meta name="description" content="Plataforma de Discipulado da Assembleia de Deus - Campo Pedro Ludovico">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -173,8 +173,10 @@
 <link rel="stylesheet" href="app-shell.css">
 <link rel="stylesheet" href="tutor.css">
 <link rel="stylesheet" href="pulpito.css">
+<link rel="stylesheet" href="release-polish.css" data-adpel-release-polish="true">
+<link rel="stylesheet" href="app-premium.css">
 </head>
-<body class="antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
+<body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
   <!-- PWA Install Banner -->
   <div id="pwa-install-banner" class="fixed top-20 left-0 right-0 z-50 bg-adpel-600 text-white px-4 py-3 shadow-lg transition-transform duration-500 -translate-y-[200%] flex items-center justify-between max-w-3xl mx-auto rounded-b-xl border border-adpel-500 border-t-0">
@@ -194,16 +196,16 @@
   </div>
 
   <!-- HEADER (MAIN) -->
-  <header class="bg-white border-b border-gray-200 sticky top-0 z-40">
+  <header class="app-topbar bg-white border-b border-gray-200 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex justify-between h-20">
-        <div class="flex items-center gap-3">
+      <div class="app-topbar__row flex justify-between h-20">
+        <div class="app-topbar__brand flex items-center gap-3">
           <div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden bg-white">
             <img src="images/adpel.logo.png" alt="ADPEL Logo" class="w-full h-full object-cover">
           </div>
-          <span class="font-bold text-xl text-sidebar hidden sm:block">ADPEL</span>
+          <span class="app-topbar__name font-bold text-xl text-sidebar">ADPEL</span>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="app-topbar__actions flex items-center gap-3">
           <button onclick="openLogin()" id="auth-buttons" class="px-4 py-2 bg-adpel-600 text-white rounded-lg text-sm font-medium hover:bg-adpel-700 transition cursor-pointer">
             <i class="fas fa-sign-in-alt mr-1"></i> Entrar
           </button>
@@ -214,10 +216,10 @@
                 <i class="fas fa-bell"></i>
                 <span id="notification-badge" class="notification-badge hidden"></span>
               </button>
-              <button onclick="window.location.href='admin.html'" class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition hidden" id="admin-link">
+              <button aria-label="Painel administrativo" onclick="window.location.href='admin.html'" class="px-3 py-1 bg-gray-100 text-gray-700 rounded-lg text-sm hover:bg-gray-200 transition hidden" id="admin-link">
                 <i class="fas fa-cog"></i>
               </button>
-              <button id="logout-btn" class="px-3 py-1 bg-red-50 text-red-600 rounded-lg text-sm hover:bg-red-100 transition">
+              <button id="logout-btn" aria-label="Sair da conta" class="px-3 py-1 bg-red-50 text-red-600 rounded-lg text-sm hover:bg-red-100 transition">
                 <i class="fas fa-sign-out-alt"></i>
               </button>
             </div>
@@ -264,7 +266,6 @@
       <div id="home" class="app-home app-home-refined space-y-5">
         <div class="app-home-greeting">
           <div>
-            <p class="app-eyebrow">ADPEL DIGITAL</p>
             <h1 id="home-welcome-title">Bem-vindo à ADPEL</h1>
             <p id="home-welcome-subtitle">Sua igreja, mais perto de você.</p>
           </div>
@@ -275,22 +276,21 @@
 
         <!-- Versículo do Dia -->
         <section class="app-verse-card" aria-labelledby="verse-day-title">
-          <p id="verse-day-title" class="app-eyebrow">Versículo do dia</p>
+          <p id="verse-day-title" class="app-eyebrow"><i class="fas fa-book-open" aria-hidden="true"></i> Palavra do dia</p>
           <blockquote>“<span id="verse-text" aria-live="polite">Carregando versículo…</span>”</blockquote>
           <div class="app-verse-card__footer">
             <strong id="verse-ref">—</strong>
-            <a id="verse-open-bible" aria-disabled="true" class="app-secondary-action"><i class="fas fa-book-open" aria-hidden="true"></i> Abrir na Bíblia</a>
+            <a id="verse-open-bible" aria-disabled="true" class="app-secondary-action app-hero-action">Ler na Bíblia <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
           </div>
         </section>
 
-        <section aria-labelledby="quick-access-title">
-          <div class="app-home-section-heading"><h2 id="quick-access-title">Acessos rápidos</h2></div>
-          <div class="app-home-quick-grid">
-            <a href="bible.html" class="app-home-quick-link"><i class="fas fa-book-bible" aria-hidden="true"></i><span>Bíblia</span></a>
-            <a href="harpa.html" class="app-home-quick-link"><i class="fas fa-music" aria-hidden="true"></i><span>Harpa</span></a>
-            <button onclick="navigateTo('community-hub')" class="app-home-quick-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Agenda</span></button>
-            <button onclick="openOfertaModal()" class="app-home-quick-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span>Ofertas</span></button>
+        <!-- Continuar (cursos em andamento) -->
+        <section id="continue-section" class="hidden" aria-labelledby="continue-title">
+          <div class="app-home-section-heading">
+            <h2 id="continue-title">Sua caminhada</h2>
+            <button id="continue-all-action" onclick="navigateTo('courses')">Ver cursos</button>
           </div>
+          <div id="continue-grid"></div>
         </section>
 
         <!-- Próximo evento real; omitido quando a agenda estiver vazia -->
@@ -302,13 +302,14 @@
           <div id="home-events-container" aria-live="polite"></div>
         </section>
 
-        <!-- Continuar (cursos em andamento) -->
-        <section id="continue-section" class="hidden" aria-labelledby="continue-title">
-          <div class="app-home-section-heading">
-            <h2 id="continue-title">Continue de onde parou</h2>
-            <button id="continue-all-action" onclick="navigateTo('courses')">Ver cursos</button>
+        <section aria-labelledby="quick-access-title">
+          <div class="app-home-section-heading"><h2 id="quick-access-title">Acessos rápidos</h2></div>
+          <div class="app-home-quick-grid">
+            <a href="bible.html" class="app-home-quick-link"><i class="fas fa-book-bible" aria-hidden="true"></i><span>Bíblia</span></a>
+            <a href="harpa.html" class="app-home-quick-link"><i class="fas fa-music" aria-hidden="true"></i><span>Harpa</span></a>
+            <button onclick="navigateTo('community-hub')" class="app-home-quick-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Agenda</span></button>
+            <button onclick="openOfertaModal()" class="app-home-quick-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span>Ofertas</span></button>
           </div>
-          <div id="continue-grid"></div>
         </section>
 
         <!-- Um único destaque, quando houver conteúdo marcado -->
@@ -331,14 +332,21 @@
 
       <!-- SECT: PALAVRA -->
       <section id="word" class="app-hub hidden">
-        <header class="app-hub-header"><p class="app-eyebrow">Palavra</p><h2>Leitura e crescimento espiritual</h2><p>Acesse a Bíblia, o Tutor Teológico e a Harpa Cristã sem perder o foco.</p></header>
-        <div class="app-destination-grid">
-          <a href="bible.html" class="app-destination-card"><i class="fas fa-book-bible" aria-hidden="true"></i><div><strong>Bíblia</strong><span>Leia, pesquise e continue de onde parou.</span></div></a>
-          <button onclick="navigateTo('tutor')" class="app-destination-card"><i class="fas fa-book-open" aria-hidden="true"></i><div><strong>Tutor Teológico <small class="tutor-beta-badge">BETA</small></strong><span>Estude temas bíblicos com fontes identificadas.</span></div></button>
-          <button type="button" onclick="navigateTo('pulpito')" class="app-destination-card"><i class="fas fa-pen-nib" aria-hidden="true"></i><div><strong>Púlpito</strong><span>Prepare e organize suas mensagens.</span></div></button>
-          <a href="harpa.html" class="app-destination-card"><i class="fas fa-music" aria-hidden="true"></i><div><strong>Harpa Cristã</strong><span>Encontre hinos por número, título ou trecho.</span></div></a>
+        <header class="app-hub-header app-premium-heading"><p class="app-eyebrow">Palavra</p><h2>Encontre tempo para Deus.</h2></header>
+        <section class="app-bible-feature" aria-labelledby="word-bible-title">
+          <div class="app-bible-feature__copy">
+            <h3 id="word-bible-title">Bíblia Sagrada</h3>
+            <p>Leia e continue de onde parou.</p>
+            <div id="word-continue-reading" class="app-bible-feature__action">
+              <a href="bible.html" class="app-hero-action">Abrir Bíblia <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+          </div>
+        </section>
+        <div class="app-premium-links">
+          <a href="harpa.html" class="app-premium-link"><i class="fas fa-music" aria-hidden="true"></i><span><strong>Harpa Cristã</strong><small>Encontre e acompanhe seus hinos.</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          <button type="button" onclick="navigateTo('tutor')" class="app-premium-link"><i class="fas fa-book-open" aria-hidden="true"></i><span><strong>Tutor Teológico <small class="tutor-beta-badge">BETA</small></strong><small>Estude com fontes identificadas.</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="navigateTo('pulpito')" class="app-premium-link"><i class="fas fa-pen-nib" aria-hidden="true"></i><span><strong>Púlpito</strong><small>Prepare e organize suas mensagens.</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         </div>
-        <div id="word-continue-reading" class="app-hub-section hidden"></div>
       </section>
 
       <section id="pulpito" class="app-hub hidden" aria-labelledby="pulpito-title">
@@ -408,13 +416,13 @@
 
       <!-- SECT: COMUNIDADE -->
       <section id="community-hub" class="app-hub hidden">
-        <header class="app-hub-header"><p class="app-eyebrow">Comunidade</p><h2>A vida da igreja, perto de você</h2><p>Acompanhe eventos, avisos e a comunidade ADPEL.</p></header>
-        <div class="app-destination-grid">
-          <button onclick="navigateTo('community')" class="app-destination-card"><i class="fas fa-comments" aria-hidden="true"></i><div><strong>Comunidade</strong><span>Compartilhe e acompanhe publicações.</span></div></button>
-          <button onclick="document.getElementById('community-agenda')?.scrollIntoView({behavior:'smooth'})" class="app-destination-card"><i class="fas fa-calendar-days" aria-hidden="true"></i><div><strong>Agenda</strong><span>Veja os próximos acontecimentos.</span></div></button>
+        <header class="app-hub-header app-premium-heading"><p class="app-eyebrow">Comunidade</p><h2>A vida da igreja, perto de você.</h2></header>
+        <div class="app-premium-links app-premium-links--compact">
+          <button type="button" onclick="document.getElementById('community-agenda')?.scrollIntoView({behavior:'smooth'})" class="app-premium-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span><strong>Agenda</strong><small>Próximos encontros</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          <button type="button" onclick="navigateTo('community')" class="app-premium-link"><i class="fas fa-comments" aria-hidden="true"></i><span><strong>Publicações</strong><small>Comunidade ADPEL</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         </div>
         <div id="community-agenda" class="app-hub-section">
-          <p class="app-hub-section__title">Agenda da igreja</p>
+          <h3 class="app-premium-section-title">Agenda da igreja</h3>
           <div id="community-agenda-container" class="space-y-3"><div class="app-home-skeleton" aria-label="Carregando agenda"></div></div>
         </div>
       </section>

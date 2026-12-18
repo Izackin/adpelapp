@@ -89,6 +89,7 @@ Ajudar igrejas a discipular, informar, engajar e servir seus membros por meio de
 |-- tutor.css                          # Interface responsiva do Tutor Teologico
 |-- harpa.html                         # Pagina separada da Harpa Crista
 |-- app-shell.css                      # Hubs e bottom navigation responsiva
+|-- app-premium.css                    # Identidade premium escura, navegação e hubs públicos
 |-- style.css                          # Tema visual global
 |-- sw.js                              # Service Worker e Push
 |-- manifest.json                      # Manifest PWA
@@ -822,3 +823,12 @@ O agendamento `adpel-birthday-greetings-v1` passa pelo mesmo controle de pausa e
 - O agendador usa UTC e tenta novamente a cada dez minutos durante as janelas da manhã. O planejador valida as horas em `America/Sao_Paulo`. Índices únicos protegem por destinatário e período, inclusive após limpar o sino. O webhook de `app_notifications` reutiliza a entrega segmentada. Não usar o push global para aniversários.
 
 Verifique a interface com `node --test tests/*.test.js tests/*.test.mjs`. Em Postgres, `tests/birthday-notifications.database.sql` compila as definições com tabelas temporárias e desfaz os dados de teste. Para conferir a previsão sem disparos, conte os resultados de `adpel_private.plan_birthday_notifications` com um instante explícito. O planejador e o envio são restritos ao servidor.
+
+
+## Interface premium (v1)
+
+A referência aprovada usa azul-marinho profundo, superfícies azul-petróleo, azul institucional nas ações e dourado discreto. A camada `app-premium.css` é carregada após os estilos existentes, incluindo `release-polish.css` no index. Compartilha a navegação inferior flutuante com Bíblia e Harpa e limita os novos componentes ao app público. Mantém os cinco destinos, os controles administrativos autorizados e os fluxos de autenticação.
+
+Na Home, o versículo mantém a referência e o registro de leitura existentes. O fundo decorativo local `images/premium/daily-verse-sunrise.webp` e a imagem `bible-reading.webp` foram gerados para o projeto e otimizados em WebP. O cartão de retomada exibe a contagem de aulas já calculada no carregador e abre o mesmo modal de curso; continua omitindo cursos pagos sem acesso. Palavra abre a Bíblia ou retoma a última referência válida sem alterar as preferências. Agenda utiliza somente a imagem publicada no registro do evento, quando há URL válida, e mantém meses, avisos, paginação, detalhes e confirmação de presença existentes. Não usar fotos ilustrativas de templos como se fossem a congregação real. Ao ampliar o visual, preserve os dados reais, os estados vazios e os IDs usados pelos scripts.
+
+Nenhuma migration ou mudança de permissões é necessária. Testes em `tests/premium-interface.test.js` cobrem a retomada, referências válidas/inválidas, escape de conteúdo, imagem segura e navegação existente. Verificar em mobile e desktop, inclusive 320px, navegação por teclado, ações de ofertas, curso e presença em ambiente de homologação.
