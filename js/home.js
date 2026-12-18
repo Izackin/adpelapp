@@ -311,7 +311,27 @@ function renderContinueSection(courses) {
     action.textContent = 'Ver cursos';
     action.onclick = function () { navigateTo('courses'); };
   }
-  container.innerHTML = courses.map(course => courseCarouselCard(course, 'Continuar')).join('');
+  container.innerHTML = courses.map(renderHomeCourseContinuation).join('');
+}
+
+// The compact card uses only the already loaded course metadata and validated lesson counts.
+function renderHomeCourseContinuation(course) {
+  const total = Number.isSafeInteger(course.totalLessons) && course.totalLessons > 0 ? course.totalLessons : 0;
+  const done = total && Number.isSafeInteger(course.completedLessons)
+    ? Math.min(total, Math.max(0, course.completedLessons)) : 0;
+  const progress = total ? Math.round(done / total * 100) : 0;
+  const courseData = encodeInlineJson(course);
+  const title = String(course.title || 'Curso');
+  const progressText = total ? progress + '% concluído · ' + done + '/' + total + ' aulas' : 'Retomar curso';
+  return `
+    <button type="button" class="app-home-resume" aria-label="${escapeHtml('Continuar curso ' + title + '. ' + progressText)}" onclick="if(!getCurrentUserInfo().isLoggedIn){openModal('login-modal');return;} openCourseModal('${courseData}')">
+      <span class="app-home-resume__ring" style="--course-progress:${progress}%" aria-hidden="true"><span>${progress}%</span></span>
+      <span class="app-home-resume__copy">
+        <strong>${escapeHtml(title)}</strong>
+        <small>${escapeHtml(progressText)}</small>
+      </span>
+      <i class="fas fa-arrow-right" aria-hidden="true"></i>
+    </button>`;
 }
 
 function getReadingPreferences() {
@@ -330,23 +350,20 @@ function renderReadingContinuation(useHomeFallback) {
   const preferences = getReadingPreferences();
   const wordContainer = document.getElementById('word-continue-reading');
   if (wordContainer) {
-    wordContainer.classList.toggle('hidden', !preferences);
+    // The feature always offers direct access to the Bible. Only show a resume
+    // label when the existing reference helper returned a usable destination.
+    const resume = preferences && preferences.href;
+    wordContainer.classList.remove('hidden');
     wordContainer.replaceChildren();
-    if (preferences) {
-      const card = document.createElement('div');
-      card.className = 'app-context-card';
-      const label = document.createElement('p');
-      label.className = 'app-context-card__label';
-      label.textContent = 'Continue sua leitura';
-      const title = document.createElement('h3');
-      title.textContent = 'Última leitura: '+preferences.label;
-      const link = document.createElement('a');
-      link.href = preferences.href;
-      link.className = 'app-secondary-action';
-      link.textContent = 'Abrir Bíblia';
-      card.append(label, title, link);
-      wordContainer.append(card);
-    }
+    const link = document.createElement('a');
+    link.href = resume || 'bible.html';
+    link.className = 'app-hero-action';
+    link.textContent = resume ? 'Continuar em ' + preferences.label : 'Abrir Bíblia';
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-arrow-right';
+    icon.setAttribute('aria-hidden', 'true');
+    link.append(icon);
+    wordContainer.append(link);
   }
 
   if (!useHomeFallback) return;

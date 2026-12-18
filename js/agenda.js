@@ -389,7 +389,7 @@ function renderHomeEvents(events, attendancesByEvent = {}) {
   const time = communityAgendaTime(event.event_time);
 
   container.innerHTML = `
-    <button type="button" class="home-next-event-card" onclick="navigateTo('community-hub')" aria-label="Abrir agenda e ver detalhes de ${escapeHtml(event.title || 'evento')}">
+    <button type="button" class="home-next-event-card" onclick="navigateTo('community-hub')" aria-label="${escapeHtml('Abrir agenda e ver detalhes de ' + (event.title || 'evento') + ', ' + date.longDate)}">
       <span class="home-next-event-card__date" aria-hidden="true">
         <strong>${escapeHtml(date.day)}</strong>
         <small>${escapeHtml(date.month || 'EM BREVE')}</small>
@@ -417,19 +417,24 @@ function showMoreCommunityAgenda() {
   renderCommunityAgendaView();
 }
 
+var communityAgendaReturnFocus = null;
+
 function closeCommunityEventDetails() {
   const sheet = document.getElementById('community-event-sheet');
-  if (!sheet) return;
+  if (!sheet || sheet.classList.contains('hidden')) return;
   sheet.classList.add('hidden');
   sheet.setAttribute('aria-hidden', 'true');
   sheet.innerHTML = '';
   document.body.classList.remove('agenda-sheet-open');
+  if (communityAgendaReturnFocus && communityAgendaReturnFocus.isConnected) communityAgendaReturnFocus.focus();
+  communityAgendaReturnFocus = null;
 }
 
 function openCommunityEventDetails(eventId) {
   const event = communityAgendaState.events.find(item => String(item.id) === String(eventId));
   const sheet = document.getElementById('community-event-sheet');
   if (!event || !sheet) return;
+  communityAgendaReturnFocus = document.activeElement;
 
   const eventDomId = communityAgendaEventDomId(event.id);
   const date = communityAgendaDayParts(event);
@@ -489,12 +494,14 @@ function openCommunityEventDetails(eventId) {
   sheet.classList.remove('hidden');
   sheet.setAttribute('aria-hidden', 'false');
   document.body.classList.add('agenda-sheet-open');
+  sheet.querySelector('.agenda-v2-sheet__close')?.focus();
   window.setTimeout(() => renderEventAttendees(eventDomId), 0);
 }
 
 function renderCommunityAgendaView() {
   const container = document.getElementById('community-agenda-container');
   if (!container) return;
+  closeCommunityEventDetails();
 
   const events = communityAgendaState.events;
   const announcements = communityAgendaState.announcements;
@@ -550,25 +557,28 @@ function renderCommunityAgendaView() {
   const remaining = Math.max(0, selectedEvents.length - visibleEvents.length);
   const nextDate = nextEvent ? communityAgendaDayParts(nextEvent) : null;
   const nextTime = nextEvent ? communityAgendaTime(nextEvent.event_time) : '';
+  const nextImage = nextEvent && typeof safeImageUrl === 'function' ? safeImageUrl(nextEvent.image_url) : '';
 
   container.innerHTML = `
     <div class="agenda-v2-shell">
       ${announcementsHtml}
 
-      <section class="agenda-v2-next">
+      <section class="agenda-v2-next app-agenda-feature" aria-label="Próximo evento">
+        ${nextImage ? `<figure class="app-agenda-feature__image"><img src="${escapeHtml(nextImage)}" alt="" loading="lazy" decoding="async" width="960" height="480" onerror="this.parentElement.hidden=true"></figure>` : ''}
         <div class="agenda-v2-next__date" aria-hidden="true">
           <strong>${escapeHtml(nextDate.day)}</strong>
           <small>${escapeHtml(nextDate.month)}</small>
         </div>
         <div class="agenda-v2-next__content">
-          <span class="agenda-v2-kicker"><i class="fas fa-star"></i> Próximo evento</span>
+          <span class="agenda-v2-kicker"><i class="fas fa-calendar-days" aria-hidden="true"></i> Próximo evento</span>
           <h3>${escapeHtml(nextEvent.title || 'Evento')}</h3>
           <div class="agenda-v2-next__meta">
-            ${nextTime ? `<span><i class="fas fa-clock"></i> ${escapeHtml(nextTime)}</span>` : ''}
-            ${nextEvent.location ? `<span><i class="fas fa-location-dot"></i> ${escapeHtml(nextEvent.location)}</span>` : ''}
+            <span><i class="fas fa-calendar-day" aria-hidden="true"></i> ${escapeHtml(nextDate.longDate)}</span>
+            ${nextTime ? `<span><i class="fas fa-clock" aria-hidden="true"></i> ${escapeHtml(nextTime)}</span>` : ''}
+            ${nextEvent.location ? `<span><i class="fas fa-location-dot" aria-hidden="true"></i> ${escapeHtml(nextEvent.location)}</span>` : ''}
           </div>
         </div>
-        <button type="button" onclick="openCommunityEventDetails('${communityAgendaEventDomId(nextEvent.id)}')" class="agenda-v2-next__action">Ver detalhes <i class="fas fa-arrow-right"></i></button>
+        <button type="button" onclick="openCommunityEventDetails('${communityAgendaEventDomId(nextEvent.id)}')" class="agenda-v2-next__action">Ver detalhes e presença <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
       </section>
 
       <section class="agenda-v2-calendar">

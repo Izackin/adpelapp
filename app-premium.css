@@ -1,0 +1,470 @@
+/* ADPEL — visual system v1
+   Shared navigation; editorial Home, Palavra and Agenda surfaces.
+   No theme changes inside the reader, payment or administrative dialogs. */
+:root {
+  --premium-bg: #080f20;
+  --premium-surface: #11243b;
+  --premium-surface-raised: #182f55;
+  --premium-text: #f4f6fc;
+  --premium-muted: #bac9dd;
+  --premium-blue: #2d64da;
+  --premium-blue-light: #8bb5ff;
+  --premium-gold: #d4b47e;
+  --premium-border: rgba(152, 184, 224, .22);
+  --premium-radius: 1.5rem;
+  --premium-transition: 160ms ease;
+}
+
+body.adpel-premium {
+  background: radial-gradient(ellipse at 80% -12%, #17365a 0, transparent 30rem), var(--premium-bg) !important;
+  color: var(--premium-text);
+}
+body.adpel-premium::before { display: none !important; }
+
+/* Keep the same five destinations, with a stable, comfortable touch target. */
+@media (max-width: 767px) {
+  body.has-app-bottom-nav {
+    --app-nav-height: 5.15rem;
+    padding-bottom: calc(var(--app-nav-height) + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html body.has-app-bottom-nav #mobile-nav.app-bottom-nav {
+    inset: auto max(.65rem, env(safe-area-inset-right, 0px)) calc(.65rem + env(safe-area-inset-bottom, 0px)) max(.65rem, env(safe-area-inset-left, 0px));
+    min-height: 4.1rem !important;
+    height: auto !important;
+    width: auto !important;
+    padding: .32rem .16rem !important;
+    border: 1px solid var(--premium-border) !important;
+    border-radius: 1.45rem 1.45rem 1.45rem 1.45rem !important;
+    background: #10243b !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .40) !important;
+    backdrop-filter: none !important;
+  }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item {
+    min-height: 3.45rem;
+    min-width: 0;
+    gap: .24rem;
+    padding: .26rem .08rem;
+    border-radius: 1.12rem;
+    color: var(--premium-muted) !important;
+    font-size: clamp(.65rem, 2.85vw, .78rem);
+    font-weight: 650;
+    text-align: center;
+    line-height: 1.16;
+    transition: color var(--premium-transition), background var(--premium-transition);
+  }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item span { overflow-wrap: anywhere; }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item i { font-size: 1.2rem; }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item.is-active {
+    color: #e8f1ff !important;
+    background: #1c3d70;
+  }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item.is-active i { color: var(--premium-blue-light); }
+  body.has-app-bottom-nav #mobile-nav .app-bottom-nav__item.is-active::after { content: none; }
+  body.app-keyboard-open #mobile-nav.app-bottom-nav { display: none !important; }
+
+  /* Legacy styles reserve the footer on three levels. The body is the only
+     spacer for the new floating menu, including the iOS safe area. */
+  body.adpel-premium #app-container { padding-bottom: 0 !important; }
+  body.adpel-premium #app-content { padding-bottom: 1.15rem !important; }
+}
+@media (min-width: 768px) {
+  body.has-app-bottom-nav #mobile-nav.app-bottom-nav { display: none !important; }
+}
+
+.adpel-premium .app-topbar {
+  background: rgba(8, 15, 32, .97) !important;
+  border-color: var(--premium-border) !important;
+}
+.adpel-premium .app-topbar__row {
+  height: auto;
+  min-height: 4.5rem;
+  gap: .5rem;
+  align-items: center;
+}
+.adpel-premium .app-topbar__brand { flex: 0 0 auto; gap: .55rem; }
+.adpel-premium .app-topbar__brand > div { width: 2.25rem; height: 2.25rem; border-radius: .63rem !important; }
+.adpel-premium .app-topbar__name { font-size: 1.13rem; font-weight: 800; letter-spacing: .055em; }
+.adpel-premium .app-topbar__actions,
+.adpel-premium #user-menu > div { gap: .42rem; min-width: 0; }
+.adpel-premium .app-topbar button { min-height: 44px; border-radius: 999px !important; }
+.adpel-premium .app-topbar #notification-bell,
+.adpel-premium .app-topbar #admin-link,
+.adpel-premium .app-topbar #logout-btn,
+.adpel-premium .app-topbar__actions > button[aria-label="Abrir menu"] {
+  width: 44px; min-width: 44px; padding: 0; margin: 0;
+  display: inline-grid; place-items: center;
+  border: 1px solid var(--premium-border) !important;
+  background: #132640 !important;
+  color: var(--premium-text) !important;
+  box-shadow: none !important;
+}
+.adpel-premium .app-topbar #admin-link.hidden { display: none !important; }
+.adpel-premium .app-topbar #user-name { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adpel-premium .app-topbar #auth-buttons { background: var(--premium-blue) !important; color: white !important; }
+.adpel-premium .app-topbar button:focus-visible,
+.adpel-premium .app-premium-link:focus-visible,
+.adpel-premium .app-hero-action:focus-visible,
+.adpel-premium .app-home-resume:focus-visible,
+.adpel-premium .app-agenda-feature button:focus-visible,
+.adpel-premium .agenda-v2-months button:focus-visible,
+.adpel-premium .agenda-v2-row:focus-visible {
+  outline: 3px solid var(--premium-blue-light);
+  outline-offset: 3px;
+}
+@media (max-width: 639px) {
+  .adpel-premium .app-topbar #user-name {
+    position: absolute; width: 1px; height: 1px; margin: -1px;
+    padding: 0; clip: rect(0,0,0,0); overflow: hidden; white-space: nowrap;
+  }
+  .adpel-premium .app-topbar__row { min-height: 4.05rem; }
+  .adpel-premium .app-topbar__name { font-size: 1rem; }
+  .adpel-premium .app-topbar__brand > div { width: 2rem; height: 2rem; }
+}
+@media (max-width: 360px) {
+  .adpel-premium .app-topbar__row { flex-wrap: wrap; padding-block: .4rem; }
+  .adpel-premium .app-topbar__brand { gap: .35rem; }
+  .adpel-premium .app-topbar__actions,
+  .adpel-premium #user-menu > div { gap: .25rem; }
+}
+@media (min-width: 768px) {
+  .adpel-premium .app-topbar__actions > button[aria-label="Abrir menu"] { display: none; }
+  .adpel-premium #sidebar [data-app-destination].is-active {
+    background: #1b3c6d !important;
+    color: var(--premium-text) !important;
+    border-radius: 1rem !important;
+  }
+}
+
+/* These small, visible sections must not use a fixed 520px intrinsic
+   placeholder from the legacy style; the footer and headings remain stable. */
+.adpel-premium #home > section,
+.adpel-premium #home > div,
+.adpel-premium #word,
+.adpel-premium #word > section,
+.adpel-premium #community-hub,
+.adpel-premium #community-hub section { content-visibility: visible; contain-intrinsic-size: none; }
+
+.adpel-premium #home.app-home-refined,
+.adpel-premium #word,
+.adpel-premium #community-hub { max-width: 54rem; }
+.adpel-premium #home.app-home-refined > :not(.hidden) + :not(.hidden) { margin-top: 1.35rem; }
+.adpel-premium #home.app-home-refined .app-home-greeting {
+  padding: .3rem .15rem .1rem !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  gap: .85rem;
+}
+.adpel-premium #home.app-home-refined .app-home-greeting h1 {
+  font-size: clamp(1.7rem, 6.6vw, 2.65rem) !important;
+  color: var(--premium-text) !important;
+  font-weight: 760;
+  letter-spacing: -.042em;
+  line-height: 1.13 !important;
+}
+.adpel-premium #home.app-home-refined #home-welcome-subtitle {
+  font-size: .95rem;
+  line-height: 1.48;
+  color: var(--premium-muted);
+}
+.adpel-premium #home.app-home-refined .app-home-avatar {
+  width: 48px; height: 48px; flex: 0 0 48px;
+  background: var(--premium-surface-raised);
+  box-shadow: none !important;
+}
+
+.adpel-premium #home.app-home-refined .app-verse-card {
+  min-height: 18rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  isolation: isolate;
+  padding: clamp(1.15rem, 4.6vw, 2rem);
+  border-radius: 1.65rem 1.65rem 3.15rem 1.65rem;
+  border: 1px solid var(--premium-border) !important;
+  background:
+    linear-gradient(180deg, rgba(8, 15, 32, .38) 0%, rgba(8, 15, 32, .24) 24%, rgba(8, 15, 32, .78) 64%, #080f20 100%),
+    linear-gradient(90deg, rgba(6, 14, 28, .5), transparent 90%),
+    url("images/premium/daily-verse-sunrise.webp") center right / cover no-repeat,
+    #132844 !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .28) !important;
+}
+.adpel-premium #home.app-home-refined .app-verse-card::after { content: none; }
+.adpel-premium #verse-day-title {
+  display: flex; align-items: center; gap: .5rem;
+  font-size: .78rem;
+  letter-spacing: .105em;
+  color: #f2d8a1;
+  margin-bottom: .9rem;
+  font-weight: 750;
+}
+.adpel-premium #home.app-home-refined .app-verse-card blockquote {
+  color: #fff;
+  max-width: 38rem;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: clamp(1.26rem, 5.2vw, 1.95rem);
+  font-weight: 650;
+  line-height: 1.44;
+  letter-spacing: -.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 10px rgba(0,0,0,.45);
+}
+.adpel-premium #home.app-home-refined .app-verse-card__footer {
+  margin-top: 1.05rem; flex-wrap: wrap; align-items: flex-start;
+  flex-direction: column; justify-content: flex-start; gap: .9rem;
+}
+.adpel-premium #verse-ref { color: #f2d8a1; font-size: .94rem; line-height: 1.4; letter-spacing: 0; }
+.adpel-premium #home.app-home-refined .app-verse-card__footer .app-hero-action,
+.adpel-premium .app-hero-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: .8rem;
+  width: fit-content; max-width: 100%; min-height: 48px;
+  padding: .72rem 1.15rem;
+  border: 0; border-radius: 999px;
+  color: #101925 !important;
+  background: #e2bd83 !important;
+  font-size: .98rem; font-weight: 750; line-height: 1.35;
+  text-align: left; text-decoration: none;
+  overflow-wrap: anywhere;
+  box-shadow: 0 5px 18px rgba(0,0,0,.19);
+  transition: background var(--premium-transition);
+}
+.adpel-premium .app-hero-action i { flex: 0 0 auto; font-size: .9em; }
+.adpel-premium .app-hero-action[aria-disabled="true"] {
+  opacity: .65; cursor: default; pointer-events: none;
+}
+.adpel-premium #home.app-home-refined .app-home-section-heading h2 {
+  font-size: clamp(1.15rem, 4.3vw, 1.38rem);
+  font-weight: 740; letter-spacing: -.028em;
+}
+.adpel-premium #home.app-home-refined .app-home-section-heading button {
+  color: var(--premium-blue-light) !important;
+  font-size: .88rem;
+  flex-shrink: 0;
+}
+.adpel-premium #home.app-home-refined #continue-grid .app-home-resume {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: .9rem;
+  text-align: left; width: 100%; min-height: 90px;
+  padding: .8rem .85rem;
+  border: 1px solid var(--premium-border) !important;
+  border-radius: 1.3rem;
+  background: linear-gradient(120deg, #132940, #0f1d32) !important;
+  color: var(--premium-text);
+  box-shadow: none !important;
+}
+.app-home-resume__ring {
+  display: grid; place-items: center;
+  width: 58px; height: 58px; flex: 0 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--premium-blue-light) 0 var(--course-progress, 0%), #2c4161 var(--course-progress, 0%) 100%);
+}
+.app-home-resume__ring > span {
+  display: grid; place-items: center; width: 48px; height: 48px;
+  background: #13263c; border-radius: 50%;
+  font-size: .9rem; font-weight: 780; color: var(--premium-text);
+}
+.app-home-resume__copy { min-width: 0; display: grid; gap: .35rem; overflow-wrap: anywhere; }
+.app-home-resume__copy strong { font-size: 1.02rem; font-weight: 730; line-height: 1.4; }
+.app-home-resume__copy small { font-size: .85rem; color: var(--premium-muted); }
+.app-home-resume > i { color: var(--premium-blue-light); font-size: 1rem; }
+
+.adpel-premium #home.app-home-refined .home-next-event-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  background: radial-gradient(ellipse at 100% 100%, rgba(212, 180, 126, .14), transparent 42%), linear-gradient(135deg, #152c48, #101f35) !important;
+  border: 1px solid var(--premium-border) !important;
+  border-radius: 1.25rem 1.25rem 2.1rem 1.25rem !important;
+  padding: .9rem; gap: .8rem;
+}
+.adpel-premium .home-next-event-card__date {
+  background: #1d3a60;
+  color: #f2d8a1;
+  border-radius: 1.05rem;
+  box-shadow: none;
+}
+.adpel-premium .home-next-event-card__date small { color: #f2d8a1; }
+.adpel-premium .home-next-event-card__title { font-size: 1.02rem; white-space: normal; line-height: 1.35; overflow-wrap: anywhere; }
+.adpel-premium .home-next-event-card__meta { font-size: .85rem; color: var(--premium-muted); }
+.adpel-premium .home-next-event-card__meta span { white-space: normal; overflow-wrap: anywhere; }
+.adpel-premium .home-next-event-card__arrow { display: grid; place-items: center; background: transparent; color: var(--premium-blue-light); width: 1.4rem; }
+
+.adpel-premium #home.app-home-refined .app-home-quick-grid { gap: .3rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adpel-premium #home.app-home-refined .app-home-quick-link {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 1.25rem;
+  gap: .45rem; min-height: 74px;
+  padding: .5rem .1rem;
+  font-size: .84rem;
+  line-height: 1.2;
+  box-shadow: none;
+}
+.adpel-premium #home.app-home-refined .app-home-quick-link i {
+  width: 2.85rem; height: 2.85rem; border-radius: 50%;
+  background: #1c3657;
+  color: var(--premium-blue-light);
+  font-size: 1.25rem;
+  border: 1px solid var(--premium-border);
+}
+
+.adpel-premium .app-premium-heading { padding: .2rem .1rem; margin-bottom: 1.1rem; }
+.adpel-premium .app-premium-heading .app-eyebrow {
+  color: var(--premium-gold);
+  font-size: .85rem;
+  letter-spacing: .11em;
+  margin-bottom: .5rem;
+}
+.adpel-premium #word .app-premium-heading h2,
+.adpel-premium #community-hub .app-premium-heading h2 {
+  font-size: clamp(1.85rem, 7vw, 2.55rem);
+  font-weight: 760;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+  max-width: 35rem;
+}
+.app-bible-feature {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 17rem;
+  border: 1px solid var(--premium-border);
+  border-radius: 1.65rem 1.65rem 3.2rem 1.65rem;
+  padding: clamp(1.2rem, 5vw, 2rem);
+  background:
+    linear-gradient(90deg, rgba(7, 15, 29, .86), rgba(7, 15, 29, .35) 75%, rgba(7, 15, 29, .1)),
+    linear-gradient(0deg, rgba(8, 15, 32, .74), transparent 55%),
+    url("images/premium/bible-reading.webp") center right / cover no-repeat,
+    #14263c;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .26);
+}
+.app-bible-feature__copy { max-width: 22rem; }
+.app-bible-feature h3 {
+  font-size: clamp(1.9rem, 6vw, 2.75rem);
+  font-weight: 760;
+  letter-spacing: -.045em;
+  line-height: 1.14;
+  color: #fff !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .4);
+}
+.app-bible-feature p { font-size: 1rem; line-height: 1.5; margin-top: .7rem; color: #f0f4fc; text-shadow: 0 1px 6px #080f20; }
+.app-bible-feature__action { margin-top: 1.25rem; }
+.app-premium-links {
+  width: 100%;
+  margin-top: 1rem;
+  display: grid;
+  gap: 0;
+}
+.app-premium-link {
+  width: 100%; min-height: 74px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .85rem; align-items: center;
+  border-bottom: 1px solid var(--premium-border);
+  padding: .8rem .4rem;
+  background: transparent;
+  color: var(--premium-text) !important;
+  text-align: left; text-decoration: none;
+  transition: background var(--premium-transition);
+}
+.app-premium-link:last-child { border-bottom-color: transparent; }
+.app-premium-link > i:first-child {
+  width: 46px; height: 46px; display: grid; place-items: center;
+  border-radius: 50%; background: #1b3658;
+  color: var(--premium-blue-light); font-size: 1.2rem;
+}
+.app-premium-link > span { min-width: 0; overflow-wrap: anywhere; }
+.app-premium-link > span > strong { display: block; font-size: 1.06rem; font-weight: 740; line-height: 1.32; }
+.app-premium-link > span > small { display: block; font-size: .91rem; color: var(--premium-muted); margin-top: .25rem; line-height: 1.35; }
+.app-premium-link > i:last-child { color: var(--premium-blue-light); }
+.app-premium-link .tutor-beta-badge { font-size: .62rem; vertical-align: middle; }
+
+.adpel-premium .app-premium-section-title { font-size: 1.35rem; font-weight: 750; letter-spacing: -.02em; margin-bottom: 1rem; }
+.adpel-premium #community-agenda { scroll-margin-top: 5rem; }
+.adpel-premium .app-agenda-feature {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  background: linear-gradient(145deg, #142c45, #0f1f32);
+  border: 1px solid var(--premium-border);
+  padding: 1rem;
+  border-radius: 1.5rem 1.5rem 2.5rem 1.5rem;
+  box-shadow: none;
+}
+.app-agenda-feature__image { grid-column: 1 / -1; margin: 0; width: 100%; overflow: hidden; border-radius: 1.15rem 1.15rem 2.2rem 1.15rem; }
+.app-agenda-feature__image[hidden] { display: none; }
+.app-agenda-feature__image img {
+  display: block; width: 100%; height: auto;
+  aspect-ratio: 2 / 1; object-fit: cover; content-visibility: visible;
+  background: #152b43;
+}
+.adpel-premium .app-agenda-feature .agenda-v2-next__date {
+  background: #1d3b63;
+  color: #f4d7a0;
+  box-shadow: none; border-radius: 1rem;
+}
+.adpel-premium .app-agenda-feature .agenda-v2-next__content h3 {
+  font-size: clamp(1.23rem, 4.4vw, 1.6rem);
+  line-height: 1.25; font-weight: 760; overflow-wrap: anywhere;
+}
+.adpel-premium .agenda-v2-kicker { color: var(--premium-gold); }
+.adpel-premium .app-agenda-feature .agenda-v2-next__meta {
+  display: grid;
+  gap: .38rem;
+  font-size: .9rem; color: var(--premium-muted);
+  line-height: 1.45;
+}
+.adpel-premium .agenda-v2-next__meta span { min-width: 0; overflow-wrap: anywhere; align-items: baseline; }
+.adpel-premium .agenda-v2-next__meta i { color: var(--premium-blue-light); }
+.adpel-premium .app-agenda-feature .agenda-v2-next__action,
+.adpel-premium .agenda-attendance-button {
+  grid-column: 1 / -1;
+  display: flex; justify-content: center; align-items: center;
+  width: 100%; min-height: 48px; padding: .75rem 1rem;
+  border: 0; border-radius: 999px;
+  font-size: .98rem; font-weight: 750;
+  background: var(--premium-blue); color: #fff;
+  gap: .7rem; text-align: center; line-height: 1.35;
+}
+.adpel-premium .agenda-attendance-button.is-confirmed {
+  background: #174636;
+  color: #d0fae2;
+  border: 1px solid #39745f;
+}
+.adpel-premium .agenda-v2-calendar { background: transparent; }
+.adpel-premium .agenda-v2-section-heading h3 { font-size: 1.25rem; }
+.adpel-premium .agenda-v2-months { padding: .25rem .2rem .45rem; }
+.adpel-premium .agenda-v2-year { color: var(--premium-muted); font-size: .82rem; }
+.adpel-premium .agenda-v2-months button { min-height: 44px; font-size: .9rem; color: var(--premium-muted); }
+.adpel-premium .agenda-v2-months button.is-active { background: var(--premium-blue); color: white; }
+.adpel-premium .agenda-v2-list { background: transparent; border: 0; border-radius: 0; }
+.adpel-premium .agenda-v2-row {
+  background: transparent;
+  border-bottom: 1px solid var(--premium-border);
+  min-height: 76px; padding: .75rem .2rem;
+}
+.adpel-premium .agenda-v2-row__date { background: #172f4c; color: var(--premium-text); border-radius: .9rem; }
+.adpel-premium .agenda-v2-row__main > strong { font-size: 1rem; white-space: normal; overflow-wrap: anywhere; }
+.adpel-premium .agenda-v2-row__main em { color: var(--premium-muted); font-size: .84rem; }
+.adpel-premium .agenda-v2-sheet__panel { background: linear-gradient(180deg, #152d48, var(--premium-bg)); }
+.adpel-premium .agenda-v2-sheet__close { min-width: 44px; min-height: 44px; }
+.adpel-premium .agenda-v2-sheet__info strong,
+.adpel-premium .agenda-v2-sheet__description p { font-size: .98rem; overflow-wrap: anywhere; }
+.adpel-premium .agenda-v2-alert p { font-size: .9rem; }
+.adpel-premium .agenda-v2-more { min-height: 44px; font-size: .9rem; border-radius: 999px; }
+
+@media (min-width: 768px) {
+  .adpel-premium #home.app-home-refined .app-verse-card { min-height: 20rem; }
+  .adpel-premium #home.app-home-refined .app-verse-card__footer { flex-direction: row; align-items: center; }
+  .app-bible-feature { min-height: 20rem; }
+  .app-premium-links--compact { grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 1.3rem; }
+  .app-premium-links--compact .app-premium-link { border-bottom: 1px solid var(--premium-border); }
+  .adpel-premium .app-agenda-feature__image img { max-height: 19rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .adpel-premium .app-premium-link:hover { background: rgba(65, 122, 245, .075); }
+  .adpel-premium .app-hero-action:not([aria-disabled="true"]):hover { background: #f1d19b !important; }
+  .adpel-premium .app-agenda-feature .agenda-v2-next__action:hover { background: #2455b7; color: white; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-premium-link, .app-hero-action, .app-home-resume, .app-bottom-nav__item { transition: none !important; }
+}
