@@ -136,6 +136,7 @@ async function initAuth() {
       if(previousUserId!==uid){
         if(previousUserId&&typeof closeCourseModal==='function')closeCourseModal();
         if(typeof resetLibrarySession==='function')resetLibrarySession();
+        if(typeof resetCommunitySession==='function')resetCommunitySession();
         updateAuthUI(true,{skipSectionLoad:true,skipJourneyInit:true});
         if(previousUserId&&typeof navigateTo==='function'&&typeof currentSection!=='undefined'&&['courses','library','certificate','profile','community','tutor','pulpito'].includes(currentSection))navigateTo('home');
       }
@@ -173,6 +174,7 @@ async function initAuth() {
       setAuthSessionUser(null);
       if(typeof closeCourseModal==='function')closeCourseModal();
       if(typeof resetLibrarySession==='function')resetLibrarySession();
+      if(typeof resetCommunitySession==='function')resetCommunitySession();
       if (window.ADPELJourney?.resetSession) window.ADPELJourney.resetSession();
       if (typeof hidePushPermissionPrompt === 'function') {
         hidePushPermissionPrompt(false);

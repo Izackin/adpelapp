@@ -24,6 +24,7 @@ function navigateTo(section, options) {
   });
   const changed = currentSection !== section;
   if (changed && typeof closeLibraryBook === 'function') closeLibraryBook({ restoreFocus: false });
+  if (changed && currentSection === 'community' && typeof closeCommunityImageViewer === 'function') closeCommunityImageViewer({restoreFocus:false});
   target.classList.remove('hidden');
   currentSection = section;
   if (navigationOptions.updateHistory !== false) {

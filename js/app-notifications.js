@@ -687,6 +687,7 @@ function openNotificationTarget(notification) {
 function openCommunityPostNotification(postId) {
   if (!postId || typeof navigateTo !== 'function') return;
   navigateTo('community');
+  if (typeof setCommunityFilter === 'function') setCommunityFilter('all');
   var attempts = 0;
   var scrollToCommunityPost = function() {
     attempts += 1;
