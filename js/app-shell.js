@@ -21,7 +21,7 @@
     'community-hub': 'community-hub',
     community: 'community-hub',
     more: 'more',
-    library: 'more',
+    library: 'learn',
     cofres: 'more',
     ranking: 'more',
     profile: 'more'

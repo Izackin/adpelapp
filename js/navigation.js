@@ -23,6 +23,7 @@ function navigateTo(section, options) {
     if (el) el.classList.add('hidden');
   });
   const changed = currentSection !== section;
+  if (changed && typeof closeLibraryBook === 'function') closeLibraryBook({ restoreFocus: false });
   target.classList.remove('hidden');
   currentSection = section;
   if (navigationOptions.updateHistory !== false) {
@@ -115,7 +116,8 @@ function initModalInteractions() {
     'course-modal',
     'oferta-modal',
     'contribution-modal',
-    'certificate-view-modal'
+    'certificate-view-modal',
+    'library-book-modal'
   ];
 
   modalIds.forEach((modalId) => {
@@ -148,7 +150,8 @@ function closeModalById(modalId) {
     'course-modal': 'closeCourseModal',
     'oferta-modal': 'closeOfertaModal',
     'contribution-modal': 'closeContributionModal',
-    'certificate-view-modal': 'closeCertificateViewModal'
+    'certificate-view-modal': 'closeCertificateViewModal',
+    'library-book-modal': 'closeLibraryBook'
   };
   const closerName = closers[modalId];
 
