@@ -410,6 +410,7 @@
     return MEDALS.map(function (medal) {
       var earned = medal.earned(safeProgress);
       var current = medal.field ? Number(safeProgress[medal.field]) || 0 : earned ? 1 : 0;
+      if(medal.field==='streak_days')current=Math.max(current,Number(safeProgress.longest_streak)||0);
       return Object.assign({}, medal, {
         earned: earned,
         current: current,
@@ -430,10 +431,23 @@
   }
 
   function renderJourneyWidgets(progress) {
-    renderJourneyCardPremium(progress);
-    renderJourneyProfilePremium(progress);
-    renderMedalsPremium(progress);
-    renderDailyChallengesPremium(progress ? dailyChallengesCache : []);
+    var info=getUserInfo();
+    var confirmed=progress&&info.isLoggedIn&&info.user&&String(progress.user_id)===String(info.user.id)?progress:null;
+    renderJourneyCardPremium(confirmed);
+    renderJourneyProfilePremium(confirmed);
+    renderDailyChallengesPremium(confirmed ? dailyChallengesCache : []);
+    var levelEl=document.getElementById('profile-cover-level');
+    if(levelEl){
+      levelEl.classList.toggle('hidden',!confirmed);
+      if(confirmed){var level=getLevelInfo(confirmed.xp);levelEl.textContent='Nível '+level.level+' · '+level.title;}
+      else levelEl.textContent='';
+    }
+  }
+
+  function renderCurrentJourney(){
+    var info=getUserInfo();
+    var confirmed=journeySession&&info.user&&journeySession.uid===info.user.id&&journeySession.snapshotDay===journeyDay()?currentProgressCache:null;
+    if(confirmed)renderJourneyWidgets(confirmed);
   }
 
   function goToChallengeTarget(activityType) {
@@ -487,7 +501,7 @@
       '<div class="grid grid-cols-2 md:grid-cols-4 gap-4">',
         metricCard('Nível', level.level + ' - ' + level.title),
         metricCard('XP', safeProgress.xp),
-        metricCard('Sequência', safeProgress.streak_days + ' dia' + (safeProgress.streak_days !== 1 ? 's' : '')),
+        metricCard('Sequência', (Number(safeProgress.streak_days)||0) + ' dia' + (safeProgress.streak_days !== 1 ? 's' : '')),
         metricCard('Pontos', safeProgress.total_points),
       '</div>'
     ].join('');
@@ -533,7 +547,8 @@
       container.innerHTML = '<div class="journey-empty-note">Suas missões diárias estarão disponíveis em breve.</div>';
       return;
     }
-    var list = (challenges || dailyChallengesCache || []).slice(0, 4);
+    var sourceList = challenges || dailyChallengesCache || [];
+    var list = sourceList.filter(function(m){return !m.completed;}).concat(sourceList.filter(function(m){return m.completed;}));
     if (!list.length) {
       container.innerHTML = '<div class="journey-empty-note">Nenhuma missão ativa para seu nível hoje.</div>';
       return;
@@ -558,9 +573,9 @@
             '</div>',
             '<div class="journey-challenge-progress" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '">',
               '<div class="journey-progress-track"><div class="journey-progress-fill" style="width:' + percent + '%"></div></div>',
-              '<span>' + challenge.current_count + '/' + challenge.target_count + '</span>',
+              '<span>' + (Number(challenge.current_count)||0) + '/' + (Number(challenge.target_count)||0) + '</span>',
             '</div>',
-            '<div class="journey-challenge-reward"><i class="fas fa-star"></i> +' + challenge.xp_reward + ' XP</div>',
+            '<div class="journey-challenge-reward"><i class="fas fa-star"></i> +' + (Number(challenge.xp_reward)||0) + ' XP</div>',
           '</div>',
         '</article>'
       ].join('');
@@ -568,7 +583,17 @@
   }
 
   function renderJourneyCardPremium(progress) {
-    var container = document.getElementById('journey-card-content');
+    var container=document.getElementById('journey-card-content');
+    if(!container)return;
+    var info=getUserInfo();
+    var today=progress?Number(dailySummaryCache.completed_count)||0:0;
+    var total=progress?Number(dailySummaryCache.total_count)||dailyChallengesCache.length:0;
+    var status=progress&&total?today+' de '+total+' missões hoje': 'Missões e conquistas';
+    container.innerHTML='<button type="button" onclick="openProfileJourney()" class="journey-more-entry"><span><strong>Minha caminhada</strong><small>'+escapeHtml(status)+'</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>';
+  }
+
+  function renderJourneyProfilePremium(progress) {
+    var container = document.getElementById('profile-journey-dashboard');
     if (!container) return;
     var userInfo = getUserInfo();
     if (!userInfo.isLoggedIn) {
@@ -576,41 +601,45 @@
       return;
     }
 
-    var safeProgress = normalizeProgress(progress || currentProgressCache);
+    if(!progress){
+      container.innerHTML='<div class="journey-empty-note" role="status">Não foi possível consultar sua caminhada agora.<button type="button" class="journey-secondary-action" onclick="ADPELJourney.init()">Atualizar caminhada</button></div>';
+      return;
+    }
+    var safeProgress = normalizeProgress(progress);
     var level = getLevelInfo(safeProgress.xp);
     var nextMedal = getNextMedal(safeProgress);
     var medals = getEarnedMedals(safeProgress);
     var earnedCount = medals.filter(function(medal){return medal.earned;}).length;
-    var avatar = safeImageUrl(safeProgress.avatar || '');
-    var initials = String(safeProgress.user_name || 'M').trim().charAt(0).toUpperCase();
     var currentXp = Number(safeProgress.xp) || 0;
     var progressPoints = level.next ? currentXp + ' de ' + level.next.minXp + ' XP' : currentXp + ' XP';
-    var progressStatus = level.next ? level.progressPercent + '% para o próximo nível' : 'Nível máximo alcançado';
+    var progressStatus = level.next ? level.remainingXp + ' XP para o próximo nível' : 'Nível máximo alcançado';
     var completedCount = Number(dailySummaryCache.completed_count) || 0;
     var totalCount = Number(dailySummaryCache.total_count) || dailyChallengesCache.length;
     var dailyPercent = totalCount ? Math.min(100, Math.round((completedCount / totalCount) * 100)) : 0;
     var remaining = Math.max(0, totalCount - completedCount);
     var dailyMessage = dailySummaryCache.day_completed
-      ? 'Você cumpriu todas as missões e preservou sua sequência.'
+      ? 'Você concluiu as missões de hoje.'
       : remaining === 1
-        ? 'Falta apenas uma missão para completar sua caminhada de hoje.'
+        ? 'Falta uma missão para concluir o dia no app.'
         : remaining > 1
-          ? 'Faltam ' + remaining + ' missões para concluir o dia.'
+          ? 'Faltam ' + remaining + ' missões para concluir o dia no app.'
           : 'Suas missões estão sendo preparadas.';
     var completionPanel = dailySummaryCache.day_completed
       ? [
           '<div class="journey-completion-card">',
             '<div class="journey-completion-icon"><i class="fas fa-check"></i></div>',
-            '<div><p class="app-eyebrow">Dia concluído</p><h4>Caminhada de hoje concluída</h4><span>+' + dailySummaryCache.completion_xp + ' XP recebidos · ' + safeProgress.streak_days + ' dia' + (Number(safeProgress.streak_days) === 1 ? '' : 's') + ' de sequência</span></div>',
+            '<div><p class="app-eyebrow">Dia concluído</p><h4>Caminhada de hoje concluída</h4><span>+' + dailySummaryCache.completion_xp + ' XP recebidos · ' + (Number(safeProgress.streak_days)||0) + ' dia' + (Number(safeProgress.streak_days) === 1 ? '' : 's') + ' de sequência</span></div>',
           '</div>'
         ].join('')
       : '';
 
+    var medalsExpanded=container.querySelector?.('.journey-medal-details')?.open===true;
     container.innerHTML = [
       '<div class="journey-shell">',
+        '<section class="journey-hero-card journey-personal-hero"><div><h3>Minha caminhada</h3><p>Maior sequência: '+Math.max(Number(safeProgress.longest_streak)||0,Number(safeProgress.streak_days)||0)+' dias</p><strong>Nível '+level.level+' · '+escapeHtml(level.title)+'</strong></div></section>',
         '<section class="journey-daily-section journey-daily-section--primary">',
           '<div class="journey-section-head">',
-            '<div><p class="app-eyebrow">Hoje</p><h3>Sua caminhada de hoje</h3></div>',
+            '<div><h3>Sua caminhada de hoje</h3></div>',
             '<strong class="journey-today-count">' + completedCount + ' de ' + totalCount + '</strong>',
           '</div>',
           '<div class="journey-today-progress" role="progressbar" aria-label="Missões concluídas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + dailyPercent + '">',
@@ -623,53 +652,19 @@
             '<div class="journey-empty-note">Carregando missões diárias...</div>',
           '</div>',
         '</section>',
-        '<section class="journey-hero-card">',
-          '<div class="journey-member-row">',
-            '<div class="journey-avatar">',
-              avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(safeProgress.user_name || 'Perfil') + '">' : escapeHtml(initials),
-            '</div>',
-            '<div class="min-w-0">',
-              '<strong>' + escapeHtml(safeProgress.user_name || 'Membro') + '</strong>',
-              '<span class="journey-level-pill">Nível ' + level.level + ' · ' + escapeHtml(level.title) + '</span>',
-            '</div>',
-          '</div>',
-          '<div class="journey-hero-copy">',
-            '<p class="app-eyebrow">Minha Caminhada</p>',
-            '<h3>Seu progresso nasce das ações de cada dia</h3>',
-          '</div>',
-        '</section>',
         '<div class="journey-stats-grid">',
-          '<div class="journey-stat-card"><i class="fas fa-fire"></i><strong>' + safeProgress.streak_days + '</strong><span>Sequência</span><small>dias concluídos</small></div>',
-          '<div class="journey-stat-card"><i class="fas fa-seedling"></i><strong>' + safeProgress.xp + '</strong><span>XP</span><small>ações validadas</small></div>',
-          '<div class="journey-stat-card"><i class="fas fa-layer-group"></i><strong>' + level.level + '</strong><span>' + escapeHtml(level.title) + '</span><small>nível atual</small></div>',
+          '<div class="journey-stat-card"><i class="fas fa-fire"></i><strong>' + (Number(safeProgress.streak_days)||0) + '</strong><span>Sequência</span><small>dias concluídos</small></div>',
+          '<div class="journey-stat-card"><i class="fas fa-seedling"></i><strong>' + (Number(safeProgress.xp)||0) + '</strong><span>XP</span><small>ações validadas</small></div>',
+          '<div class="journey-stat-card"><i class="fas fa-book-bible"></i><strong>' + (Number(safeProgress.bible_chapters)||0) + '</strong><span>Capítulos</span><small>registrados</small></div>',
+          '<div class="journey-stat-card"><i class="fas fa-chart-simple"></i><strong>' + (Number(safeProgress.total_points)||0) + '</strong><span>Pontos</span><small>acumulados</small></div>',
         '</div>',
         '<section class="journey-progress-card">',
           '<div class="journey-progress-summary"><strong>' + escapeHtml(progressPoints) + '</strong><span>' + escapeHtml(progressStatus) + '</span></div>',
-          '<div class="journey-progress-track"><div class="journey-progress-fill" style="width:' + level.progressPercent + '%"></div></div>',
+          '<div class="journey-progress-track" role="progressbar" aria-label="Progresso para o próximo nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+level.progressPercent+'"><div class="journey-progress-fill" style="width:' + level.progressPercent + '%"></div></div>',
           '<div class="journey-next-medal"><span>Próxima medalha</span><strong>' + escapeHtml(nextMedal ? nextMedal.title : 'Todas conquistadas') + '</strong></div>',
         '</section>',
-        '<details class="journey-medal-details"><summary><span>Medalhas</span><strong>' + earnedCount + ' de ' + medals.length + '</strong></summary><div class="journey-medal-summary-grid">' + medals.map(function(medal){return '<div class="journey-medal-summary ' + (medal.earned ? 'is-earned' : '') + '"><i class="fas ' + escapeHtml(medal.icon) + '" aria-hidden="true"></i><div><strong>' + escapeHtml(medal.title) + '</strong><small>' + (medal.earned ? 'Conquistada' : 'Em andamento') + '</small></div></div>';}).join('') + '</div></details>',
-        '<button onclick="navigateTo(&quot;ranking&quot;)" class="journey-secondary-action"><i class="fas fa-ranking-star"></i> Ver ranking</button>',
-      '</div>'
-    ].join('');
-  }
-
-  function renderJourneyProfilePremium(progress) {
-    var container = document.getElementById('profile-journey-content');
-    if (!container) return;
-    var userInfo = getUserInfo();
-    if (!userInfo.isLoggedIn) {
-      container.innerHTML = '';
-      return;
-    }
-    var safeProgress = normalizeProgress(progress || currentProgressCache);
-    var level = getLevelInfo(safeProgress.xp);
-    container.innerHTML = [
-      '<div class="journey-stats-grid">',
-        '<div class="journey-stat-card"><i class="fas fa-layer-group"></i><strong>' + level.level + '</strong><span>' + escapeHtml(level.title) + '</span></div>',
-        '<div class="journey-stat-card"><i class="fas fa-seedling"></i><strong>' + safeProgress.total_points + '</strong><span>Pontos</span></div>',
-        '<div class="journey-stat-card"><i class="fas fa-fire"></i><strong>' + safeProgress.streak_days + '</strong><span>Sequência</span></div>',
-        '<div class="journey-stat-card"><i class="fas fa-chart-line"></i><strong>' + level.progressPercent + '%</strong><span>Evolução</span></div>',
+        '<details class="journey-medal-details" '+(medalsExpanded?'open':'')+'><summary><span>Medalhas</span><strong>' + earnedCount + ' de ' + medals.length + '</strong></summary><div class="journey-medal-summary-grid">' + medals.map(function(medal){return '<div class="journey-medal-summary ' + (medal.earned ? 'is-earned' : '') + '"><i class="fas ' + escapeHtml(medal.icon) + '" aria-hidden="true"></i><div><strong>' + escapeHtml(medal.title) + '</strong><small>' + (medal.earned ? 'Conquistada' : 'Em andamento') + '</small></div></div>';}).join('') + '</div></details>',
+        '<button onclick="navigateTo(&quot;ranking&quot;)" class="journey-secondary-action"><i class="fas fa-ranking-star" aria-hidden="true"></i> Consultar ranking</button>',
       '</div>'
     ].join('');
   }
@@ -737,6 +732,7 @@
     init: initJourney,
     resetSession: resetJourneySession,
     renderJourneyWidgets: renderJourneyWidgets,
+    renderCurrentJourney: renderCurrentJourney,
     renderRanking: renderRankingPremium,
     renderDailyChallenges: renderDailyChallengesPremium,
     goToChallengeTarget: goToChallengeTarget,
