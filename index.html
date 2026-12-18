@@ -179,6 +179,7 @@
 <link rel="stylesheet" href="app-premium.css">
 <link rel="stylesheet" href="course-premium.css">
 <link rel="stylesheet" href="library-premium.css">
+<link rel="stylesheet" href="community-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -426,11 +427,10 @@
 
       <!-- SECT: COMUNIDADE -->
       <section id="community-hub" class="app-hub hidden">
-        <header class="app-hub-header app-premium-heading"><p class="app-eyebrow">Comunidade</p><h2>A vida da igreja, perto de você.</h2></header>
-        <div class="app-premium-links app-premium-links--compact">
-          <button type="button" onclick="document.getElementById('community-agenda')?.scrollIntoView({behavior:'smooth'})" class="app-premium-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span><strong>Agenda</strong><small>Próximos encontros</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-          <button type="button" onclick="navigateTo('community')" class="app-premium-link"><i class="fas fa-comments" aria-hidden="true"></i><span><strong>Publicações</strong><small>Comunidade ADPEL</small></span><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
-        </div>
+        <header class="app-hub-header app-premium-heading"><h2>Comunidade</h2></header>
+        <section class="community-hub-hero" aria-labelledby="community-hub-title">
+          <div class="community-hub-copy"><h3 id="community-hub-title">Juntos na fé</h3><p>Compartilhe testemunhos, pedidos de oração e momentos com a igreja.</p><button type="button" class="learning-primary" onclick="navigateTo('community')">Abrir mural <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
+        </section>
         <div id="community-agenda" class="app-hub-section">
           <h3 class="app-premium-section-title">Agenda da igreja</h3>
           <div id="community-agenda-container" class="space-y-3"><div class="app-home-skeleton" aria-label="Carregando agenda"></div></div>
