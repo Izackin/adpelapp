@@ -2,15 +2,26 @@ window.openModal = function(modalId) {
       var modal = document.getElementById(modalId);
       if (!modal) return;
 
+      var presentation = window.ADPELAuthPresentation;
+      if (presentation?.isAuth(modalId)) {
+        if (!modal.classList.contains('hidden')) return;
+        var other = modalId === 'login-modal' ? 'register-modal' : 'login-modal';
+        if (presentation.busy(other)) return;
+        if (!document.getElementById(other)?.classList.contains('hidden')) window.closeModal(other,{switching:true});
+        if (modal.parentElement !== document.body) document.body.appendChild(modal);
+      }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       modal.setAttribute('aria-hidden', 'false');
       document.body.classList.add('modal-open');
+      if (presentation?.isAuth(modalId)) presentation.opened(modalId);
     };
-    window.closeModal = function(modalId) {
+    window.closeModal = function(modalId, options = {}) {
       var modal = document.getElementById(modalId);
       if (!modal) return;
 
+      var presentation = window.ADPELAuthPresentation;
+      if (presentation?.isAuth(modalId) && (modal.classList.contains('hidden') || (!options.force && presentation.busy(modalId)))) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
       modal.setAttribute('aria-hidden', 'true');
@@ -18,6 +29,7 @@ window.openModal = function(modalId) {
 
       var anotherModalOpen = document.querySelector('#login-modal:not(.hidden), #register-modal:not(.hidden)');
       if (!anotherModalOpen) document.body.classList.remove('modal-open');
+      if (presentation?.isAuth(modalId)) presentation.closed(modalId,options);
     };
     window.toggleSidebar = function() {
       var sidebar = document.getElementById('sidebar');
@@ -38,9 +50,8 @@ window.openModal = function(modalId) {
           document.body.appendChild(modal);
         }
         window.openModal('login-modal');
-        window.setTimeout(function() {
-          var firstInput = document.getElementById('login-email');
-          if (firstInput) firstInput.focus();
+        if (!window.ADPELAuthPresentation) window.setTimeout(function() {
+          document.getElementById('login-email')?.focus();
         }, 50);
       } else {
         console.error('❌ Modal #login-modal não encontrado');
@@ -63,13 +74,8 @@ window.openModal = function(modalId) {
         document.body.appendChild(registerModal);
       }
 
-      window.closeModal('login-modal');
+      if (!window.ADPELAuthPresentation) window.closeModal('login-modal');
       window.openModal('register-modal');
-
-      window.setTimeout(function() {
-        var firstInput = document.getElementById('register-name');
-        if (firstInput) firstInput.focus();
-      }, 50);
     };
     window.showLoginModal = function(event) {
       if (event) {
@@ -77,11 +83,8 @@ window.openModal = function(modalId) {
         event.stopPropagation();
       }
 
-      window.closeModal('register-modal');
+      if (!window.ADPELAuthPresentation) window.closeModal('register-modal');
       window.openModal('login-modal');
-
-      var firstInput = document.getElementById('login-email');
-      if (firstInput) window.setTimeout(function() { firstInput.focus(); }, 50);
     };
     var authLoginBusy = false;
     window.toggleAuthPassword = function(id, button) {
@@ -103,7 +106,7 @@ window.openModal = function(modalId) {
       });
     }
     window.login = async function() {
-      if (authLoginBusy) return;
+      if (authLoginBusy || window.ADPELAuthPresentation?.isResetMode()) return;
       var email = (document.getElementById('login-email')?.value || '').trim();
       // Passwords are opaque: never remove literal substrings or trim them.
       var password = document.getElementById('login-password')?.value || '';
@@ -118,6 +121,7 @@ window.openModal = function(modalId) {
       if (!email || !password) { errorText('Preencha seu e-mail e sua senha.'); return; }
       if (!window.supabaseClient) { errorText('Não foi possível conectar. Recarregue a página.'); return; }
       authLoginBusy = true;
+      window.ADPELAuthPresentation?.setBusy('login-modal',true);
       if (button) { button.disabled=true; button.textContent='Entrando…'; }
       if (message) message.classList.add('hidden');
       var success = false;
@@ -141,6 +145,7 @@ window.openModal = function(modalId) {
       } finally {
         if (!success) {
           authLoginBusy=false;
+          window.ADPELAuthPresentation?.setBusy('login-modal',false);
           if (button) { button.disabled=false;button.textContent='Entrar'; }
         }
       }

@@ -19,6 +19,7 @@
   <script src="utils-notifications.js" defer></script>
   <script src="js/permissions.js" defer></script>
   <script src="auth.js" defer></script>
+  <script src="js/auth-presentation.js" defer></script>
   <script src="utils/date-utils.js" defer></script>
   <script src="spiritual-progress.js" defer></script>
   <script src="js/journey-ranking.js" defer></script>
@@ -182,6 +183,7 @@
 <link rel="stylesheet" href="community-premium.css">
 <link rel="stylesheet" href="journey-premium.css">
 <link rel="stylesheet" href="offerings-premium.css">
+<link rel="stylesheet" href="auth-premium.css">
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
 
@@ -951,117 +953,101 @@
 
   <!-- LOGIN MODAL -->
   <div id="login-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" aria-hidden="true" onclick="if (event.target === this) closeModal('login-modal')">
-    <div id="login-modal-content" class="auth-modal-content animate-fade-in" onclick="event.stopPropagation()">
-      <div class="auth-modal-header">
-        <button type="button" class="auth-close" onclick="closeModal('login-modal')" aria-label="Fechar login"><i class="fas fa-times" aria-hidden="true"></i></button>
-        <div class="auth-header-icon"><i class="fas fa-church" aria-hidden="true"></i></div>
-        <h2 id="login-modal-title" class="text-2xl font-bold">Entrar</h2>
-        <p class="text-adpel-100 text-sm mt-1">Acesse sua conta ADPEL</p>
+    <div id="login-modal-content" class="auth-modal-content auth-premium-panel" onclick="event.stopPropagation()">
+      <div class="auth-premium-hero auth-premium-login-hero">
+        <img src="images/adpel.logo.png" alt="ADPEL" class="auth-premium-logo">
+        <div><strong>Fé. Palavra. Comunhão.</strong><p>Sua igreja, mais perto de você.</p></div>
       </div>
-      <form id="login-form" class="p-6 space-y-4">
-        <div>
-          <label for="login-email" class="block text-sm font-medium mb-1">E-mail</label>
-          <input type="email" id="login-email" autocomplete="username" required class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="seu@email.com">
-        </div>
-        <div>
-          <label for="login-password" class="block text-sm font-medium mb-1">Senha</label>
-          <div class="auth-password-field"><input type="password" id="login-password" autocomplete="current-password" required class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="••••••••"><button type="button" class="auth-password-toggle" aria-controls="login-password" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('login-password',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
-        </div>
-        <div class="flex items-center justify-between">
-          <span></span>
-          <button type="button" onclick="toggleResetPassword(true)" class="text-sm text-adpel-600 hover:underline font-medium">Esqueceu a senha?</button>
-        </div>
-        <div id="login-message-area" role="status" aria-live="polite" class="hidden text-sm text-center p-3 rounded-lg"></div>
-        <div id="reset-password-box" class="hidden space-y-3"><label for="reset-email" class="block text-sm font-medium">Recuperar senha</label>
-          <p class="text-sm text-gray-600">Informe seu email para receber o link de redefinição:</p>
-          <input type="email" id="reset-email" autocomplete="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none text-sm" placeholder="seu@email.com" >
-          <button type="button" onclick="sendPasswordReset()" class="w-full py-2 bg-adpel-100 text-adpel-700 rounded-lg text-sm font-bold hover:bg-adpel-200 transition">Enviar link</button>
-          <button type="button" onclick="toggleResetPassword(false)" class="w-full py-1 text-xs text-gray-500 hover:text-gray-700">Voltar ao login</button>
-        </div>
-        <button type="submit" id="login-submit-btn" class="w-full py-3 bg-adpel-600 text-white rounded-xl font-bold hover:bg-adpel-700 transition">
-          Entrar
-        </button>
-        <p id="login-register-text" class="text-center text-sm text-gray-500">
-          Não tem conta? <button type="button" onclick="showRegisterModal(event)" class="auth-modal-link font-semibold hover:underline">Cadastre-se</button>
-        </p>
-      </form>
-      <div class="px-6 pb-6">
-        <button type="button" onclick="closeModal('login-modal')" class="w-full py-2 border border-gray-300 text-gray-600 rounded-xl hover:bg-gray-50 transition">
-          Cancelar
-        </button>
+      <button type="button" class="auth-close" data-auth-close onclick="closeModal('login-modal')" aria-label="Fechar login"><i class="fas fa-times" aria-hidden="true"></i></button>
+      <div class="auth-premium-body">
+        <div class="auth-premium-heading"><h2 id="login-modal-title" tabindex="-1">Que bom ter você aqui!</h2><p id="login-subtitle">Entre para continuar sua caminhada.</p></div>
+        <form id="login-form" class="auth-premium-form">
+          <div class="auth-premium-field">
+            <label for="login-email">E-mail</label>
+            <input type="email" id="login-email" autocomplete="username" required placeholder="seu@email.com">
+          </div>
+          <div class="auth-premium-field">
+            <label for="login-password">Senha</label>
+            <div class="auth-password-field"><input type="password" id="login-password" autocomplete="current-password" required placeholder="Sua senha"><button type="button" class="auth-password-toggle" aria-controls="login-password" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('login-password',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
+          </div>
+          <button type="button" onclick="toggleResetPassword(true)" class="auth-premium-forgot">Esqueci minha senha</button>
+          <div id="login-message-area" role="status" aria-live="polite" class="hidden auth-login-message"></div>
+          <button type="submit" id="login-submit-btn" class="auth-premium-primary">Entrar</button>
+          <div id="login-register-text" class="auth-premium-join">
+            <p>Ainda não tem conta?</p>
+            <button type="button" onclick="showRegisterModal(event)" class="auth-premium-secondary">Criar minha conta <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+          </div>
+          <button type="button" onclick="closeModal('login-modal')" class="auth-premium-link">Continuar como visitante</button>
+        </form>
+        <form id="reset-password-box" class="auth-premium-form hidden">
+          <p class="auth-premium-description">Informe o e-mail usado no cadastro para solicitar o link de redefinição.</p>
+          <div class="auth-premium-field"><label for="reset-email">E-mail</label><input type="email" id="reset-email" autocomplete="email" required placeholder="seu@email.com"></div>
+          <div id="reset-message-area" role="status" aria-live="polite" class="auth-premium-message hidden"></div>
+          <button type="submit" id="reset-submit-btn" class="auth-premium-primary">Solicitar link</button>
+          <button type="button" onclick="toggleResetPassword(false)" class="auth-premium-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao login</button>
+        </form>
       </div>
     </div>
   </div>
 
   <!-- REGISTER MODAL -->
   <div id="register-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="register-modal-title" aria-hidden="true" onclick="if (event.target === this) closeModal('register-modal')">
-    <div id="register-modal-content" class="auth-modal-content animate-fade-in" onclick="event.stopPropagation()">
-      <div class="auth-modal-header">
-        <button type="button" class="auth-close" onclick="closeModal('register-modal')" aria-label="Fechar cadastro"><i class="fas fa-times" aria-hidden="true"></i></button>
-        <div class="auth-header-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
-        <h2 id="register-modal-title" class="text-2xl font-bold">Criar conta</h2>
-        <p class="text-adpel-100 text-sm mt-1">Junte-se à família ADPEL</p>
+    <div id="register-modal-content" class="auth-modal-content auth-premium-panel" onclick="event.stopPropagation()">
+      <div class="auth-premium-hero auth-premium-register-hero">
+        <img src="images/adpel.logo.png" alt="ADPEL" class="auth-premium-logo">
+        <div><strong>Um novo passo na sua caminhada.</strong><p>Faça parte da família ADPEL.</p></div>
       </div>
-      <form id="register-form" class="p-6 space-y-4">
-        <div>
-          <label for="register-name" class="block text-sm font-medium mb-1">Nome Completo</label>
-          <input type="text" id="register-name" autocomplete="name" maxlength="120" required class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="Seu nome">
+      <button type="button" class="auth-close" data-auth-close onclick="closeModal('register-modal')" aria-label="Fechar cadastro"><i class="fas fa-times" aria-hidden="true"></i></button>
+      <div class="auth-premium-body">
+        <div class="auth-premium-heading"><h2 id="register-modal-title" tabindex="-1">Crie sua conta</h2><p id="register-subtitle">Comece com seus dados de acesso.</p></div>
+        <div id="register-progress" class="auth-premium-steps" aria-label="Etapas do cadastro">
+          <span data-register-indicator="1" aria-current="step"><span class="auth-step-number">1</span><span>Conta</span></span>
+          <span data-register-indicator="2"><span class="auth-step-number">2</span><span>Congregação</span></span>
+          <span data-register-indicator="3"><span class="auth-step-number">3</span><span>Privacidade</span></span>
         </div>
-        <div>
-          <label for="register-email" class="block text-sm font-medium mb-1">E-mail</label>
-          <input type="email" id="register-email" autocomplete="email" required class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="seu@email.com">
-        </div>
-        <div>
-          <label for="register-congregation" class="block text-sm font-medium mb-1">Congregação</label>
-          <select id="register-congregation" required class="w-full px-4 py-3 rounded-xl bg-slate-800 text-white border border-slate-600">
-            <option value="">Selecione sua congregação</option>
-            <option value="adpel-santo-andre">ADPEL SANTO ANDRÉ</option>
-          </select>
-        </div>
-        <div>
-          <label for="register-kind" class="block text-sm font-medium mb-1">Como você participa?</label>
-          <select id="register-kind" required class="w-full px-4 py-3 rounded-xl bg-slate-800 text-white border border-slate-600">
-            <option value="">Selecione</option><option value="membro">Sou membro</option><option value="visitante">Sou visitante</option>
-          </select>
-        </div>
-        <div>
-          <label for="register-whatsapp" class="block text-sm font-medium mb-1">WhatsApp com DDD</label>
-          <input type="tel" id="register-whatsapp" required maxlength="22" autocomplete="tel" inputmode="tel" class="w-full px-4 py-3 rounded-xl outline-none" placeholder="(62) 99999-9999">
-        </div>
-        <div>
-          <label for="register-birth-date" class="block text-sm font-medium mb-1">Data de nascimento (opcional)</label>
-          <input type="date" id="register-birth-date" autocomplete="bday" class="w-full px-4 py-3 rounded-xl outline-none">
-        </div>
-        <div class="auth-privacy-note space-y-3 text-sm">
-          <h3>Privacidade e acolhimento</h3><p>Seus dados cadastrais serão usados pela administração da congregação para gestão e acolhimento, ao criar sua conta. A declaração de membro será validada pela igreja. Os dados não serão publicados no perfil.</p>
-          <label class="flex items-start gap-2"><input id="register-privacy-ack" type="checkbox" required class="mt-1 shrink-0"><span>Li e concordo com o registro dessas informações para essa finalidade.</span></label>
-          <label class="flex items-start gap-2"><input id="register-contact-allowed" type="checkbox" class="mt-1 shrink-0"><span>Autorizo contato pelo WhatsApp para acolhimento e acompanhamento (opcional; somente maiores de 18 anos com data informada).</span></label>
-          <p class="text-xs">Se você for menor de idade, faça o cadastro com autorização de seu responsável.</p>
-        </div>
-        <div>
-          <label for="register-password" class="block text-sm font-medium mb-1">Senha</label>
-          <div class="auth-password-field"><input type="password" id="register-password" autocomplete="new-password" required minlength="6" class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="Mínimo 6 caracteres"><button type="button" class="auth-password-toggle" aria-controls="register-password" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('register-password',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
-        </div>
-        <div>
-          <label for="register-confirm" class="block text-sm font-medium mb-1">Confirmar Senha</label>
-          <div class="auth-password-field"><input type="password" id="register-confirm" autocomplete="new-password" required class="w-full px-4 py-3 rounded-xl focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none" placeholder="Repita a senha"><button type="button" class="auth-password-toggle" aria-controls="register-confirm" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('register-confirm',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
-        </div>
-        <button type="submit" class="w-full py-3 bg-adpel-600 text-white rounded-xl font-bold hover:bg-adpel-700 transition">
-          Criar Conta
-        </button>
-        <p class="text-center text-sm text-gray-500">
-          Já tem conta? <button type="button" onclick="showLoginModal(event)" class="auth-modal-link font-semibold hover:underline">Faça login</button>
-        </p>
-      </form>
-      <div class="px-6 pb-6">
-        <button type="button" onclick="closeModal('register-modal')" class="w-full py-2 border border-gray-300 text-gray-600 rounded-xl hover:bg-gray-50 transition">
-          Cancelar
-        </button>
+        <form id="register-form" class="auth-premium-form">
+          <div data-register-step="1" class="auth-premium-fields">
+            <div class="auth-premium-field"><label for="register-name">Nome completo</label><input type="text" id="register-name" autocomplete="name" minlength="2" maxlength="120" required placeholder="Seu nome completo"></div>
+            <div class="auth-premium-field"><label for="register-email">E-mail</label><input type="email" id="register-email" autocomplete="email" required placeholder="seu@email.com"></div>
+            <div class="auth-premium-field"><label for="register-password">Senha</label><div class="auth-password-field"><input type="password" id="register-password" autocomplete="new-password" required minlength="6" aria-describedby="register-password-help" placeholder="Mínimo 6 caracteres"><button type="button" class="auth-password-toggle" aria-controls="register-password" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('register-password',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div><small id="register-password-help">Escolha uma senha de pelo menos 6 caracteres.</small></div>
+            <div class="auth-premium-field"><label for="register-confirm">Confirmar senha</label><div class="auth-password-field"><input type="password" id="register-confirm" autocomplete="new-password" required minlength="6" placeholder="Repita a senha"><button type="button" class="auth-password-toggle" aria-controls="register-confirm" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('register-confirm',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div></div>
+          </div>
+          <div data-register-step="2" class="auth-premium-fields hidden">
+            <div class="auth-premium-field"><label for="register-congregation">Congregação</label><select id="register-congregation" required><option value="">Selecione sua congregação</option><option value="adpel-santo-andre">ADPEL SANTO ANDRÉ</option></select></div>
+            <div class="auth-premium-field"><label for="register-kind">Como você participa?</label><select id="register-kind" required><option value="">Selecione</option><option value="membro">Sou membro</option><option value="visitante">Sou visitante</option></select><small>A declaração de membro será validada pela igreja.</small></div>
+            <div class="auth-premium-field"><label for="register-whatsapp">WhatsApp com DDD</label><input type="tel" id="register-whatsapp" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="(62) 99999-9999"></div>
+            <div class="auth-premium-field"><label for="register-birth-date">Data de nascimento <span>(opcional)</span></label><input type="date" id="register-birth-date" autocomplete="bday"></div>
+          </div>
+          <div data-register-step="3" class="auth-premium-fields hidden">
+            <div class="auth-privacy-note auth-premium-privacy">
+              <h3><i class="fas fa-lock" aria-hidden="true"></i> Privacidade e acolhimento</h3><p>Seus dados cadastrais serão usados pela administração da congregação para gestão e acolhimento, ao criar sua conta. A declaração de membro será validada pela igreja. Os dados não serão publicados no perfil.</p>
+              <label class="auth-premium-check"><input id="register-privacy-ack" type="checkbox" required><span>Li e concordo com o registro dessas informações para essa finalidade.</span></label>
+              <label class="auth-premium-check"><input id="register-contact-allowed" type="checkbox"><span>Autorizo contato pelo WhatsApp para acolhimento e acompanhamento (opcional; somente maiores de 18 anos com data informada).</span></label>
+              <p id="register-contact-note" class="auth-premium-description">Se você for menor de idade, faça o cadastro com autorização de seu responsável.</p>
+            </div>
+          </div>
+          <div id="register-message-area" role="status" aria-live="polite" class="auth-premium-message hidden"></div>
+          <div class="auth-premium-step-actions">
+            <button type="button" id="register-back-btn" onclick="window.ADPELAuthPresentation.back()" class="auth-premium-secondary hidden"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</button>
+            <button type="submit" id="register-submit-btn" class="auth-premium-primary">Continuar</button>
+          </div>
+          <p class="auth-premium-switch">Já tem conta? <button type="button" onclick="showLoginModal(event)" class="auth-premium-link">Entrar</button></p>
+        </form>
+        <section id="register-result" class="auth-premium-result hidden" aria-live="polite">
+          <div class="auth-premium-result-icon"><i id="register-result-icon" class="fas fa-check" aria-hidden="true"></i></div>
+          <p id="register-result-copy"></p>
+          <div id="register-result-connected" class="auth-premium-result-actions hidden">
+            <button type="button" onclick="window.ADPELAuthPresentation.explore('word')" class="auth-premium-destination"><i class="fas fa-book-open" aria-hidden="true"></i><span><strong>Palavra</strong><small>Bíblia e Harpa Cristã</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" onclick="window.ADPELAuthPresentation.explore('learn')" class="auth-premium-destination"><i class="fas fa-graduation-cap" aria-hidden="true"></i><span><strong>Aprender</strong><small>Cursos e biblioteca</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" onclick="window.ADPELAuthPresentation.explore('community-hub')" class="auth-premium-destination"><i class="fas fa-people-group" aria-hidden="true"></i><span><strong>Comunidade</strong><small>Agenda e comunhão</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+            <button type="button" onclick="window.ADPELAuthPresentation.explore('home')" class="auth-premium-primary">Ir para o início</button>
+          </div>
+          <button type="button" id="register-result-login" onclick="showLoginModal(event)" class="auth-premium-primary hidden">Voltar ao login</button>
+        </section>
       </div>
     </div>
   </div>
 
-  
   <footer class="bg-white border-t border-gray-200 mt-auto">
     <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row justify-between items-center">
