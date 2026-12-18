@@ -31,6 +31,13 @@ function openProfileJourney(){
   if(currentProfileUserInfo?.user?.id!==info.user.id)renderProfile(info);
   setProfileTab('journey');
 }
+function openProfileOfferings(){
+  const info=getCurrentUserInfo();
+  if(!info.isLoggedIn){openModal('login-modal');return;}
+  navigateTo('profile');
+  if(currentProfileUserInfo?.user?.id!==info.user?.id)renderProfile(info);
+  setProfileTab('offerings');
+}
 function openProfilePrivacy(){
   const info=getCurrentUserInfo();
   if(!info.isLoggedIn){openModal('login-modal');return;}
@@ -765,7 +772,7 @@ async function renderProfileOfferings(userInfo) {
           '<div>',
             '<p class="app-eyebrow">Contribuições</p>',
             '<h3><i class="fas fa-heart"></i> Minhas ofertas</h3>',
-            '<p>Até 100 contribuições mais recentes disponíveis no histórico.</p>',
+            '<p>Até 100 registros mais recentes. A confirmação bancária deve ser conferida separadamente.</p>',
           '</div>',
           '<button onclick="openOfferingReportModal()" class="profile-inline-action"><i class="fas fa-file-lines"></i> Relatório</button>',
         '</div>',
@@ -782,7 +789,7 @@ async function renderProfileOfferings(userInfo) {
         '</div>',
         '<div class="profile-offering-list">',
           '<h4>Últimas ofertas</h4>',
-          latest.length ? latest.map(offeringHistoryItem).join('') : '<p class="profile-muted-box">Nenhuma oferta confirmada ainda.</p>',
+          latest.length ? latest.map(offeringHistoryItem).join('') : '<p class="profile-muted-box">Nenhuma oferta registrada ainda.</p>',
         '</div>',
         '<div class="profile-offering-list">',
           '<h4>Cofres ajudados</h4>',
@@ -825,7 +832,7 @@ function openOfferingReportModal() {
     '<div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">',
       '<div class="bg-gradient-to-r from-green-700 to-emerald-500 p-6 text-white">',
         '<h3 class="text-2xl font-bold flex items-center gap-2"><i class="fas fa-file-lines"></i> Relatório de ofertas</h3>',
-        '<p class="text-green-100 text-sm mt-1">Resumo das contribuições disponíveis no histórico (até 100).</p>',
+        '<p class="text-green-100 text-sm mt-1">Resumo de até 100 registros disponíveis, não um comprovante bancário.</p>',
       '</div>',
       '<div class="p-6 space-y-4" id="offering-report-print-area">',
         '<div><p class="text-xs text-gray-500">Nome</p><p class="font-bold text-gray-900">' + name + '</p></div>',
@@ -858,6 +865,7 @@ function printOfferingReport() {
 Object.assign(window, {
   openProfileJourney,
   openProfilePrivacy,
+  openProfileOfferings,
   resetProfileSession,
   loadProfileData,
   renderProfile,

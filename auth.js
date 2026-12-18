@@ -82,6 +82,8 @@ function setAuthSessionUser(user){
     window.ADPELPulpito?.sessionChanged(next?.id || null);
     if (accountChanged) {
       window.resetProfileSession?.();
+      window.resetOfferingSession?.();
+      window.resetCofresSession?.();
       window.ADPELJourney?.resetSession?.();
       window.ADPELJourney?.renderJourneyWidgets?.(null);
       window.ADPELRanking?.sessionChanged();

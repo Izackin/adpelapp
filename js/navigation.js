@@ -48,6 +48,7 @@ function navigateTo(section, options) {
 
 function loadSectionData(section) {
   if (section === 'pulpito') return window.ADPELPulpito?.activate();
+  if(section==='cofres'&&typeof loadCofresData==='function')return loadCofresData();
   // Home and agenda share a session-aware in-flight loader.
   if (section === 'home' || section === 'community-hub') return loadHomeData();
   const info = getCurrentUserInfo();
