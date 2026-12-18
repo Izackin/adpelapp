@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ADPEL Bíblia">
-  <title>Bíblia ADPEL 2.0</title>
+  <title>Bíblia Sagrada | ADPEL</title>
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
@@ -22,62 +22,74 @@
   <script src="js/bible-references.js" defer></script>
   <script src="js/bible.js?v=bible-2.4-reading-tutor" defer></script>
   <script src="js/app-shell.js" defer></script>
+  <script src="js/reader-presentation.js" defer></script>
   <link rel="stylesheet" href="bible.css?v=2.4-reading-tutor">
   <link rel="stylesheet" href="app-shell.css">
-  <style>
-    body { font-family: Inter, sans-serif; background: #020617; color: #e2e8f0; }
-    .pergaminho { background: #fffaf0; border: 1px solid #dfd3bc; color: #24170f; font-family: 'Playfair Display', serif; }
-    .chapter-btn { min-width: 2.5rem; height: 2.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; border: 1px solid rgba(255,255,255,.12); background: rgba(30,41,59,.8); color: #e2e8f0; font-size: .8rem; font-weight: 700; }
-    .chapter-btn.active { border-color: #2563eb; background: #2563eb; color: white; }
-  </style>
   <link rel="stylesheet" href="app-premium.css">
+  <link rel="stylesheet" href="reader-premium.css">
 </head>
-<body class="min-h-screen antialiased" data-app-context="word">
-  <header class="sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-slate-900/95 px-4 py-3 backdrop-blur">
-    <div class="flex items-center gap-3">
-      <a href="index.html" class="flex h-11 w-11 items-center justify-center rounded-full text-slate-300 hover:bg-white/10" aria-label="Voltar para início"><i class="fas fa-arrow-left"></i></a>
-      <div><h1 class="font-bold text-white">Bíblia ADPEL</h1><p class="text-xs text-amber-400">Leitura e estudo pessoal</p></div>
+<body class="adpel-premium adpel-reader min-h-screen antialiased" data-app-context="word" data-reader-kind="bible">
+  <header class="reader-topbar">
+    <div class="reader-topbar-inner">
+      <a href="index.html#word" class="reader-icon-button" aria-label="Voltar à Palavra"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
+      <div class="reader-brand"><h1>Bíblia Sagrada</h1><a href="index.html#word">ADPEL · Palavra</a></div>
+      <button type="button" class="reader-pill reader-focus-button" data-reader-focus aria-pressed="false"><i class="fas fa-book-open" aria-hidden="true"></i><span>Modo foco</span></button>
+      <button type="button" onclick="toggleFullscreen()" class="reader-icon-button" aria-label="Alternar tela cheia" title="Tela cheia"><i class="fas fa-expand" aria-hidden="true"></i></button>
     </div>
-    <button onclick="toggleFullscreen()" class="flex h-11 w-11 items-center justify-center rounded-full text-slate-300 hover:bg-white/10" aria-label="Alternar tela cheia"><i class="fas fa-expand"></i></button>
   </header>
 
-  <main id="bible-reader" class="mx-auto flex min-h-[calc(100vh-68px)] w-full max-w-6xl flex-col gap-4 p-3 md:p-6">
-    <section class="flex flex-col gap-3 rounded-2xl border border-white/10 bg-slate-900/75 p-3 shadow-xl md:p-4">
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="bible-book-select" class="min-h-11 min-w-[150px] flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white" aria-label="Livro bíblico"><option>Carregando livros...</option></select>
-        <div class="relative min-w-[210px] flex-1">
-          <i class="fas fa-search absolute left-3 top-3.5 text-xs text-slate-500"></i>
-          <input id="bible-search-input" type="search" class="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 pl-8 pr-3 text-sm text-white" placeholder="João 3:16 ou graça">
-        </div>
-        <button onclick="buscarBiblia()" class="min-h-11 rounded-xl bg-blue-600 px-4 text-white" aria-label="Buscar"><i class="fas fa-search"></i></button>
+  <main id="bible-reader" class="reader-main">
+    <section id="bible-reader-toolbar" class="reader-toolbar" aria-label="Escolher passagem">
+      <div class="reader-location">
+        <label class="reader-book-field" for="bible-book-select">
+          <span class="reader-field-label">Livro</span>
+          <select id="bible-book-select" aria-label="Livro bíblico"><option>Carregando livros...</option></select>
+        </label>
+        <button type="button" id="bible-chapter-toggle" class="reader-chapter-toggle" aria-expanded="false" aria-controls="bible-chapter-selector">
+          <span class="reader-field-label">Capítulo</span>
+          <strong><span id="bible-chapter-summary">—</span><i class="fas fa-chevron-down" aria-hidden="true"></i></strong>
+        </button>
       </div>
-      <div id="bible-chapter-selector" class="flex max-h-28 flex-wrap gap-1 overflow-y-auto" aria-label="Capítulos"></div>
+      <div id="bible-chapter-selector" class="reader-chapter-grid hidden" aria-label="Capítulos"></div>
+      <div class="reader-search-row">
+        <label class="reader-search-field" for="bible-search-input">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input id="bible-search-input" type="search" aria-label="Buscar passagem, palavra ou trecho" placeholder="João 3:16 ou graça">
+        </label>
+        <button type="button" onclick="buscarBiblia()" class="reader-primary-button">Buscar</button>
+      </div>
+      <details class="reader-options">
+        <summary><i class="fas fa-sliders" aria-hidden="true"></i> Versão, fonte e notas <i class="fas fa-chevron-down reader-options-chevron" aria-hidden="true"></i></summary>
+        <div id="bible-reader-options"></div>
+        <button type="button" class="reader-pill reader-theme-button" data-reader-theme aria-pressed="false"><i class="fas fa-sun" aria-hidden="true"></i><span>Tema papel</span></button>
+      </details>
     </section>
 
-    <section id="bible-search-results" class="pergaminho hidden min-h-[55vh] rounded-2xl p-4 shadow-inner md:p-7">
-      <div class="mb-4 flex items-start justify-between border-b border-amber-900/20 pb-4">
-        <div><h2 id="bible-search-title" class="text-xl font-bold">Resultados</h2><p id="bible-search-count" class="text-sm text-amber-900/60"></p></div>
-        <button onclick="voltarLeituraBiblia()" class="rounded-lg bg-amber-100 px-3 py-2 text-sm font-bold text-amber-900"><i class="fas fa-arrow-left"></i> Leitura</button>
+    <section id="bible-search-results" class="reader-paper reader-search-results hidden" aria-label="Resultados da busca">
+      <div class="reader-results-heading">
+        <div><h2 id="bible-search-title">Resultados</h2><p id="bible-search-count" aria-live="polite"></p></div>
+        <button type="button" onclick="voltarLeituraBiblia()" class="reader-pill"><i class="fas fa-arrow-left" aria-hidden="true"></i> Leitura</button>
       </div>
-      <div id="bible-loading" class="hidden py-12 text-center text-amber-900">Buscando versículos...</div>
-      <div id="bible-error" class="hidden py-12 text-center text-red-700"><p id="bible-error-text"></p></div>
-      <div id="bible-empty" class="hidden py-12 text-center text-amber-900/60">Nenhum versículo encontrado.</div>
-      <div id="bible-results" class="grid gap-3 md:grid-cols-2"></div>
+      <div id="bible-loading" class="hidden reader-state" role="status">Buscando versículos...</div>
+      <div id="bible-error" class="hidden reader-state reader-error" role="alert"><p id="bible-error-text"></p><button type="button" class="reader-pill" onclick="buscarBiblia()">Tentar novamente</button></div>
+      <div id="bible-empty" class="hidden reader-state">Nenhum versículo encontrado.</div>
+      <div id="bible-results" class="reader-result-grid"></div>
     </section>
 
-    <section id="bible-page" class="pergaminho relative min-h-[58vh] flex-1 rounded-2xl p-5 shadow-inner md:p-10">
-      <header class="mb-5 border-b border-amber-900/20 pb-4 text-center">
-        <h2 id="bible-current-book" class="font-serif text-2xl font-bold uppercase tracking-wide md:text-3xl">Bíblia Sagrada</h2>
-        <p id="bible-current-chapter" class="mt-1 text-amber-900/70">Carregando...</p>
+    <section id="bible-page" class="reader-paper bible-reading-page">
+      <header class="reader-passage-heading">
+        <div class="reader-passage-icon" aria-hidden="true"><i class="fas fa-book-bible"></i></div>
+        <h2 id="bible-current-book">Bíblia Sagrada</h2>
+        <p id="bible-current-chapter" aria-live="polite">Carregando...</p>
       </header>
       <div id="bible-verses-content"><p class="bible-empty-message">Preparando sua leitura...</p></div>
-      <div id="bible-page-loading" class="absolute inset-0 hidden flex items-center justify-center rounded-2xl bg-[#fffaf0]/90 text-amber-900">Carregando capítulo...</div>
+      <div id="bible-reading-end"></div>
+      <div id="bible-page-loading" class="reader-loading hidden" role="status"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Carregando capítulo...</div>
     </section>
 
-    <nav class="flex items-center justify-between gap-3 pb-safe">
-      <button onclick="capituloAnterior()" id="btn-capitulo-ant" class="min-h-11 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white disabled:opacity-30"><i class="fas fa-chevron-left"></i> Anterior</button>
-      <a href="index.html" class="min-h-11 rounded-xl bg-amber-500/15 px-4 py-3 text-sm font-semibold text-amber-200"><i class="fas fa-home"></i> Início</a>
-      <button onclick="proximoCapitulo()" id="btn-capitulo-prox" class="min-h-11 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white disabled:opacity-30">Próximo <i class="fas fa-chevron-right"></i></button>
+    <nav class="reader-pager" aria-label="Navegação entre capítulos">
+      <button type="button" onclick="capituloAnterior()" id="btn-capitulo-ant" class="reader-pill" disabled><i class="fas fa-chevron-left" aria-hidden="true"></i> Anterior</button>
+      <button type="button" onclick="proximoCapitulo()" id="btn-capitulo-prox" class="reader-primary-button" disabled>Próximo <i class="fas fa-chevron-right" aria-hidden="true"></i></button>
     </nav>
   </main>
   <nav id="mobile-nav" aria-label="Navegação principal"></nav>

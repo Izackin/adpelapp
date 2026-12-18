@@ -20,6 +20,7 @@
   <script src="supabase.js"></script>
   <script src="spiritual-progress.js"></script>
   <script src="js/app-shell.js" defer></script>
+  <script src="js/reader-presentation.js" defer></script>
   <link rel="stylesheet" href="app-shell.css">
 
   <style>
@@ -77,35 +78,44 @@
     }
   </style>
   <link rel="stylesheet" href="app-premium.css">
+  <link rel="stylesheet" href="reader-premium.css">
 </head>
-<body class="antialiased min-h-screen flex flex-col" data-app-context="word">
+<body class="adpel-premium adpel-reader antialiased min-h-screen flex flex-col" data-app-context="word" data-reader-kind="harpa">
 
-  <header class="bg-[#0f172a]/90 backdrop-blur border-b border-gray-800 sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <button type="button" onclick="harpaPageBack()" class="text-gray-400 hover:text-white transition p-2 -ml-2" aria-label="Voltar à lista da Harpa ou à Palavra"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
-      <h1 class="font-bold text-lg text-white tracking-wide">ADPEL <span class="text-yellow-500 font-serif">Harpa Cristã</span></h1>
+  <header class="reader-topbar">
+    <div class="reader-topbar-inner">
+      <button type="button" onclick="harpaPageBack()" class="reader-icon-button" aria-label="Voltar à lista da Harpa ou à Palavra"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+      <div class="reader-brand"><h1>Harpa Cristã</h1><a href="index.html#word">ADPEL · Palavra</a></div>
+      <button type="button" class="reader-pill reader-focus-button harpa-focus-button" data-reader-focus aria-pressed="false"><i class="fas fa-book-open" aria-hidden="true"></i><span>Modo foco</span></button>
     </div>
   </header>
 
-  <main class="flex-1 p-4 md:p-8 max-w-6xl mx-auto w-full flex flex-col gap-6">
-    <div id="harpa-search-panel" class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[#0f172a]/60 p-5 rounded-xl border border-white/10 backdrop-blur-sm">
-      <div class="relative flex-1">
-        <i class="fas fa-search absolute left-3 top-2.5 text-gray-500 text-xs"></i>
-        <input type="text" id="harpa-search" placeholder="Buscar por número, título ou trecho..." class="pl-8 pr-3 py-2 bg-[#0f172a] border border-gray-700 rounded-lg text-sm text-white placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 outline-none w-full" onkeydown="if(event.key==='Enter')searchHymns()">
+  <main class="reader-main harpa-main">
+    <section id="harpa-search-panel" class="harpa-search-hero">
+      <h2>Encontre seu hino</h2>
+      <div class="reader-search-row">
+        <label class="reader-search-field" for="harpa-search">
+          <i class="fas fa-search" aria-hidden="true"></i>
+          <input type="search" id="harpa-search" aria-label="Buscar hinos por número, título, verso ou coro" placeholder="Nº, título ou trecho" onkeydown="if(event.key==='Enter')searchHymns()">
+        </label>
+        <button type="button" onclick="searchHymns()" class="reader-primary-button">Buscar</button>
       </div>
-      <button onclick="searchHymns()" class="px-3 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-lg text-sm transition"><i class="fas fa-search"></i></button>
-    </div>
-
-    <div id="harpa-list-controls" class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex gap-2" role="group" aria-label="Filtrar hinos">
-        <button type="button" id="harpa-filter-all" class="harpa-filter-button is-active" aria-pressed="true" onclick="setHarpFilter('all')"><i class="fas fa-list mr-1" aria-hidden="true"></i> Todos</button>
-        <button type="button" id="harpa-filter-favorites" class="harpa-filter-button" aria-pressed="false" onclick="setHarpFilter('favorites')"><i class="fas fa-star mr-1" aria-hidden="true"></i> Favoritos <span id="harpa-favorites-count">(0)</span></button>
+    </section>
+    <button type="button" id="harpa-recent" class="harpa-recent hidden">
+      <span class="harpa-recent-icon"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i></span>
+      <span><small>Último hino aberto</small><strong id="harpa-recent-title"></strong></span>
+      <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    </button>
+    <div id="harpa-list-controls" class="harpa-list-controls">
+      <div class="harpa-filter-group" role="group" aria-label="Filtrar hinos">
+        <button type="button" id="harpa-filter-all" class="harpa-filter-button is-active" aria-pressed="true" onclick="setHarpFilter('all')"><i class="fas fa-list" aria-hidden="true"></i> Todos</button>
+        <button type="button" id="harpa-filter-favorites" class="harpa-filter-button" aria-pressed="false" onclick="setHarpFilter('favorites')"><i class="fas fa-star" aria-hidden="true"></i> Favoritos <span id="harpa-favorites-count">(0)</span></button>
       </div>
-      <span class="text-xs text-gray-400">Segure um hino para favoritar.</span>
+      <span id="harpa-list-count" class="harpa-list-count" aria-live="polite"></span>
     </div>
-    <div id="harpa-favorite-feedback" role="status" aria-live="polite" class="text-xs text-yellow-400 min-h-0"></div>
+    <div id="harpa-favorite-feedback" role="status" aria-live="polite" class="harpa-feedback"></div>
 
-    <div id="harpa-loading" class="hidden flex flex-col items-center justify-center py-12">
+    <div id="harpa-loading" class="hidden flex flex-col items-center justify-center py-12" role="status">
       <div class="w-10 h-10 border-4 border-yellow-700 border-t-transparent rounded-full animate-spin mb-3"></div>
       <p class="text-yellow-500 text-sm font-medium">Carregando hinos...</p>
     </div>
@@ -114,27 +124,29 @@
       <div class="w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
         <i class="fas fa-music text-2xl text-gray-500"></i>
       </div>
-      <p class="text-gray-400 font-medium mb-1">Nenhum hino encontrado</p>
+      <p id="harpa-empty-title" class="text-gray-400 font-medium mb-1">Nenhum hino encontrado</p>
       <p id="harpa-empty-desc" class="text-sm text-gray-500">Tente buscar por número, título ou trecho do hino.</p>
+      <button type="button" id="harpa-retry" class="reader-pill hidden mt-4" onclick="location.reload()">Tentar novamente</button>
     </div>
 
     <div id="harpa-list-view" class="flex-1 flex flex-col gap-2">
       <div id="harpa-results" class="grid grid-cols-1 gap-2"></div>
     </div>
 
-    <div id="harpa-detail-view" class="hidden flex-1 flex flex-col overflow-y-auto animate-fade-in">
-      <div class="hymn-sheet py-6 px-4 md:px-8">
-        <div class="flex items-center justify-between mb-6">
-          <button onclick="backToList()" class="text-sm text-yellow-500 hover:text-yellow-400 flex items-center gap-2 w-fit transition font-medium">
-            <i class="fas fa-arrow-left"></i> Voltar à lista
-          </button>
-          <div class="flex items-center gap-2">
-            <button id="harpa-detail-favorite" type="button" onclick="toggleCurrentHymnFavorite()" class="harpa-star-button" aria-label="Adicionar hino aos favoritos" aria-pressed="false" title="Favoritar hino"><i class="far fa-star" aria-hidden="true"></i></button>
-            <button onclick="ajustarFonte(-0.1)" class="w-9 h-9 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-500 border border-gray-700 flex items-center justify-center transition text-xs font-bold" title="Diminuir fonte">A-</button>
-            <button onclick="ajustarFonte(0.1)" class="w-9 h-9 rounded-lg bg-gray-800 hover:bg-gray-700 text-yellow-500 border border-gray-700 flex items-center justify-center transition text-lg font-bold leading-none" title="Aumentar fonte">A+</button>
+    <div id="harpa-detail-view" class="hidden flex flex-col">
+      <div class="harpa-detail-tools">
+        <button type="button" onclick="backToList()" class="reader-pill harpa-back-list"><i class="fas fa-arrow-left" aria-hidden="true"></i> Lista de hinos</button>
+        <button id="harpa-detail-favorite" type="button" onclick="toggleCurrentHymnFavorite()" class="harpa-star-button" aria-label="Adicionar hino aos favoritos" aria-pressed="false" title="Favoritar hino"><i class="far fa-star" aria-hidden="true"></i><span>Favorito</span></button>
+        <div class="harpa-reading-options">
+          <div class="bible-font-controls harpa-font-controls" role="group" aria-label="Tamanho do texto">
+            <button type="button" onclick="ajustarFonte(-0.1)" aria-label="Diminuir fonte">A−</button>
+            <span id="harpa-font-size-label">100%</span>
+            <button type="button" onclick="ajustarFonte(0.1)" aria-label="Aumentar fonte">A+</button>
           </div>
+          <button type="button" class="reader-pill reader-theme-button" data-reader-theme aria-pressed="false"><i class="fas fa-sun" aria-hidden="true"></i><span>Tema papel</span></button>
         </div>
-
+      </div>
+      <div class="hymn-sheet reader-paper">
         <div class="hymn-header text-center">
           <div class="hymn-number mb-2" id="harpa-detail-number"></div>
           <h2 class="hymn-title" id="harpa-detail-title"></h2>
@@ -166,7 +178,11 @@
     const CACHE_TTL = 24 * 60 * 60 * 1000;
 
     let allHymns = [];
+    const HARPA_READER_PREFS_KEY = 'adpelHarpaReader_v1';
     let escalaFonteHino = 1;
+    let lastHarpHymn = null;
+    let harpSearchTimer = null;
+    let harpLoading = false;
     const HARPA_FAVORITES_KEY = 'adpelHarpaFavorites_v1';
     let harpFavorites = new Set();
     let harpFilter = 'all';
@@ -178,10 +194,42 @@
     let suppressClickId = null;
     let suppressClickUntil = 0;
 
-    function ajustarFonte(delta) {
-      escalaFonteHino = Math.max(0.8, Math.min(1.5, escalaFonteHino + delta));
+    function loadHarpReaderPreferences() {
+      try {
+        const prefs = JSON.parse(localStorage.getItem(HARPA_READER_PREFS_KEY) || '{}');
+        const font = Number(prefs?.font);
+        escalaFonteHino = Number.isFinite(font) && font >= 0.8 && font <= 1.5 ? font : 1;
+        lastHarpHymn = typeof prefs?.last === 'string' ? prefs.last : null;
+      } catch (_) { escalaFonteHino = 1; lastHarpHymn = null; }
+      applyHarpFont();
+    }
+
+    function persistHarpReaderPreferences() {
+      try { localStorage.setItem(HARPA_READER_PREFS_KEY, JSON.stringify({font: escalaFonteHino, last: lastHarpHymn})); }
+      catch (_) { /* leitura continua sem armazenamento */ }
+    }
+
+    function applyHarpFont() {
       const sheet = document.querySelector('.hymn-sheet');
       if (sheet) sheet.style.setProperty('--font-scale', escalaFonteHino);
+      const label = document.getElementById('harpa-font-size-label');
+      if (label) label.textContent = Math.round(escalaFonteHino * 100) + '%';
+    }
+
+    function ajustarFonte(delta) {
+      escalaFonteHino = Math.max(0.8, Math.min(1.5, Math.round((escalaFonteHino + delta) * 10) / 10));
+      applyHarpFont();
+      persistHarpReaderPreferences();
+    }
+
+    function renderHarpRecent(term = '') {
+      const card = document.getElementById('harpa-recent');
+      if (!card) return;
+      const hymn = allHymns.find(h => h.id === lastHarpHymn);
+      const visible = Boolean(hymn && !term && harpFilter === 'all' && !currentHymnId);
+      card.classList.toggle('hidden', !visible);
+      if (!visible) return;
+      document.getElementById('harpa-recent-title').textContent = hymn.id + ' · ' + sanitizeHymnText(hymn.hino || 'Hino sem título').trim();
     }
 
     function escapeHtml(value) {
@@ -209,6 +257,7 @@
     }
 
     function showLoading(show) {
+      harpLoading = show;
       const el = document.getElementById('harpa-loading');
       if (el) el.classList.toggle('hidden', !show);
       const list = document.getElementById('harpa-list-view');
@@ -396,10 +445,17 @@
       const visible = harpFilter === 'favorites'
         ? (list || []).filter(h => isHarpFavorite(h.id))
         : (list || []);
+      const count = document.getElementById('harpa-list-count');
+      if (count) count.textContent = visible.length + (visible.length === 1 ? ' hino' : ' hinos');
+      renderHarpRecent(highlightTerm);
+      const emptyTitle = document.getElementById('harpa-empty-title');
+      if (emptyTitle) emptyTitle.textContent = allHymns.length ? 'Nenhum hino encontrado' : 'Não foi possível carregar os hinos';
+      const retry = document.getElementById('harpa-retry');
+      if (retry) retry.classList.toggle('hidden', allHymns.length > 0);
       if (!visible.length) {
         container.innerHTML = '';
         const empty = document.getElementById('harpa-empty-desc');
-        if (empty) empty.textContent = harpFilter === 'favorites'
+        if (empty) empty.textContent = !allHymns.length ? 'Verifique a conexão e tente novamente.' : harpFilter === 'favorites'
           ? 'Nenhum favorito encontrado. Segure um hino na lista Todos ou toque na estrela para favoritar.'
           : 'Tente buscar por número, título ou trecho do hino.';
         showEmpty(true);
@@ -452,7 +508,7 @@
       button.setAttribute('aria-pressed', String(favorite));
       button.setAttribute('aria-label', label);
       button.title = label;
-      button.innerHTML = '<i class="' + (favorite ? 'fas' : 'far') + ' fa-star" aria-hidden="true"></i>';
+      button.innerHTML = '<i class="' + (favorite ? 'fas' : 'far') + ' fa-star" aria-hidden="true"></i><span>' + (favorite ? 'Favoritado' : 'Favorito') + '</span>';
     }
 
     function toggleHarpFavorite(id) {
@@ -515,6 +571,8 @@
 
 
     function searchHymns() {
+      if (harpLoading) return;
+      clearTimeout(harpSearchTimer);
       const input = document.getElementById('harpa-search');
       const term = input ? input.value.trim() : '';
       const results = buscarHinos(allHymns, term);
@@ -541,6 +599,10 @@
 
       if (!currentHymnId) harpListScrollY = window.scrollY;
       currentHymnId = id;
+      document.body.classList.add('reader-hymn-open');
+      lastHarpHymn = hymn.id;
+      persistHarpReaderPreferences();
+      renderHarpRecent();
 
       if (historyMode === 'push') {
         history.pushState({ harpaView: 'detail', id: id }, '', '#hino=' + encodeURIComponent(id));
@@ -557,7 +619,7 @@
       if (listView) listView.classList.add('hidden');
       if (searchPanel) searchPanel.classList.add('hidden');
       if (controls) controls.classList.add('hidden');
-      if (feedback) feedback.classList.add('hidden');
+      if (feedback) feedback.textContent = '';
       if (detailView) detailView.classList.remove('hidden');
       updateHarpNavigation();
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -599,7 +661,7 @@
             });
 
           versesBox.innerHTML = entradas.map(function(item) {
-            return '<div class="stanza"><div class="stanza-body"><span class="stanza-number">' + item[0] + '</span><div class="stanza-text">' + escapeHtml(item[1]) + '</div></div></div>';
+            return '<div class="stanza"><div class="stanza-body"><span class="stanza-number">' + escapeHtml(item[0]) + '</span><div class="stanza-text">' + escapeHtml(item[1]) + '</div></div></div>';
           }).join('');
         } else {
           versesBox.innerHTML = '<p class="empty-hymn">Nenhum verso disponível para este hino.</p>';
@@ -610,6 +672,8 @@
 
     function showHarpList() {
       currentHymnId = null;
+      document.body.classList.remove('reader-hymn-open');
+      window.ADPELReaderPresentation?.setFocus(false);
       const listView = document.getElementById('harpa-list-view');
       const detailView = document.getElementById('harpa-detail-view');
       const searchPanel = document.getElementById('harpa-search-panel');
@@ -724,6 +788,14 @@
 
     document.addEventListener('DOMContentLoaded', async function() {
       loadHarpFavorites();
+      loadHarpReaderPreferences();
+      document.getElementById('harpa-recent')?.addEventListener('click', () => {
+        if (lastHarpHymn && allHymns.some(h => h.id === lastHarpHymn)) openHymn(lastHarpHymn);
+      });
+      document.getElementById('harpa-search')?.addEventListener('input', () => {
+        clearTimeout(harpSearchTimer);
+        harpSearchTimer = setTimeout(() => { if (!currentHymnId && !harpLoading) refreshHarpList(); }, 140);
+      });
       initHarpListInteractions();
       window.addEventListener('popstate', handleHarpPopstate);
       showLoading(true);

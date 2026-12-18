@@ -8,6 +8,7 @@
   const chapterCache = new Map();
   let annotationRequest = 0;
   let searchRequest = 0;
+  let readerModalOpener = null;
   function invalidateBibleSearch(){++searchRequest;$('bible-loading')?.classList.add('hidden');}
   const state = {
     books: [], translations: [], book: null, chapter: 1, translation: null,
@@ -141,7 +142,7 @@
   function ensureExperienceUI() {
     const reader = $('bible-reader') || document.querySelector('main');
     if (!reader || $('bible-experience-actions')) return;
-    const toolbar = $('bible-book-select')?.closest('.flex.flex-col') || $('bible-book-select')?.parentElement?.parentElement;
+    const toolbar = $('bible-reader-options') || $('bible-book-select')?.closest('.flex.flex-col') || $('bible-book-select')?.parentElement?.parentElement;
     const actions = document.createElement('div');
     actions.id = 'bible-experience-actions';
     actions.className = 'bible-experience-actions';
@@ -152,9 +153,9 @@
         <span id="bible-font-size-label">18px</span>
         <button type="button" data-bible-action="font-up" aria-label="Aumentar fonte">A+</button>
       </div>
-      <button type="button" data-bible-action="library-notes"><i class="fas fa-note-sticky"></i><span>Minhas notas</span></button>
-      <button type="button" data-bible-action="library-bookmarks"><i class="fas fa-bookmark"></i><span>Favoritos</span></button>
-      <button type="button" data-bible-action="rights"><i class="fas fa-circle-info"></i><span>Versões e direitos</span></button>`;
+      <button type="button" data-bible-action="library-notes" aria-label="Minhas notas"><i class="fas fa-note-sticky"></i><span>Minhas notas</span></button>
+      <button type="button" data-bible-action="library-bookmarks" aria-label="Favoritos"><i class="fas fa-bookmark"></i><span>Favoritos</span></button>
+      <button type="button" data-bible-action="rights" aria-label="Versões e direitos"><i class="fas fa-circle-info"></i><span>Versões e direitos</span></button>`;
     (toolbar || reader).appendChild(actions);
 
     const page = $('bible-page');
@@ -166,13 +167,15 @@
         <button id="bible-continue-card" type="button" class="bible-continue-card hidden"></button>
         <div id="bible-progress-summary" class="bible-progress-summary">Entre para acompanhar sua leitura.</div>
         <button id="bible-read-toggle" type="button" class="bible-read-toggle"><i class="far fa-circle-check"></i> Marcar capítulo como lido</button>`;
-      page.insertBefore(info, page.firstChild);
+      const readingEnd = $('bible-reading-end');
+      if (readingEnd) readingEnd.appendChild(info);
+      else page.insertBefore(info, page.firstChild);
     }
 
     document.body.insertAdjacentHTML('beforeend', `
       <div id="bible-selection-menu" class="bible-selection-panel hidden" role="region" aria-labelledby="bible-selection-label">
         <div class="bible-selection-heading"><div><span>Passagem selecionada</span><strong id="bible-selection-label"></strong></div><button type="button" class="bible-selection-dismiss" data-bible-action="clear-selection" aria-label="Fechar ações">×</button></div>
-        <div id="bible-highlight-colors" class="bible-color-row hidden">${COLORS.map((color) => `<button data-highlight-color="${color}" class="bible-color-${color}" aria-label="Destaque ${color}"></button>`).join('')}<button data-bible-action="remove-highlight">Remover</button></div>
+        <div id="bible-highlight-colors" class="bible-color-row hidden">${COLORS.map((color) => `<button data-highlight-color="${color}" class="bible-color-${color}" aria-label="Destaque ${({yellow:'amarelo',green:'verde',blue:'azul',pink:'rosa'})[color]}"></button>`).join('')}<button data-bible-action="remove-highlight">Remover</button></div>
         <div class="bible-selection-tutor"><button type="button" data-bible-action="tutor"><i class="fas fa-book-open" aria-hidden="true"></i> Tutor Teológico</button></div>
         <div class="bible-sheet-actions"><button type="button" data-bible-action="highlight"><i class="fas fa-highlighter" aria-hidden="true"></i> Destacar</button><button type="button" data-bible-action="note"><i class="fas fa-note-sticky" aria-hidden="true"></i> Nota</button><button type="button" data-bible-action="bookmark"><i class="far fa-bookmark" aria-hidden="true"></i> Favoritar</button><button type="button" data-bible-action="share"><i class="fas fa-share-nodes" aria-hidden="true"></i> Compartilhar</button></div>
       </div>
@@ -231,11 +234,21 @@
   function renderChapterButtons() {
     const container = $('bible-chapter-selector');
     if (!container || !state.book) return;
+    const summary = $('bible-chapter-summary');
+    if (summary) summary.textContent = String(state.chapter);
     container.innerHTML = Array.from({ length: state.book.chapter_count }, (_, index) => {
       const chapter = index + 1;
       const read = state.progress.get(`${state.book.id}:${chapter}`)?.is_read;
-      return `<button type="button" class="chapter-btn${chapter === state.chapter ? ' active' : ''}${read ? ' read' : ''}" data-chapter="${chapter}" aria-label="Capítulo ${chapter}${read ? ', lido' : ''}">${chapter}</button>`;
+      return `<button type="button" class="chapter-btn${chapter === state.chapter ? ' active' : ''}${read ? ' read' : ''}" data-chapter="${chapter}" aria-label="Capítulo ${chapter}${read ? ', lido' : ''}" aria-current="${chapter === state.chapter ? 'true' : 'false'}">${chapter}</button>`;
     }).join('');
+  }
+
+  function setChapterPicker(open, returnFocus = false) {
+    const toggle = $('bible-chapter-toggle');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', String(Boolean(open)));
+    $('bible-chapter-selector')?.classList.toggle('hidden', !open);
+    if (returnFocus) toggle.focus();
   }
 
   function renderContinueCard() {
@@ -285,6 +298,7 @@
     const request = ++state.chapterRequest;
     state.book = book;
     state.chapter = Math.min(Math.max(1, Number(chapter) || 1), book.chapter_count);
+    if ($('bible-chapter-toggle')) setChapterPicker(false);
     clearSelection();
     $('bible-page-loading')?.classList.remove('hidden');
     $('bible-page')?.classList.remove('hidden');
@@ -298,6 +312,9 @@
       state.notes = [];
       state.bookmarks = [];
       renderChapter();
+      if (options.scrollToStart && $('bible-reader-toolbar')) {
+        $('bible-page')?.scrollIntoView({ block: 'start', behavior: 'auto' });
+      }
       if(!state.verses.length)return;
       const hasVerse=!verseToFocus||state.verses.some(v=>Number(v.verse)===Number(verseToFocus));
       // Public reading and passage focus do not depend on private annotation or preference requests.
@@ -635,8 +652,23 @@
     $('bible-rights-list').innerHTML = state.translations.map((item) => `<article><h4>${escapeHtml(item.name)} (${escapeHtml(item.short_name)})</h4><p><strong>Licença:</strong> ${escapeHtml(item.license_type)}</p>${item.copyright_notice ? `<p>${escapeHtml(item.copyright_notice)}</p>` : ''}${item.attribution ? `<p><strong>Atribuição:</strong> ${escapeHtml(item.attribution)}</p>` : ''}${item.source_url ? `<a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener noreferrer">Fonte oficial</a>` : ''}</article>`).join('');
   }
 
-  function openModal(id) { $('bible-modal-backdrop')?.classList.remove('hidden'); $(id)?.classList.remove('hidden'); }
-  function closeModals() { $('bible-modal-backdrop')?.classList.add('hidden'); document.querySelectorAll('.bible-modal').forEach((modal) => modal.classList.add('hidden')); }
+  function openModal(id) {
+    const modal = $(id);
+    if ($('bible-reader-toolbar') && modal) readerModalOpener = document.activeElement;
+    $('bible-modal-backdrop')?.classList.remove('hidden');
+    modal?.classList.remove('hidden');
+    if ($('bible-reader-toolbar') && modal) {
+      modal.querySelector('textarea, input, [data-bible-action="close-modal"]')?.focus();
+    }
+  }
+  function closeModals() {
+    $('bible-modal-backdrop')?.classList.add('hidden');
+    document.querySelectorAll('.bible-modal').forEach((modal) => modal.classList.add('hidden'));
+    if ($('bible-reader-toolbar')) {
+      if (readerModalOpener?.isConnected) readerModalOpener.focus();
+      readerModalOpener = null;
+    }
+  }
   function focusLinkedPassage(start,end=start) {
     const nodes=[...document.querySelectorAll('.bible-verse')];
     nodes.forEach(node=>node.classList.toggle('reference-target',Number(node.dataset.verse)>=start&&Number(node.dataset.verse)<=end));
@@ -658,7 +690,10 @@
       const verse = event.target.closest('.bible-verse');
       if (verse) return selectVerse(Number(verse.dataset.verse));
       const chapter = event.target.closest('[data-chapter]');
-      if (chapter) return loadChapter(state.book.id, Number(chapter.dataset.chapter));
+      if (chapter) {
+        if ($('bible-chapter-toggle')) setChapterPicker(false, true);
+        return loadChapter(state.book.id, Number(chapter.dataset.chapter));
+      }
       const result = event.target.closest('[data-open-book]');
       if (result) return loadChapter(result.dataset.openBook, Number(result.dataset.openChapter), Number(result.dataset.openVerse));
       const color = event.target.closest('[data-highlight-color]');
@@ -676,6 +711,15 @@
       };
       await actions[action]?.();
     });
+    $('bible-chapter-toggle')?.addEventListener('click', event => {
+      setChapterPicker(event.currentTarget.getAttribute('aria-expanded') !== 'true');
+    });
+    $('bible-chapter-toggle')?.addEventListener('keydown', event => {
+      if (event.key === 'Escape') setChapterPicker(false, true);
+    });
+    $('bible-chapter-selector')?.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && $('bible-chapter-toggle')) setChapterPicker(false, true);
+    });
     $('bible-book-select')?.addEventListener('change', (event) => loadChapter(event.target.value, 1));
     $('bible-translation-select')?.addEventListener('change', async (event) => {
       invalidateBibleSearch();
@@ -686,6 +730,20 @@
     $('bible-read-toggle')?.addEventListener('click', toggleRead);
     $('bible-continue-card')?.addEventListener('click', (event) => loadChapter(event.currentTarget.dataset.book, Number(event.currentTarget.dataset.chapter), Number(event.currentTarget.dataset.verse)||null,{linked:true}));
     $('bible-modal-backdrop')?.addEventListener('click', closeModals);
+    if ($('bible-reader-toolbar')) document.addEventListener('keydown', event => {
+      const modal = document.querySelector('.bible-modal:not(.hidden)');
+      if (!modal) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeModals(); }
+      if (event.key !== 'Tab') return;
+      const controls = [...modal.querySelectorAll('button, input, textarea, a[href], select')]
+        .filter(control => !control.disabled && control.getClientRects().length > 0);
+      if (!controls.length) return;
+      if (event.shiftKey && (document.activeElement === controls[0] || !modal.contains(document.activeElement))) {
+        event.preventDefault(); controls[controls.length - 1].focus();
+      } else if (!event.shiftKey && (document.activeElement === controls[controls.length - 1] || !modal.contains(document.activeElement))) {
+        event.preventDefault(); controls[0].focus();
+      }
+    });
     $('bible-library-search')?.addEventListener('input', () => renderLibrary($('bible-library-modal')._items || [], $('bible-library-modal').dataset.type === 'notes'));
     $('bible-library-list')?.addEventListener('click', (event) => {
       const open = event.target.closest('[data-open-personal]');
@@ -723,6 +781,9 @@
       }
     } catch (error) {
       console.error('Falha ao iniciar Bíblia ADPEL:', error);
+      if ($('bible-reader-toolbar') && $('bible-verses-content')) {
+        $('bible-verses-content').innerHTML = '<div class="reader-state reader-error" role="alert"><p>Não foi possível carregar a Bíblia.</p><button type="button" class="reader-pill" onclick="location.reload()">Tentar novamente</button></div>';
+      }
       showMessage('Não foi possível iniciar a Bíblia. Tente novamente.', 'error');
     }
   }
@@ -743,8 +804,8 @@
   }
   function voltarCapaBiblia() { clearSelection(); invalidateBibleSearch(); $('bible-reader')?.classList.add('hidden'); $('bible-cover')?.classList.remove('hidden'); }
   function voltarLeituraBiblia() { invalidateBibleSearch(); $('bible-search-results')?.classList.add('hidden'); $('bible-page')?.classList.remove('hidden'); }
-  function capituloAnterior() { if (state.chapter > 1) loadChapter(state.book.id, state.chapter - 1); }
-  function proximoCapitulo() { if (state.chapter < state.book.chapter_count) loadChapter(state.book.id, state.chapter + 1); }
+  function capituloAnterior() { if (state.book && state.chapter > 1) loadChapter(state.book.id, state.chapter - 1, null, { scrollToStart: true }); }
+  function proximoCapitulo() { if (state.book && state.chapter < state.book.chapter_count) loadChapter(state.book.id, state.chapter + 1, null, { scrollToStart: true }); }
   function toggleFullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
 
   Object.assign(window, {
