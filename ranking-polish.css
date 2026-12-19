@@ -1,0 +1,111 @@
+/* Ranking and avatar refinement — presentation only, no privileges awarded. */
+.journey-level-badge {
+  --level-fg:#e1c399;--level-bg:#292c38;--level-edge:#a77d50;
+  display:inline-flex;align-items:center;gap:.5rem;max-width:100%;
+  padding:.35rem .55rem .35rem .35rem;border:1px solid var(--level-edge);
+  border-radius:.85rem;background:var(--level-bg);color:var(--level-fg);text-align:left;
+  vertical-align:middle;line-height:1.25;
+}
+.journey-level-badge.tone-silver{--level-fg:#dce9f8;--level-bg:#243549;--level-edge:#7f97b4}
+.journey-level-badge.tone-gold{--level-fg:#ffe2a9;--level-bg:#3c3426;--level-edge:#bd9659}
+.journey-level-badge.tone-sapphire{--level-fg:#bce7ff;--level-bg:#193d59;--level-edge:#68a6d8}
+.journey-level-badge.tone-royal{--level-fg:#f3deff;--level-bg:#382e50;--level-edge:#ad8ed8}
+.journey-level-emblem{display:grid;place-items:center;position:relative;flex:0 0 36px;width:36px;height:36px;
+  background:linear-gradient(150deg,#ffffff1b,transparent),#0a152880;border:1px solid var(--level-edge);
+  border-radius:11px;font-size:16px;color:var(--level-fg)}
+.journey-level-emblem b{position:absolute;bottom:-3px;right:-3px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--level-fg);color:#101b2b;font-size:10px;line-height:1;font-weight:800}
+.journey-level-copy{min-width:0;display:grid;gap:.12rem;color:var(--level-fg)!important}
+.journey-level-copy small{display:block;color:var(--level-fg)!important;font-size:.68rem;font-weight:650}
+.journey-level-copy strong{display:block;color:#f5f7fc!important;font-size:.84rem!important;font-weight:750;overflow-wrap:anywhere;white-space:normal}
+.journey-level-badge.is-compact{gap:.45rem;padding:.28rem .45rem .28rem .28rem}
+.journey-level-badge.is-compact .journey-level-emblem{width:29px;height:29px;flex-basis:29px;font-size:13px;border-radius:9px}
+.journey-level-badge.is-compact .journey-level-emblem b{width:15px;height:15px;font-size:9px}
+.journey-level-badge.is-compact .journey-level-copy strong{font-size:.76rem!important}
+.adpel-premium #profile .profile-cover-level{border:0!important;background:transparent!important;padding:0!important;display:block;max-width:100%}
+.adpel-premium #profile .profile-cover-level.hidden{display:none!important}
+.journey-level-roadmap{padding:1rem;border:1px solid #405a78;background:#14243b;border-radius:1.2rem;color:#ecf2fc}
+.journey-level-roadmap summary{display:flex;gap:1rem;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:750;list-style:none}
+.journey-level-roadmap summary::after{content:'+';color:#c3d8f6;font-size:1.25rem;margin-left:auto}
+.journey-level-roadmap[open] summary::after{content:'−'}
+.journey-level-roadmap summary strong{margin-left:auto;color:#e5c18c;font-size:.8rem}
+.journey-level-roadmap p{font-size:.83rem;line-height:1.45;color:#c2d1e4;margin:.45rem 0 .75rem}
+.journey-level-roadmap ol{display:grid;gap:.45rem;padding:0;list-style:none}
+.journey-level-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.25rem .6rem;align-items:center;padding:.6rem;border:1px solid #354a65;background:#101e32;border-radius:.85rem}
+.journey-level-item.atual{border-color:#d0ac6f;background:#2a313c}
+.journey-level-item.conquistado{border-color:#4b776a}
+.journey-level-item.bloqueado .journey-level-badge{filter:saturate(.55)}
+.journey-level-state{grid-column:2;font-size:.72rem;color:#b6c8df;text-align:right}
+.journey-level-item>div{grid-row:span 2;min-width:0}
+.journey-level-item .journey-level-threshold{font-size:.82rem;font-weight:700;text-align:right;color:#e2edf9;white-space:nowrap}
+.journey-level-item.atual .journey-level-state{color:#f3d394}
+.journey-level-item.conquistado .journey-level-state{color:#a4d8c6}
+/* Podium: fixed square portraits, equal treatment of tied places. */
+.adpel-premium #ranking .journey-rank-header{background:linear-gradient(100deg,#152840,#1a2a43 62%,#22374b);padding:1rem 1.15rem}
+.adpel-premium #ranking .journey-rank-icon{background:linear-gradient(145deg,#574a33,#292e3a);border:1px solid #977a4d;color:#f6d69a}
+.adpel-premium #ranking .journey-rank-personal{padding:1.05rem}
+.adpel-premium #ranking .journey-rank-personal-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;align-items:stretch}
+.adpel-premium #ranking .journey-rank-personal-stats>strong,.adpel-premium #ranking .journey-rank-personal-stats>.journey-personal-points{display:flex;align-items:center;min-height:54px;padding:.65rem;background:#0d1b2d;border:1px solid #425771;border-radius:.85rem;font-weight:770;font-variant-numeric:tabular-nums}
+.adpel-premium #ranking .journey-rank-personal-stats>.journey-personal-points{font-size:1.05rem}
+.adpel-premium #ranking .journey-rank-personal-stats>.journey-level-badge{grid-column:1/-1;justify-self:start}
+.adpel-premium #ranking .journey-rank-details{padding-top:.35rem;margin-top:.3rem;border-top:1px solid #3c5068}
+.adpel-premium #ranking .journey-rank-leaders{padding: .85rem;border:0;background:transparent}
+.adpel-premium #ranking .journey-rank-leaders summary{font-size:1.15rem;margin-bottom:.45rem}
+.adpel-premium #ranking .journey-rank-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;align-items:stretch}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-member{background:radial-gradient(ellipse at 50% 0%,var(--place-bg),transparent 80%),#13233a;border-color:var(--place-color);border-width:1px}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-member button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.65rem;padding:1rem .6rem;height:100%}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-position{background:var(--place-color);color:#112038;border-radius:999px;font-size:.9rem;min-width:2.55rem;padding:.3rem .7rem}
+.adpel-premium #ranking .journey-rank-avatar{position:relative;display:grid;place-items:center;aspect-ratio:1;width:48px;height:48px;min-width:0;min-height:0;max-width:none;border-radius:50%;overflow:hidden;flex-shrink:0;border:1px solid #6884a6;background:#253a53;color:#e2c395;font-size:1rem;box-sizing:border-box}
+.adpel-premium #ranking .journey-rank-avatar img,.adpel-premium #profile .profile-avatar-xl img,.public-profile-avatar img,.profile-crop-preview img,.profile-crop-preview canvas{
+  position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:50% 50%;border-radius:inherit;transform:none!important;margin:0!important;
+}
+.adpel-premium #ranking .journey-rank-avatar img[hidden],.public-profile-avatar img[hidden],.profile-crop-preview img[hidden]{display:none!important}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-avatar{width:clamp(56px,12vw,86px);height:clamp(56px,12vw,86px);border:2px solid var(--place-color);box-shadow:0 0 0 4px var(--place-bg)}
+.adpel-premium #ranking .journey-rank-podium .place-1 .journey-rank-avatar{width:clamp(64px,14vw,94px);height:clamp(64px,14vw,94px)}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-name{width:100%;display:grid;gap:.45rem;justify-items:center;min-width:0}
+.adpel-premium #ranking .journey-rank-name>strong{font-size:.98rem;line-height:1.25;overflow-wrap:anywhere}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-name>strong{min-height:2.5em;text-align:center}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-name .journey-level-badge{width:100%;justify-content:center}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-score{margin-top:auto;gap:.05rem}
+.adpel-premium #ranking .journey-rank-podium .journey-rank-score>strong{font-size:1.2rem}
+.adpel-premium #ranking .journey-rank-standings button{grid-template-columns:2rem 48px minmax(0,1fr) auto;gap:.55rem;padding:.8rem .7rem}
+.adpel-premium #ranking .journey-rank-standings .journey-rank-name{gap:.35rem;justify-items:start}
+.adpel-premium #ranking .journey-rank-score strong{font-variant-numeric:tabular-nums}
+.journey-standings-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem;gap:.7rem}
+.journey-standings-header h3{margin:0}
+.journey-standings-header>span{color:#b7c9dd;font-size:.8rem}
+.journey-rank-search{display:flex;gap:.6rem;align-items:center;min-height:48px;border:1px solid #4a6280;background:#101f34;border-radius:.9rem;padding:0 .85rem;margin-bottom:.8rem;color:#c1d0e3}
+.journey-rank-search input{background:transparent!important;min-width:0;flex:1;padding:.7rem 0;color:#f3f8ff;font-size:16px;border:0!important;outline:none}
+.journey-rank-search:focus-within{outline:2px solid #a7c9ff;outline-offset:2px}
+.journey-rank-search-empty{padding:1rem;border-radius:.85rem;background:#16253c;color:#cbd9eb;margin-bottom:.8rem!important}
+.journey-rank-member[hidden],.journey-rank-search-empty[hidden]{display:none!important}
+.public-profile-avatar{position:relative;width:112px;height:112px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#263c59;border:3px solid #a1b9d7;color:#f1d5a1;font-size:2.1rem;font-weight:800;flex-shrink:0}
+.public-profile-level{margin-top:.75rem;max-width:100%}.public-profile-level-note{font-size:.75rem;color:#c6d6ea;margin-top:.4rem}
+.avatar-edit-layout{display:grid;grid-template-columns:minmax(90px,128px) minmax(0,1fr);align-items:center;gap:1rem;margin-top:.6rem}
+.profile-crop-preview{position:relative;width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#203752;border:2px solid #9bb5d6;box-shadow:0 0 0 4px #2e425e;color:#e0c48d;font-size:2rem}
+.avatar-upload-controls{min-width:0}.avatar-note,.avatar-crop-controls p{font-size:.82rem;color:#c1d0e6;line-height:1.45;margin:.4rem 0}
+.avatar-crop-controls{grid-column:1/-1;display:grid;gap:.35rem;padding:1rem;background:#0e1b2d;border:1px solid #466080;border-radius:1rem}
+.avatar-crop-controls.hidden{display:none!important}
+.avatar-crop-controls h5{font-size:1rem;font-weight:750;color:#f6f8ff}
+.avatar-crop-controls label{font-size:.8rem;font-weight:650;color:#e5edf8}
+.adpel-premium #edit-profile-modal .avatar-crop-controls input[type=range]{width:100%;padding:0!important;min-height:35px;background:transparent!important;accent-color:#e6c18b;border:0!important;cursor:pointer}
+.avatar-reset-btn{min-height:44px;border:1px solid #4c6687;border-radius:999px;background:#1d3657;color:#edf4ff;font-weight:700;margin-top:.4rem}
+@media(max-width:540px){
+  .adpel-premium #ranking .journey-rank-podium{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adpel-premium #ranking .journey-rank-podium.has-unique-leader .journey-rank-member:first-child{grid-column:1/-1}
+  .adpel-premium #ranking .journey-rank-podium.has-unique-leader .journey-rank-member:first-child .journey-rank-name{max-width:240px}
+  .adpel-premium #ranking .journey-rank-podium .journey-rank-name>strong{min-height:0}
+  .adpel-premium #ranking .journey-rank-standings button{grid-template-columns:1.75rem 42px minmax(0,1fr) auto;gap:.42rem;padding:.7rem .5rem}
+  .adpel-premium #ranking .journey-rank-standings .journey-rank-avatar{width:42px;height:42px}
+  .adpel-premium #ranking .journey-rank-standings .journey-level-badge .journey-level-emblem{display:none}
+  .avatar-edit-layout{grid-template-columns:1fr;justify-items:center;gap:.75rem}
+  .profile-crop-preview{width:min(128px,100%)}
+  .avatar-upload-controls{width:100%}
+  .avatar-edit-layout:has(.avatar-crop-controls:not(.hidden)) .avatar-crop-controls{grid-row:2;width:100%}
+  .avatar-edit-layout:has(.avatar-crop-controls:not(.hidden)) .avatar-upload-controls{grid-row:3}
+}
+@media(max-width:360px){
+  .adpel-premium #ranking .journey-rank-standings button{grid-template-columns:1.5rem 38px minmax(0,1fr);gap:.4rem}
+  .adpel-premium #ranking .journey-rank-standings .journey-rank-avatar{width:38px;height:38px}
+  .adpel-premium #ranking .journey-rank-standings .journey-rank-score{grid-column:3;display:flex;align-items:baseline;gap:.25rem;text-align:left}
+  .adpel-premium #ranking .journey-rank-podium .journey-level-badge{flex-direction:column;text-align:center}
+}

@@ -8,16 +8,16 @@
   'use strict';
 
   var LEVELS = [
-    { level: 1, title: 'Discípulo', minXp: 0 },
-    { level: 2, title: 'Servo', minXp: 100 },
-    { level: 3, title: 'Obreiro', minXp: 250 },
-    { level: 4, title: 'Evangelista', minXp: 500 },
-    { level: 5, title: 'Cooperador', minXp: 850 },
-    { level: 6, title: 'Diácono', minXp: 1300 },
-    { level: 7, title: 'Presbítero', minXp: 1850 },
-    { level: 8, title: 'Missionário', minXp: 2500 },
-    { level: 9, title: 'Pastor', minXp: 3300 },
-    { level: 10, title: 'Exemplo para o Rebanho', minXp: 4300 }
+    { level: 1, title: 'Discípulo', minXp: 0, icon: 'fa-seedling', tone: 'copper' },
+    { level: 2, title: 'Aprendiz da Palavra', minXp: 100, icon: 'fa-book-open', tone: 'copper' },
+    { level: 3, title: 'Semeador', minXp: 250, icon: 'fa-leaf', tone: 'silver' },
+    { level: 4, title: 'Caminhante', minXp: 500, icon: 'fa-route', tone: 'silver' },
+    { level: 5, title: 'Perseverante', minXp: 850, icon: 'fa-fire', tone: 'gold' },
+    { level: 6, title: 'Edificador', minXp: 1300, icon: 'fa-hammer', tone: 'gold' },
+    { level: 7, title: 'Guardião da Palavra', minXp: 1850, icon: 'fa-shield-halved', tone: 'sapphire' },
+    { level: 8, title: 'Inspirador', minXp: 2500, icon: 'fa-lightbulb', tone: 'sapphire' },
+    { level: 9, title: 'Farol da Jornada', minXp: 3300, icon: 'fa-star', tone: 'royal' },
+    { level: 10, title: 'Embaixador da Jornada', minXp: 4300, icon: 'fa-crown', tone: 'royal' }
   ];
 
   var MEDALS = [
@@ -181,7 +181,7 @@
   }
 
   function getLevelInfo(xp) {
-    var safeXp = Number(xp) || 0;
+    var safeXp = Math.max(0,Number(xp) || 0);
     var current = LEVELS[0];
     for (var i = 0; i < LEVELS.length; i++) {
       if (safeXp >= LEVELS[i].minXp) current = LEVELS[i];
@@ -191,9 +191,23 @@
       level: current.level,
       title: current.title,
       next: next,
-      progressPercent: next ? Math.min(100, Math.round(((safeXp - current.minXp) / (next.minXp - current.minXp)) * 100)) : 100,
+      progressPercent: next ? Math.min(99, Math.floor(((safeXp - current.minXp) / (next.minXp - current.minXp)) * 100)) : 100,
       remainingXp: next ? Math.max(0, next.minXp - safeXp) : 0
     };
+  }
+
+  // The icon and title are presentation only; the canonical level and XP remain unchanged.
+  function levelBadge(number,compact=false){
+    var entry=LEVELS.find(function(item){return item.level===Number(number);});
+    if(!entry)return '<span class="journey-level-badge">Nível indisponível</span>';
+    return '<span class="journey-level-badge tone-'+entry.tone+(compact?' is-compact':'')+'"><span class="journey-level-emblem" aria-hidden="true"><i class="fas '+entry.icon+'" aria-hidden="true"></i><b>'+entry.level+'</b></span><span class="journey-level-copy"><small>Nível '+entry.level+'</small><strong>'+escapeHtml(entry.title)+'</strong></span></span>';
+  }
+  function levelRoadmap(xp,expanded){
+    var current=getLevelInfo(xp);
+    return '<details class="journey-level-roadmap" '+(expanded?'open':'')+'><summary><span>Todos os níveis</span><strong>'+current.level+' de '+LEVELS.length+'</strong></summary><p>Os títulos são conquistas de participação no app, não cargos oficiais da igreja.</p><ol>'+LEVELS.map(function(entry){
+      var state=entry.level===current.level?'atual':entry.level<current.level?'conquistado':'bloqueado';
+      return '<li class="journey-level-item '+state+'"><div>'+levelBadge(entry.level,true)+'</div><span class="journey-level-threshold">'+entry.minXp.toLocaleString('pt-BR')+' XP</span><span class="journey-level-state">'+(state==='atual'?'Atual':state==='conquistado'?'Conquistado':'A alcançar')+'</span></li>';
+    }).join('')+'</ol></details>';
   }
 
   function isMissingTableError(error) {
@@ -439,7 +453,7 @@
     var levelEl=document.getElementById('profile-cover-level');
     if(levelEl){
       levelEl.classList.toggle('hidden',!confirmed);
-      if(confirmed){var level=getLevelInfo(confirmed.xp);levelEl.textContent='Nível '+level.level+' · '+level.title;}
+      if(confirmed){var level=getLevelInfo(confirmed.xp);levelEl.innerHTML=levelBadge(level.level,true);}
       else levelEl.textContent='';
     }
   }
@@ -612,7 +626,7 @@
     var earnedCount = medals.filter(function(medal){return medal.earned;}).length;
     var currentXp = Number(safeProgress.xp) || 0;
     var progressPoints = level.next ? currentXp + ' de ' + level.next.minXp + ' XP' : currentXp + ' XP';
-    var progressStatus = level.next ? level.remainingXp + ' XP para o próximo nível' : 'Nível máximo alcançado';
+    var progressStatus = level.next ? level.remainingXp + ' XP para o nível '+level.next.level+' · '+level.next.title : 'Nível máximo alcançado';
     var completedCount = Number(dailySummaryCache.completed_count) || 0;
     var totalCount = Number(dailySummaryCache.total_count) || dailyChallengesCache.length;
     var dailyPercent = totalCount ? Math.min(100, Math.round((completedCount / totalCount) * 100)) : 0;
@@ -634,9 +648,10 @@
       : '';
 
     var medalsExpanded=container.querySelector?.('.journey-medal-details')?.open===true;
+    var levelsExpanded=container.querySelector?.('.journey-level-roadmap')?.open===true;
     container.innerHTML = [
       '<div class="journey-shell">',
-        '<section class="journey-hero-card journey-personal-hero"><div><h3>Minha caminhada</h3><p>Maior sequência: '+Math.max(Number(safeProgress.longest_streak)||0,Number(safeProgress.streak_days)||0)+' dias</p><strong>Nível '+level.level+' · '+escapeHtml(level.title)+'</strong></div></section>',
+        '<section class="journey-hero-card journey-personal-hero"><div><h3>Minha caminhada</h3><p>Maior sequência: '+Math.max(Number(safeProgress.longest_streak)||0,Number(safeProgress.streak_days)||0)+' dias</p>'+levelBadge(level.level)+'</div></section>',
         '<section class="journey-daily-section journey-daily-section--primary">',
           '<div class="journey-section-head">',
             '<div><h3>Sua caminhada de hoje</h3></div>',
@@ -663,6 +678,7 @@
           '<div class="journey-progress-track" role="progressbar" aria-label="Progresso para o próximo nível" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+level.progressPercent+'"><div class="journey-progress-fill" style="width:' + level.progressPercent + '%"></div></div>',
           '<div class="journey-next-medal"><span>Próxima medalha</span><strong>' + escapeHtml(nextMedal ? nextMedal.title : 'Todas conquistadas') + '</strong></div>',
         '</section>',
+        levelRoadmap(currentXp,levelsExpanded),
         '<details class="journey-medal-details" '+(medalsExpanded?'open':'')+'><summary><span>Medalhas</span><strong>' + earnedCount + ' de ' + medals.length + '</strong></summary><div class="journey-medal-summary-grid">' + medals.map(function(medal){return '<div class="journey-medal-summary ' + (medal.earned ? 'is-earned' : '') + '"><i class="fas ' + escapeHtml(medal.icon) + '" aria-hidden="true"></i><div><strong>' + escapeHtml(medal.title) + '</strong><small>' + (medal.earned ? 'Conquistada' : 'Em andamento') + '</small></div></div>';}).join('') + '</div></details>',
         '<button onclick="navigateTo(&quot;ranking&quot;)" class="journey-secondary-action"><i class="fas fa-ranking-star" aria-hidden="true"></i> Consultar ranking</button>',
       '</div>'
@@ -728,6 +744,7 @@
 
   window.ADPELJourney = {
     LEVELS: LEVELS,
+    levelBadge: levelBadge,
     MEDALS: MEDALS,
     init: initJourney,
     resetSession: resetJourneySession,

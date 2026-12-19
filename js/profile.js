@@ -8,6 +8,10 @@ async function loadProfileData() {
 
 let selectedAvatarFile = null;
 let selectedAvatarPreviewUrl = '';
+let selectedAvatarImage = null;
+let avatarSelectionGeneration = 0;
+let avatarLoading = false;
+let selectedAvatarCrop = {zoom:1,x:50,y:50};
 let currentProfileTab = 'summary';
 let currentProfileUserInfo = null;
 let profileGeneration = 0;
@@ -47,7 +51,7 @@ function openProfilePrivacy(){
 }
 function clearProfileAvatar(){
   if(selectedAvatarPreviewUrl.startsWith('blob:'))URL.revokeObjectURL(selectedAvatarPreviewUrl);
-  selectedAvatarPreviewUrl='';selectedAvatarFile=null;
+  ++avatarSelectionGeneration;avatarLoading=false;selectedAvatarPreviewUrl='';selectedAvatarFile=null;selectedAvatarImage=null;selectedAvatarCrop={zoom:1,x:50,y:50};
 }
 
 function normalizeInstagram(value) {
@@ -115,7 +119,7 @@ function renderProfile(userInfo) {
           '<div class="profile-cover-info">',
             roleLabel?'<span class="profile-role-badge">' + escapeHtml(roleLabel) + '</span>':'',
             '<h3>' + displayName + '</h3>',
-            profile.ministry ? '<p class="profile-ministry"><i class="fas fa-hands-praying"></i> ' + escapeHtml(profile.ministry) + '</p>' : '<p class="profile-ministry">ADPEL Digital</p>',
+            profile.ministry ? '<p class="profile-ministry"><i class="fas fa-hands-praying"></i> Ministério informado: ' + escapeHtml(profile.ministry) + '</p>' : '<p class="profile-ministry">ADPEL Digital</p>',
             '<p id="profile-cover-level" class="profile-cover-level hidden"></p>',
             '<p class="profile-owner-email"><i class="fas fa-envelope"></i> ' + displayEmail + '</p>',
           '</div>',
@@ -343,15 +347,24 @@ function openEditProfileModal() {
           '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">',
             profileField('profile-public-name', 'Nome público', profile.public_name || profile.full_name || '', 'text'),
           '</div>',
-          '<div class="flex flex-col sm:flex-row sm:items-center gap-4">',
-            '<div id="avatar-preview" class="w-24 h-24 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center overflow-hidden shrink-0 text-2xl font-bold">',
-              currentAvatarUrl ? '<img src="' + escapeHtml(currentAvatarUrl) + '" alt="Avatar atual" class="w-full h-full object-cover">' : '<i class="fas fa-user"></i>',
+          '<div class="avatar-edit-layout">',
+            '<div id="avatar-preview" class="profile-crop-preview" role="img" aria-label="Prévia circular da foto">',
+              '<i class="fas fa-user" aria-hidden="true"></i>',
+              currentAvatarUrl ? '<img src="' + escapeHtml(currentAvatarUrl) + '" alt="" onerror="this.hidden=true">' : '',
             '</div>',
-            '<div class="flex-1 min-w-0">',
-              '<label for="profile-avatar-file" class="block text-sm font-bold text-gray-700 mb-2">Foto do perfil</label>',
-              '<input id="profile-avatar-file" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleAvatarFileChange(event)" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white">',
-              '<p class="text-xs text-gray-500 mt-2">Use uma foto clara. Ela poderá aparecer no ranking e na sua BIO pública. JPG, PNG ou WEBP até 2MB.</p>',
+            '<div class="avatar-upload-controls">',
+              '<label for="profile-avatar-file" class="block text-sm font-bold mb-2">Foto do perfil</label>',
+              '<input id="profile-avatar-file" type="file" accept="image/jpeg,image/jpg,image/png,image/webp" onchange="handleAvatarFileChange(event)" class="w-full px-3 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">',
+              '<p class="avatar-note">JPG, PNG ou WEBP até 2 MB. Para reenquadrar a foto atual, selecione o arquivo novamente.</p>',
+              '<p id="avatar-crop-status" role="status" class="avatar-note"></p>',
             '</div>',
+          '<div id="avatar-crop-controls" class="avatar-crop-controls hidden">',
+            '<h5>Ajustar enquadramento</h5><p>Veja na prévia como sua foto ficará no perfil e no ranking.</p>',
+            '<label for="avatar-crop-zoom">Zoom</label><input id="avatar-crop-zoom" type="range" min="1" max="3" step="0.05" value="1" oninput="updateAvatarCrop()">',
+            '<label for="avatar-crop-x">Posição horizontal</label><input id="avatar-crop-x" type="range" min="0" max="100" step="1" value="50" oninput="updateAvatarCrop()">',
+            '<label for="avatar-crop-y">Posição vertical</label><input id="avatar-crop-y" type="range" min="0" max="100" step="1" value="50" oninput="updateAvatarCrop()">',
+            '<button type="button" class="avatar-reset-btn" onclick="resetAvatarCrop()">Centralizar foto</button>',
+          '</div>',
           '</div>',
         '</section>',
         '<section class="profile-edit-block">',
@@ -387,77 +400,98 @@ function openEditProfileModal() {
   modal.querySelector('button')?.focus({preventScroll:true});
 }
 
-function handleAvatarFileChange(event) {
-  const input = event.target;
-  const file = input && input.files && input.files[0] ? input.files[0] : null;
-  selectedAvatarFile = null;
-  if (!file) return;
-
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-  const name = String(file.name || '').toLowerCase();
-  const validExtension = /\.(jpg|jpeg|png|webp)$/.test(name);
-  if (allowedTypes.indexOf(file.type) === -1 || !validExtension) {
-    input.value = '';
-    showToast('Envie apenas imagens JPG, PNG ou WEBP.', 'warning');
-    return;
-  }
-
-  if (file.size > 2 * 1024 * 1024) {
-    input.value = '';
-    showToast('A imagem deve ter no maximo 2MB.', 'warning');
-    return;
-  }
-
-  selectedAvatarFile = file;
-  if (selectedAvatarPreviewUrl && selectedAvatarPreviewUrl.indexOf('blob:') === 0) {
-    URL.revokeObjectURL(selectedAvatarPreviewUrl);
-  }
-  selectedAvatarPreviewUrl = URL.createObjectURL(file);
-  const preview = document.getElementById('avatar-preview');
-  if (preview) {
-    const previewUrl = safeImageUrl(selectedAvatarPreviewUrl, { allowBlob: true });
-    preview.innerHTML = previewUrl
-      ? '<img src="' + escapeHtml(previewUrl) + '" alt="Preview do avatar" class="w-full h-full object-cover">'
-      : '<i class="fas fa-user"></i>';
-  }
+// A square crop shared by preview and saved image; normalized controls
+// never sample outside the source, even for wide/portrait photographs.
+function computeAvatarCrop(width,height,crop={}) {
+  const w=Number(width),h=Number(height);
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<1||h<1)throw new Error('Imagem inválida.');
+  const clamp=(n,min,max,fallback)=>Number.isFinite(Number(n))?Math.max(min,Math.min(max,Number(n))):fallback;
+  const zoom=clamp(crop.zoom,1,3,1),x=clamp(crop.x,0,100,50),y=clamp(crop.y,0,100,50);
+  const size=Math.min(w,h)/zoom;
+  return {x:(w-size)*x/100,y:(h-size)*y/100,size};
 }
-
-function resizeAvatarImage(file) {
-  return new Promise(function(resolve, reject) {
-    const image = new Image();
-    const url = URL.createObjectURL(file);
-    image.onload = function() {
-      URL.revokeObjectURL(url);
-      const maxSize = 512;
-      let width = image.width;
-      let height = image.height;
-      if (width > height && width > maxSize) {
-        height = Math.round((height * maxSize) / width);
-        width = maxSize;
-      } else if (height >= width && height > maxSize) {
-        width = Math.round((width * maxSize) / height);
-        height = maxSize;
-      }
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0, width, height);
-
-      canvas.toBlob(function(webpBlob) {
-        if (!webpBlob) {
-          reject(new Error('Não foi possível processar a imagem em WEBP.'));
-          return;
-        }
-        resolve({ blob: webpBlob, extension: 'webp', contentType: 'image/webp' });
-      }, 'image/webp', 0.8);
+function drawAvatarCrop(canvas,image,crop){
+  const area=computeAvatarCrop(image.naturalWidth||image.width,image.naturalHeight||image.height,crop);
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw new Error('Não foi possível processar a foto.');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(image,area.x,area.y,area.size,area.size,0,0,canvas.width,canvas.height);
+}
+function renderOriginalAvatar(){
+  const preview=document.getElementById('avatar-preview');
+  const avatar=safeImageUrl(getCurrentUserInfo().profile?.avatar_url||'');
+  if(preview)preview.innerHTML='<i class="fas fa-user" aria-hidden="true"></i>'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="" onerror="this.hidden=true">':'');
+  document.getElementById('avatar-crop-controls')?.classList.add('hidden');
+}
+function avatarStatus(message){
+  const status=document.getElementById('avatar-crop-status');
+  if(status)status.textContent=message;
+  const button=document.querySelector('#edit-profile-modal button[type=submit]');
+  if(button&&!profileEditBusy)button.disabled=avatarLoading;
+}
+function resetAvatarCrop(){
+  if(profileEditBusy||!selectedAvatarImage)return;
+  for(const [id,value] of [['avatar-crop-zoom','1'],['avatar-crop-x','50'],['avatar-crop-y','50']]){
+    const field=document.getElementById(id);if(field)field.value=value;
+  }
+  updateAvatarCrop();
+}
+function updateAvatarCrop(){
+  if(profileEditBusy||!selectedAvatarImage)return;
+  selectedAvatarCrop={zoom:Number(document.getElementById('avatar-crop-zoom')?.value||1),x:Number(document.getElementById('avatar-crop-x')?.value??50),y:Number(document.getElementById('avatar-crop-y')?.value??50)};
+  const canvas=document.getElementById('avatar-crop-preview');
+  if(canvas)drawAvatarCrop(canvas,selectedAvatarImage,selectedAvatarCrop);
+}
+function handleAvatarFileChange(event) {
+  if(profileEditBusy)return;
+  const input=event.target,file=input?.files?.[0];
+  clearProfileAvatar();renderOriginalAvatar();avatarStatus('');
+  if(!file)return;
+  if(!['image/jpeg','image/jpg','image/png','image/webp'].includes(file.type)||!/\.(jpg|jpeg|png|webp)$/i.test(file.name||'')){
+    input.value='';avatarStatus('Envie apenas imagens JPG, PNG ou WEBP.');return;
+  }
+  if(file.size>2*1024*1024){input.value='';avatarStatus('A imagem deve ter no máximo 2 MB.');return;}
+  const token=profileSessionToken(),generation=avatarSelectionGeneration;
+  avatarLoading=true;avatarStatus('Preparando sua foto…');
+  const url=URL.createObjectURL(file);selectedAvatarPreviewUrl=url;
+  const image=new Image();
+  const stillCurrent=()=>generation===avatarSelectionGeneration&&profileSessionCurrent(token);
+  const failure=()=>{
+    if(!stillCurrent())return;
+    clearProfileAvatar();input.value='';renderOriginalAvatar();avatarStatus('Não foi possível ler esta imagem. Selecione outra foto.');
+  };
+  image.onload=()=>{
+    if(!stillCurrent())return;
+    try{
+      if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40_000_000)throw new Error('Imagem inválida');
+      selectedAvatarFile=file;selectedAvatarImage=image;avatarLoading=false;
+      const preview=document.getElementById('avatar-preview');
+      if(!preview)throw new Error('Prévia indisponível');
+      preview.innerHTML='<canvas id="avatar-crop-preview" width="256" height="256" role="img" aria-label="Foto ajustada"></canvas>';
+      document.getElementById('avatar-crop-controls')?.classList.remove('hidden');
+      resetAvatarCrop();avatarStatus('Ajuste a foto e salve o perfil.');
+      preview.scrollIntoView?.({block:'nearest'});
+    }catch(error){failure();}
+  };
+  image.onerror=failure;image.src=url;
+}
+function resizeAvatarImage(file,crop={zoom:1,x:50,y:50}) {
+  return new Promise((resolve,reject)=>{
+    const encode=image=>{
+      try{
+        const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+        drawAvatarCrop(canvas,image,crop);
+        canvas.toBlob(blob=>{
+          if(!blob||blob.type!=='image/webp'){reject(new Error('Não foi possível processar a imagem em WEBP.'));return;}
+          resolve({blob,extension:'webp',contentType:'image/webp'});
+        },'image/webp',0.85);
+      }catch(error){reject(error);}
     };
-    image.onerror = function() {
-      URL.revokeObjectURL(url);
-      reject(new Error('Não foi possível ler a imagem selecionada.'));
-    };
-    image.src = url;
+    if(file===selectedAvatarFile&&selectedAvatarImage){encode(selectedAvatarImage);return;}
+    const image=new Image(),url=URL.createObjectURL(file);
+    image.onload=()=>{URL.revokeObjectURL(url);encode(image);};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Não foi possível ler a imagem selecionada.'));};
+    image.src=url;
   });
 }
 
@@ -465,7 +499,8 @@ async function uploadProfileAvatar(file, userId, token) {
   if (!window.supabaseClient || !window.supabaseClient.storage) {
     throw new Error('Supabase Storage indisponível.');
   }
-  const resized = await resizeAvatarImage(file);
+  const crop = file===selectedAvatarFile?{...selectedAvatarCrop}:{zoom:1,x:50,y:50};
+  const resized = await resizeAvatarImage(file,crop);
   if(token&&!profileSessionCurrent(token))throw new Error("Sessão alterada");
   if (resized.blob.size > 2 * 1024 * 1024) {
     throw new Error('A imagem processada ficou acima de 2MB.');
@@ -518,7 +553,7 @@ async function handleProfileSubmit(event) {
   const userInfo = getCurrentUserInfo();
   if (!userInfo || !userInfo.isLoggedIn || !userInfo.user || !window.supabaseClient) return;
 
-  if(profileEditBusy)return;
+  if(profileEditBusy||avatarLoading)return;
   const token=profileSessionToken();
   const form=event.currentTarget||event.target;
   const updates = {
@@ -567,6 +602,7 @@ async function handleProfileSubmit(event) {
     if (typeof currentProfile !== 'undefined') currentProfile = userInfo.profile;
     if(typeof _profileCache!=='undefined'){_profileCache=userInfo.profile;_profileCacheTime=Date.now();}
     window.ADPELRanking?.sessionChanged();
+    if(typeof updateBannerWelcome==='function')updateBannerWelcome();
     closeEditProfileModal(true);
     renderProfile(userInfo);
     document.querySelector('#profile-content .profile-cover-btn.primary')?.focus({preventScroll:true});
@@ -679,7 +715,7 @@ function renderPublicProfile(profile, progress) {
 
   const safeProgress = progress || {};
   const name = profile.public_name || profile.full_name || safeProgress.user_name || 'Membro';
-  const avatar = safeImageUrl(profile.avatar_url || profile.photo_url || safeProgress.avatar || '');
+  const avatar = safeImageUrl(profile.avatar_url || profile.photo_url || safeProgress.avatar_url || safeProgress.avatar || '');
   const level = publicProfileLevelInfo(safeProgress.xp);
   const hasPublicProgress = Boolean(progress);
   const initials = String(name).trim().charAt(0).toUpperCase();
@@ -690,11 +726,11 @@ function renderPublicProfile(profile, progress) {
       '<div class="bg-gradient-to-r from-blue-800 via-blue-700 to-emerald-600 p-6 text-white relative">',
         '<button type="button" aria-label="Fechar perfil" onclick="closePublicProfile()" class="absolute top-4 right-4 w-11 h-11 rounded-xl bg-white/10 hover:bg-white/20 min-h-[44px]"><i class="fas fa-times"></i></button>',
         '<div class="flex flex-col items-center text-center pt-4">',
-          '<div class="w-28 h-28 rounded-full bg-white/15 border-4 border-white/30 flex items-center justify-center overflow-hidden text-4xl font-bold">',
-            avatar ? '<img src="' + escapeHtml(avatar) + '" alt="' + escapeHtml(name) + '" class="w-full h-full object-cover">' : escapeHtml(initials),
+          '<div class="public-profile-avatar">',
+            escapeHtml(initials)+(avatar ? '<img src="' + escapeHtml(avatar) + '" alt="" onerror="this.hidden=true">' : ''),
           '</div>',
           '<h3 class="text-2xl font-bold mt-4">' + escapeHtml(name) + '</h3>',
-          hasPublicProgress ? '<p class="text-blue-100 text-sm mt-1">Nível ' + level.level + ' - ' + escapeHtml(level.title) + '</p>' : '',
+          hasPublicProgress ? '<div class="public-profile-level">'+(window.ADPELJourney?.levelBadge?.(level.level)||('Nível '+level.level+' · '+escapeHtml(level.title)))+'</div><p class="public-profile-level-note">Título da jornada no app</p>' : '',
         '</div>',
       '</div>',
       '<div class="p-6 space-y-4">',
@@ -706,7 +742,7 @@ function renderPublicProfile(profile, progress) {
         profile.bio ? '<div class="bg-gray-50 rounded-xl p-4"><p class="text-sm text-gray-700 leading-relaxed">' + escapeHtml(profile.bio) + '</p></div>' : '',
         profile.favorite_verse ? '<div class="bg-blue-50 border border-blue-100 rounded-xl p-4"><p class="text-xs font-bold text-blue-700 uppercase mb-1">Versiculo favorito</p><p class="font-semibold text-gray-800">' + escapeHtml(profile.favorite_verse) + '</p></div>' : '',
         '<div class="flex flex-wrap gap-2">',
-          profile.ministry ? '<span class="px-3 py-1 rounded-full bg-green-50 text-green-700 text-sm font-bold"><i class="fas fa-hands-praying mr-1"></i>' + escapeHtml(profile.ministry) + '</span>' : '',
+          profile.ministry ? '<span class="px-3 py-1 rounded-full bg-green-50 text-green-700 text-sm font-bold"><i class="fas fa-hands-praying mr-1"></i>' + 'Ministério informado: ' + escapeHtml(profile.ministry) + '</span>' : '',
           instagram ? '<span class="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-sm font-bold"><i class="fab fa-instagram mr-1"></i>' + escapeHtml(instagram) + '</span>' : '',
           profile.show_phone === true && profile.phone ? '<span class="px-3 py-1 rounded-full bg-gray-50 text-gray-700 text-sm font-bold"><i class="fas fa-phone mr-1"></i>' + escapeHtml(profile.phone) + '</span>' : '',
         '</div>',
@@ -880,6 +916,9 @@ Object.assign(window, {
   openEditProfileModal,
   closeEditProfileModal,
   handleAvatarFileChange,
+  computeAvatarCrop,
+  updateAvatarCrop,
+  resetAvatarCrop,
   resizeAvatarImage,
   uploadProfileAvatar,
   getAvatarPublicUrl,
