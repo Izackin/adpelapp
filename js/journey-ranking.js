@@ -12,11 +12,6 @@
   let timer;
   let section;
 
-  function levelLabel(level) {
-    const label = window.ADPELJourney.LEVELS.find((entry) => entry.level === level);
-    return 'Nível ' + numbers.format(level) + (label ? ' · ' + label.title : '');
-  }
-
   function positionChange(change) {
     if (change == null) return '';
     if (change === 0) return 'Manteve a posição';
@@ -25,19 +20,19 @@
   }
 
   function participant(member, userId, podium) {
-    const name = member.user_name || 'Membro';
+    const name = String(member.user_name || 'Membro').trim() || 'Membro';
     const avatar = safeImageUrl(member.avatar_url);
     const current = member.user_id === userId;
-    return `<li class="journey-rank-member place-${Number(member.position)||0}${current ? ' is-current-user' : ''}">
+    return `<li class="journey-rank-member place-${Number(member.position)||0}${current ? ' is-current-user' : ''}" data-rank-name="${escapeHtml(name)}">
       <button type="button" data-ranking-profile="${escapeHtml(member.user_id)}">
         <span class="journey-rank-position">${numbers.format(member.position)}º</span>
         <span class="journey-rank-avatar" aria-hidden="true">
-          ${escapeHtml(name.trim().charAt(0).toUpperCase())}
+          ${escapeHtml(name.split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase())}
           ${avatar ? `<img alt="" src="${escapeHtml(avatar)}" loading="lazy">` : ''}
         </span>
         <span class="journey-rank-name">
           <strong>${escapeHtml(name)}${current ? ' <small class="journey-rank-you">Você</small>' : ''}</strong>
-          <span>${escapeHtml(levelLabel(member.career_level))}</span>
+          ${window.ADPELJourney.levelBadge(member.career_level,true)}
           ${!podium && member.position_change != null ? `<small>${positionChange(member.position_change)}</small>` : ''}
         </span>
         <span class="journey-rank-score"><strong>${numbers.format(member.points)}</strong><small> pontos</small></span>
@@ -60,8 +55,8 @@
     return `<section class="journey-rank-personal">${heading}
       <div class="journey-rank-personal-stats">
         <strong>${position}</strong>
-        <span>${numbers.format(mine.points)} pontos</span>
-        <span>${escapeHtml(levelLabel(mine.career_level))}</span>
+        <span class="journey-personal-points">${numbers.format(mine.points)} pontos</span>
+        ${window.ADPELJourney.levelBadge(mine.career_level,true)}
       </div>
       ${notice ? `<p>${notice}</p>` : ''}
       ${mine.points_to_advance != null || mine.best_position != null || mine.position_change != null ? `<details class="journey-rank-details"><summary>Detalhes da classificação</summary>
@@ -76,6 +71,8 @@
   function render(payload, userId, container) {
     const members = payload.members;
     const podium = members.slice(0, 3);
+    const uniqueLeader=podium.length>1&&Number(podium[0].position)===1&&Number(podium[1].position)!==1;
+    const tiedBeyond=podium.length===3&&members.slice(3).some(member=>Number(member.position)===Number(podium[2].position));
     const notes = [];
     if (payload.partial) {
       notes.push('Cobertura parcial neste período. Pontos verificados desde ' + localTime.format(new Date(payload.coverage_at)) + '.');
@@ -83,15 +80,31 @@
     if (!members.length) notes.push('Nenhum participante pontuou neste período.');
     container.innerHTML = notes.map((note) => `<p class="journey-rank-note">${escapeHtml(note)}</p>`).join('')
       + personal(payload.mine)
-      + (podium.length ? `<details class="journey-rank-leaders" aria-labelledby="journey-rank-leaders-title">
+      + (podium.length ? `<details class="journey-rank-leaders" aria-labelledby="journey-rank-leaders-title" open>
           <summary id="journey-rank-leaders-title">Pódio</summary>
-          <ol class="journey-rank-podium">${podium.map((member) => participant(member, userId, true)).join('')}</ol>
+          <ol class="journey-rank-podium${uniqueLeader?' has-unique-leader':''}">${podium.map((member) => participant(member, userId, true)).join('')}</ol>
+          ${tiedBeyond ? '<p class="journey-rank-note">Há outros participantes empatados na classificação.</p>' : ''}
         </details>` : '')
       + (members.length ? `<section aria-labelledby="journey-rank-standings-title">
-          <h3 id="journey-rank-standings-title">Classificação</h3>
+          <div class="journey-standings-header"><h3 id="journey-rank-standings-title">Classificação</h3><span>${numbers.format(members.length)} exibidos</span></div>
+          <label class="journey-rank-search"><i class="fas fa-search" aria-hidden="true"></i><input id="journey-rank-search" type="search" placeholder="Buscar na lista" aria-label="Buscar participante na lista exibida"></label>
+          <p class="journey-rank-search-empty" hidden role="status">Nenhum nome encontrado na lista exibida.</p>
           <ol class="journey-rank-standings">${members.map((member) => participant(member, userId, false)).join('')}</ol>
         </section>` : '');
 
+    const search=container.querySelector?.('#journey-rank-search');
+    if(search){
+      search.addEventListener('input',()=>{
+        const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+        const term=normalize(search.value);
+        let count=0;
+        container.querySelectorAll('.journey-rank-standings .journey-rank-member').forEach(row=>{
+          row.hidden=!normalize(row.dataset.rankName).includes(term);
+          if(!row.hidden)count++;
+        });
+        const empty=container.querySelector('.journey-rank-search-empty');if(empty)empty.hidden=count!==0;
+      });
+    }
     container.querySelectorAll('.journey-rank-avatar img').forEach((img) => {
       const fallback = () => { img.hidden = true; };
       img.addEventListener('error', fallback, { once: true });

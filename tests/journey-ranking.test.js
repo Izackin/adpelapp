@@ -181,3 +181,39 @@ test('progresso legado mantém os dez níveis e as sete medalhas calculadas', ()
     assert.equal(journey.getEarnedMedals(progress).filter((medal) => medal.earned).length, 7);
   }
 });
+
+test('títulos próprios da jornada preservam dez níveis e limites históricos de XP', () => {
+  const { journey } = harness();
+  const thresholds = [0,100,250,500,850,1300,1850,2500,3300,4300];
+  const titles = ['Discípulo','Aprendiz da Palavra','Semeador','Caminhante','Perseverante','Edificador','Guardião da Palavra','Inspirador','Farol da Jornada','Embaixador da Jornada'];
+  assert.deepEqual(Array.from(journey.LEVELS, level => level.minXp), thresholds);
+  assert.deepEqual(Array.from(journey.LEVELS, level => level.title), titles);
+  thresholds.forEach((xp, i) => {
+    assert.equal(journey.getLevelInfo(xp).level, i+1);
+    if (i) {
+      assert.equal(journey.getLevelInfo(xp-1).level, i);
+      assert.ok(journey.getLevelInfo(xp-1).progressPercent < 100);
+    }
+    assert.match(journey.levelBadge(i+1), new RegExp(titles[i]));
+  });
+  assert.match(journey.levelBadge(11), /Nível indisponível/);
+  assert.equal(journey.getLevelInfo(4300).progressPercent, 100);
+});
+
+test('pódio aberto não inventa desempate e avisa quando há empate além dos cartões', async () => {
+  const ui = harness();
+  const pending = ui.ranking.activate();
+  ui.reply(0, {members: [
+    {user_id:'a', user_name:'Ana', points:100, position:1, career_level:10},
+    {user_id:'b', user_name:'Beto', points:100, position:1, career_level:7},
+    {user_id:'c', user_name:'Caio', points:100, position:1, career_level:4},
+    {user_id:'d', user_name:'Dora', points:100, position:1, career_level:2}
+  ]});
+  await pending;
+  assert.match(ui.content.innerHTML, /journey-rank-leaders"[^>]* open>/);
+  assert.doesNotMatch(ui.content.innerHTML, /has-unique-leader/);
+  assert.match(ui.content.innerHTML, /outros participantes empatados/);
+  assert.match(ui.content.innerHTML, /Embaixador da Jornada/);
+  assert.match(ui.content.innerHTML, /Buscar participante na lista exibida/);
+  assert.equal(ui.requests.length, 1);
+});
