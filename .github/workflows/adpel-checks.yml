@@ -62,3 +62,16 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: test-only
         run: bash scripts/test-multi-church-db.sh
+
+  agenda-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Homologar agenda com Supabase Auth e PostgREST reais
+        run: bash scripts/test-multi-church-http.sh
