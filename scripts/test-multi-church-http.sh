@@ -84,13 +84,15 @@ docker_local cp tests/multi-church/bootstrap.sql "$db:/tmp/adpel/tests/multi-chu
 for migration in \
   20261126002839_prepare_congregation_and_confirmed_registration_intake.sql \
   20261221153032_multi_church_foundation_and_scope.sql \
-  20261221153850_multi_church_agenda_pilot.sql; do
+  20261221153850_multi_church_agenda_pilot.sql \
+  20261221160820_multi_church_members_pilot.sql; do
   docker_local cp "supabase/migrations/$migration" "$db:/tmp/adpel/supabase/migrations/$migration"
 done
 psql_local -v with_gotrue=1 \
   -f /tmp/adpel/tests/multi-church/bootstrap.sql \
   -f /tmp/adpel/supabase/migrations/20261221153032_multi_church_foundation_and_scope.sql \
-  -f /tmp/adpel/supabase/migrations/20261221153850_multi_church_agenda_pilot.sql
+  -f /tmp/adpel/supabase/migrations/20261221153850_multi_church_agenda_pilot.sql \
+  -f /tmp/adpel/supabase/migrations/20261221160820_multi_church_members_pilot.sql
 
 docker_local run -d --name "$rest" --network "$network" -p 127.0.0.1::3000 \
   -e "PGRST_DB_URI=postgres://authenticator:$password@db:5432/$db_name?sslmode=disable" \

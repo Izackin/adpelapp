@@ -188,3 +188,68 @@ assert.deepEqual((await write(presences,{select:'event_id',church_id:'eq.'+A,eve
 assert.deepEqual(await select(presences,{select:'event_id'},admin.token),[]);
 console.log('PASS presença, duplicidade concorrente, revogação com o mesmo JWT e cancelamento próprio');
 console.log('PASS Supabase Auth + PostgREST + PostgreSQL: piloto multi-igrejas');
+
+// Phase 6: isolated administrative member directory. Reuse the real Auth
+// sessions and simulated tenants above; no real account or legacy record.
+const A_DEST='44444444-4444-4444-8444-444444444444',REQ='77777777-7777-4777-8777-777777777777',REQ2='88888888-8888-4888-8888-888888888888';
+const destScope={church_id:A,congregation_id:A_DEST};
+const rolesTable='church_member_roles',recordsTable='church_member_records',transferTable='church_member_transfers';
+const roleCols='id,church_id,name,is_active,created_at,updated_at';
+const memberCols='id,church_id,congregation_id,member_number,full_name,birth_date,phone,email,entry_date,ecclesiastical_role_id,status,baptized,baptism_date,created_at,updated_at';
+const transferCols='id,church_id,member_id,from_congregation_id,to_congregation_id,request_id,created_at';
+sql("insert into public.congregations(id,church_id,slug,name,active) values (:'dest',:'a','a-segunda','Unidade destino sintética',true);",{dest:A_DEST,a:A});
+for(const table of [rolesTable,recordsTable,transferTable])await select(table,{select:'id'},undefined,statusesDenied);
+assert.deepEqual(await select(recordsTable,{select:memberCols},unlinked.token),[]);
+assert.deepEqual(await select(recordsTable,{select:memberCols},other.token),[]);
+const roleA=(await write(rolesTable,{select:'id'},{church_id:A,name:'Pastor'},admin.token)).data[0].id;
+const roleB=(await write(rolesTable,{select:'id'},{church_id:B,name:'Pastor'},otherAdmin.token)).data[0].id;
+await write(rolesTable,{select:'id'},{church_id:A,name:' pastor '},admin.token,'POST',409);
+await write(rolesTable,{select:'id'},{church_id:A,name:'Admin'},local.token,'POST',statusesDenied);
+assert.deepEqual(ids(await select(rolesTable,{select:roleCols},local.token)),[roleA]);
+assert.deepEqual(await select(rolesTable,{select:roleCols},unlinked.token),[]);
+const recA=(await write(recordsTable,{select:'id'},{...localA,full_name:'Ficha A HTTP',member_number:'100',status:'ativo',ecclesiastical_role_id:roleA,email:'sintetico-a@example.com'},local.token)).data[0].id;
+const recB=(await write(recordsTable,{select:'id'},{...localB,full_name:'Ficha B HTTP',member_number:'100',status:'ativo',ecclesiastical_role_id:roleB},otherAdmin.token)).data[0].id;
+const pending=(await write(recordsTable,{select:'id'},{...localA,full_name:'Pendente HTTP'},admin.token)).data[0].id;
+assert.deepEqual(ids(await select(recordsTable,{select:memberCols,...scopeParams(localA)},local.token)),[recA,pending].sort());
+assert.deepEqual(await select(recordsTable,{select:memberCols,...scopeParams(localB)},admin.token),[]);
+assert.deepEqual(await select(recordsTable,{select:memberCols},other.token),[]);
+assert.deepEqual(ids(await select(recordsTable,{select:memberCols},otherAdmin.token)),[recB]);
+await select(recordsTable,{select:'created_by',id:'eq.'+recA},admin.token,statusesDenied);
+await write(recordsTable,{select:'id'},{...destScope,full_name:'Não permitido'},local.token,'POST',statusesDenied);
+await write(recordsTable,{select:'id'},{...localA,full_name:'Cargo cruzado',ecclesiastical_role_id:roleB},admin.token,'POST',[400,409]);
+await write(recordsTable,{select:'id'},{...localA,full_name:'Cadastro duplicado',member_number:' 100 '},admin.token,'POST',409);
+await write(recordsTable,{select:'id',id:'eq.'+recA},{congregation_id:A_DEST},admin.token,'PATCH',statusesDenied);
+await write(recordsTable,{select:'id',id:'eq.'+recA},undefined,admin.token,'DELETE',statusesDenied);
+await write(rolesTable,{select:'id',id:'eq.'+roleA},{is_active:false},admin.token,'PATCH');
+await write(recordsTable,{select:'id',id:'eq.'+recA},{phone:'(62) 90000-0000'},local.token,'PATCH');
+await write(recordsTable,{select:'id',id:'eq.'+pending},{ecclesiastical_role_id:roleA},local.token,'PATCH',400);
+const tx=(memberId,from,to,req,actor,status=200)=>rpc('transfer_church_member',{
+  p_church_id:A,p_member_id:memberId,p_from_congregation_id:from,p_to_congregation_id:to,p_request_id:req
+},actor.token,status);
+await tx(recA,unitA,A_DEST,REQ,local,statusesDenied);
+await tx(recA,unitA,B_UNIT,REQ,admin,statusesDenied);
+await tx(pending,unitA,A_DEST,REQ,admin,400);
+await write(transferTable,{select:'id'},{church_id:A,member_id:recA,from_congregation_id:unitA,to_congregation_id:A_DEST,request_id:REQ},admin.token,'POST',statusesDenied);
+sql(String.raw`
+insert into public.church_memberships(church_id,user_id,role,status) values (:'a',:'u','participant','active');
+insert into public.congregation_memberships(church_id,congregation_id,user_id,role,status) values (:'a',:'dest',:'u','congregation_admin','active');
+`,{a:A,dest:A_DEST,u:unlinked.id});
+const moves=await Promise.all([1,2].map(()=>tx(recA,unitA,A_DEST,REQ,admin)));
+assert.equal(moves[0],moves[1]);
+assert.match(moves[0],/^[0-9a-f-]{36}$/);
+assert.equal((await select(transferTable,{select:transferCols},admin.token)).length,1);
+assert.deepEqual(await select(recordsTable,{select:memberCols,id:'eq.'+recA},local.token),[]);
+assert.deepEqual(await select(transferTable,{select:transferCols},local.token),[]);
+assert.deepEqual(ids(await select(recordsTable,{select:memberCols,id:'eq.'+recA},unlinked.token)),[recA]);
+assert.deepEqual(await select(transferTable,{select:transferCols},unlinked.token),[]);
+assert.deepEqual(await select(transferTable,{select:transferCols},otherAdmin.token),[]);
+await tx(recA,A_DEST,unitA,REQ2,admin);
+await tx(recA,unitA,A_DEST,REQ,admin);
+assert.equal((await select(recordsTable,{select:'congregation_id',id:'eq.'+recA},local.token))[0].congregation_id,unitA);
+assert.equal((await select(transferTable,{select:transferCols},admin.token)).length,2);
+sql("update public.church_memberships set status='suspended' where church_id=:'a' and user_id=:'u';",{a:A,u:admin.id});
+assert.deepEqual(await select(recordsTable,{select:memberCols},admin.token),[]);
+await tx(recA,unitA,A_DEST,REQ,admin,statusesDenied);
+assert.equal(sql('select count(*) from public.members;'),'1');
+assert.equal(sql('select count(*) from public.member_account_links;'),'0');
+console.log('PASS gestão de membros HTTP: cargos por igreja, fichas privadas, transferências concorrentes idempotentes e revogação');
