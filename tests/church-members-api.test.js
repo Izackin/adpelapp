@@ -6,7 +6,7 @@ const s={churchId:A,congregationId:U};
 function mock(data,error=null){
   const calls=[];
   const q={then(resolve){return Promise.resolve({data,error}).then(resolve);}};
-  for(const k of ['select','eq','order','range','insert','update','single','maybeSingle'])q[k]=(...args)=>{calls.push([k,...args]);return q;};
+  for(const k of ['select','eq','is','ilike','order','range','insert','update','single','maybeSingle'])q[k]=(...args)=>{calls.push([k,...args]);return q;};
   return {calls,api:create({from(t){calls.push(['from',t]);return q;},rpc(n,p){calls.push(['rpc',n,p]);return q;}})};
 }
 test('fichas exigem unidade explícita e não usam fallback ou seleção de autoria',async()=>{
@@ -43,4 +43,15 @@ test('erro ou registro fora do escopo é falha, não sucesso ou consulta legada'
   const denied=mock(null,Error('RLS'));
   await assert.rejects(denied.api.listMembers(s),/RLS/);
   assert.equal(denied.calls.filter(c=>c[0]==='from').length,1);
+});
+
+test('filtros são cumulativos e consulta de recuperação exige os três identificadores',async()=>{
+  const m=mock([]);
+  await m.api.listMembers(s,1,{name:' Ana ',status:'ativo',roleId:null});
+  for(const c of [['ilike','full_name','%Ana%'],['eq','status','ativo'],['is','ecclesiastical_role_id',null],['eq','congregation_id',U]])assert.ok(m.calls.some(x=>JSON.stringify(x)===JSON.stringify(c)));
+  await assert.rejects(m.api.listMembers(s,0,{name:'A%'}),/Busca inválida/);
+  await assert.rejects(m.api.listMembers(s,0,{status:'qualquer'}),/Situação inválida/);
+  m.calls.length=0;
+  await m.api.findTransfer(A,M,R);
+  assert.deepEqual(m.calls.filter(c=>c[0]==='eq'),[['eq','church_id',A],['eq','member_id',M],['eq','request_id',R]]);
 });

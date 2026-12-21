@@ -214,6 +214,8 @@ await write(recordsTable,{select:'id'},{...localA,full_name:'Sondagem',member_nu
 const recB=(await write(recordsTable,{select:'id'},{...localB,full_name:'Ficha B HTTP',member_number:'100',status:'ativo',ecclesiastical_role_id:roleB},otherAdmin.token)).data[0].id;
 const pending=(await write(recordsTable,{select:'id'},{...localA,full_name:'Pendente HTTP'},admin.token)).data[0].id;
 assert.deepEqual(ids(await select(recordsTable,{select:memberCols,...scopeParams(localA)},local.token)),[recA,pending].sort());
+assert.deepEqual(ids(await select(recordsTable,{select:'id',...scopeParams(localA),full_name:'ilike.%Ficha A%',status:'eq.ativo',ecclesiastical_role_id:'eq.'+roleA},local.token)),[recA]);
+assert.deepEqual(ids(await select(recordsTable,{select:'id',...scopeParams(localA),ecclesiastical_role_id:'is.null'},local.token)),[pending]);
 assert.deepEqual(await select(recordsTable,{select:memberCols,...scopeParams(localB)},admin.token),[]);
 assert.deepEqual(await select(recordsTable,{select:memberCols},other.token),[]);
 assert.deepEqual(ids(await select(recordsTable,{select:memberCols},otherAdmin.token)),[recB]);
@@ -240,6 +242,7 @@ insert into public.congregation_memberships(church_id,congregation_id,user_id,ro
 const moves=await Promise.all([1,2].map(()=>tx(recA,unitA,A_DEST,REQ,admin)));
 assert.equal(moves[0],moves[1]);
 assert.match(moves[0],/^[0-9a-f-]{36}$/);
+assert.deepEqual(ids(await select(transferTable,{select:'id',church_id:'eq.'+A,member_id:'eq.'+recA,request_id:'eq.'+REQ},admin.token)),[moves[0]]);
 assert.equal((await select(transferTable,{select:transferCols},admin.token)).length,1);
 assert.deepEqual(await select(recordsTable,{select:memberCols,id:'eq.'+recA},local.token),[]);
 assert.deepEqual(await select(transferTable,{select:transferCols},local.token),[]);
