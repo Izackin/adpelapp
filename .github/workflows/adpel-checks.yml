@@ -54,3 +54,11 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: test-only
         run: bash scripts/test-journey-ranking-db.sh
+
+      - name: Executar homologação SQL da fundação multi-igrejas
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: test-only
+        run: bash scripts/test-multi-church-db.sh
