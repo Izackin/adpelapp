@@ -6,7 +6,7 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname=role_name)
 CREATE SCHEMA auth;
 CREATE SCHEMA adpel_private;
 GRANT USAGE ON SCHEMA auth, public TO anon, authenticated, service_role;
-GRANT USAGE ON SCHEMA adpel_private TO authenticated;
+GRANT USAGE ON SCHEMA adpel_private TO anon, authenticated;
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text,
