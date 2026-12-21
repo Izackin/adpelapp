@@ -12,5 +12,6 @@ createdb --template=template0 "$db"
 trap 'dropdb "$db"' EXIT
 psql -X -v ON_ERROR_STOP=1 -d "$db" \
   -f tests/multi-church/bootstrap.sql \
-  -f supabase/staging/multi-church-foundation.sql \
-  -f tests/multi-church/foundation.sql
+  -f supabase/migrations/20261221153032_multi_church_foundation_and_scope.sql \
+  -f tests/multi-church/foundation.sql \
+  -f tests/multi-church/authorization.sql

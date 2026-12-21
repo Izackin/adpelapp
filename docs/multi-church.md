@@ -1,4 +1,4 @@
-# Multi-igrejas — fase 1 (fundação em homologação)
+# Multi-igrejas — fases 1 e 2 (fundação e autorização em homologação)
 
 ## Decisão de arquitetura
 
@@ -12,7 +12,7 @@ O master legado permanece global **apenas na instalação atual**. Nenhum papel 
 
 ## Entrega e bloqueio explícito
 
-`supabase/staging/multi-church-foundation.sql` é um candidato a migration, propositalmente fora de `supabase/migrations/`. Não executar contra a produção. Após revisão, gerar uma migration com o Supabase CLI e transferir o conteúdo validado, apontar o teste para o arquivo versionado e homologar em ambiente isolado com o schema real.
+O candidato da fase 1 foi promovido para `supabase/migrations/20261221153032_multi_church_foundation_and_scope.sql`, com o nome gerado pelo Supabase CLI em CI isolada. Esse arquivo combina fundação e autorização em uma transação. Não executar contra a produção antes de homologação com o schema real, aprovação da migração, backup e plano de reversão.
 
 O SQL:
 1. verifica que há exatamente a congregação ADPEL Santo André ativa, como na instalação conhecida;
@@ -22,6 +22,18 @@ O SQL:
 5. contém restrições temporárias: demais igrejas apenas em rascunho e nenhuma outra congregação ativa. Isso protege também o gatilho legado de cadastro confirmado e a regra de aniversários da única congregação ativa. Um rascunho não é um ambiente utilizável nem aparece no cadastro.
 
 As fichas, perfis, histórico, dados financeiros, cursos, notificações, storage, cache, regras de XP e demais módulos continuam intactos; os vínculos novos ainda NÃO autorizam operações nesses módulos. Antes de preencher os vínculos, conciliar as fichas sem congregação e as contas sem vínculo confirmado. Não associar fichas ou pessoas sem conciliação e aprovação. `spiritual_progress.church_id` já existe e não será modificado nesta fase; reconciliar sua semântica com o histórico da jornada.
+
+## Autorização de plataforma e escopo (fase 2)
+
+- `platform_admins` é uma autoridade independente, inicialmente vazia. Nenhuma conta é promovida a partir de `profiles.role`, títulos, identificação visual ou metadados. A tabela não concede escrita a clientes; a criação de administradores exige um procedimento de provisionamento separado, aprovado e auditado. O master legado continua funcionando como antes e não é implicitamente master da plataforma.
+- `is_platform_admin()` informa somente o estado da própria conta elegível, confirmado no banco. Não concede por si só acesso a dados de igrejas.
+- `get_my_church_scopes()` lista apenas os escopos operacionais daquela conta com vínculo ativo e elegibilidade Auth. `resolve_my_church_scope(church_id, congregation_id)` retorna somente uma combinação autorizada; resposta vazia significa **sem escopo**, nunca fallback para outra igreja.
+- `congregation_id = NULL` representa o escopo da organização (matriz), não um curinga. Participantes com vínculo ativo podem resolver o escopo matriz e as congregações com vínculo local ativo; só administradores de igreja podem administrar a matriz ou todas as congregações ativas de sua organização. Administradores de congregação podem administrar apenas a própria unidade ativa. Líder e pastor não recebem implicitamente permissões administrativas. O papel de administrador da igreja é hierarquicamente independente de um vínculo local suspenso.
+- Rascunhos, congregações inativas, vínculos pendentes/suspensos, conta não confirmada, conta anônima, excluída ou banida não fornecem escopo operativo. Revogação de vínculos e master é consultada diretamente no banco mesmo com o mesmo JWT.
+- `adpel_private.has_church_scope(church_id, congregation_id)` e `adpel_private.can_manage_church_scope(church_id, congregation_id)` são predicados de RLS disponíveis para tabelas de domínio futuras; não usá-los em políticas das próprias tabelas de identidade consultadas por essas funções (evitar recursão).
+- Uma única função privada SECURITY DEFINER verifica a própria conta na tabela Auth; os RPCs públicos e predicados são SECURITY INVOKER com grants explícitos. Nenhum código é confiado ao navegador para conceder escopo. Não armazenar resultado de autorização como permissão persistente nem usar metadados editáveis como papel.
+
+Nesta fase os RPCs e predicados não são chamados pelos módulos atuais nem pela interface. NÃO disponibilizar outra igreja real, pois as tabelas de domínio/RPCs legados ainda não estão segmentadas. A matriz mínima serve para implementar o primeiro domínio isolado (agenda/avisos) antes de incorporar resolução de contexto na UI.
 
 ## Matriz de escopo a implementar (não entregue nesta fase)
 
@@ -41,8 +53,8 @@ Não confiar em filtros no navegador para isolamento; revisar grants, RLS permis
 
 ## Sequência de entrega
 
-1. Homologar esta fundação e gerar migration real sem aplicar em produção.
-2. Conciliar registros da ADPEL (congregações/fichas/contas) e definir bootstrap seguro de administradores. Preparar autorização server-side e resolução de escopo.
+1. Fundação promovida para migration versionada; execução em produção ainda bloqueada.
+2. Autorização server-side e resolução de escopo implementadas; conciliação dos registros da ADPEL (congregações/fichas/contas) e bootstrap seguro de administradores ainda dependem de revisão e aprovação explícitas.
 3. Fazer piloto de agenda/avisos em duas igrejas sintéticas: tenant no pai e nos relacionamentos, RLS em CRUD, consulta pública por caminho explícito, testes negativos diretos no PostgREST, integração e caches. Verificar compatibilidade do Google Calendar.
 4. Segmentação dos demais módulos por domínio, incluindo privacidade, cadastro, financeiro, automações de aniversário, ranking, storage. Não ativar segundo tenant até todos os caminhos globais relevantes estarem isolados e o fluxo de onboarding validado.
 5. Painel master da plataforma (separado de admin da matriz), criação/onboarding, personalização, módulos ativáveis e seleção/troca segura de igreja/congregação.
@@ -50,6 +62,6 @@ Não confiar em filtros no navegador para isolamento; revisar grants, RLS permis
 
 ## Teste
 
-`bash scripts/test-multi-church-db.sh` cria e remove um banco PostgreSQL local descartável. O bootstrap usa a migration real de congregações com dependências mínimas sintéticas; não é uma réplica completa do Supabase. A suíte verifica preservação da congregação e ficha antiga, restrições de ativação, cadastro legado confirmado, ausência de auto-vínculos, integridade cruzada, leitura própria de duas contas e impossibilidade de escrita pelo cliente. Sem uso de credenciais, dados de membros, notificações ou pagamentos reais.
+`bash scripts/test-multi-church-db.sh` cria e remove um banco PostgreSQL local descartável. O bootstrap usa a migration real de congregações com dependências mínimas sintéticas; não é uma réplica completa do Supabase. A suíte verifica preservação da congregação e ficha antiga, restrições de ativação, cadastro legado confirmado, ausência de auto-vínculos, integridade cruzada, leitura própria de duas contas e impossibilidade de escrita pelo cliente. A suíte de autorização usa contas sintéticas e uma tabela de domínio descartável para verificar de fato SELECT/UPDATE com RLS, papéis da matriz/igreja e congregação, vínculos suspensos/pendentes, ausência de promoção automática, bloqueio de rascunhos, elegibilidade Auth, revogação no mesmo JWT e tentativa de mover recursos para outro escopo. Sem uso de credenciais, dados de membros, notificações ou pagamentos reais.
 
 Antes da implantação: testar novamente com schema real em homologação, conferir dependências, executar advisors, backup e plano de reversão, confirmar isolamento por REST/storage e preservar 100% dos fluxos atuais antes de liberar qualquer outra igreja.
