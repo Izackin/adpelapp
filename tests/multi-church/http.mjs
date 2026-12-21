@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
 
 const {ADPEL_AGENDA_AUTH_URL:AUTH,ADPEL_AGENDA_REST_URL:REST,ADPEL_AGENDA_DB_CONTAINER:DB}=process.env;
 for(const value of [AUTH,REST]){
@@ -259,3 +260,40 @@ await tx(recA,unitA,A_DEST,REQ,admin,statusesDenied);
 assert.equal(sql('select count(*) from public.members;'),'1');
 assert.equal(sql('select count(*) from public.member_account_links;'),'0');
 console.log('PASS gestão de membros HTTP: cargos por igreja, fichas privadas, transferências concorrentes idempotentes e revogação');
+
+
+// Central onboarding only prepares draft records; it does not grant memberships.
+const platform=await account('platform-admin'),candidate=await account('candidate'),draft=randomUUID(),draftUnit=randomUUID(),request=randomUUID();
+sql("insert into public.platform_admins(user_id,active) values (:'p',true);",{p:platform.id});
+const central=(kind,church=null,actor=platform,status=200)=>rpc('platform_onboarding_catalog',{p_kind:kind,p_church_id:church,p_page:0},actor?.token,status);
+const command=(action,payload,church=draft,req=randomUUID(),actor=platform,status=200)=>rpc('platform_onboarding_command',{
+  p_request_id:req,p_action:action,p_church_id:church,p_payload:payload
+},actor?.token,status);
+await rpc('platform_onboarding_catalog',{p_kind:'churches'},undefined,statusesDenied);
+await central('churches',null,local,statusesDenied);
+await command('create_church',{name:'Bloqueado',slug:'bloqueado-http'},draft,request,local,statusesDenied);
+const payload={name:'Rascunho HTTP',slug:'rascunho-http'};
+const created=await Promise.all([1,2].map(()=>command('create_church',payload,draft,request)));
+assert.deepEqual(created,[{church_id:draft,state:'draft'},{church_id:draft,state:'draft'}]);
+await command('create_church',{...payload,name:'Divergente'},draft,request,platform,400);
+const configured=await command('configure_church',{name:'Igreja em preparação',primary_color:'#123abc',secondary_color:'#001122',desired_modules:['agenda','members'],expected_revision:0});
+assert.equal(configured.revision,1);
+await command('create_unit',{unit_id:draftUnit,name:'Centro HTTP',slug:'rascunho-http-centro'});
+await command('propose_admin',{user_id:candidate.id});
+assert.deepEqual(await central('candidates',draft),[{church_id:draft,user_id:candidate.id,state:'proposed'}]);
+assert.equal((await central('units',draft))[0].active,false);
+assert.equal((await central('churches')).find(c=>c.id===draft).state,'draft');
+assert.deepEqual(await rpc('get_my_church_scopes',{},candidate.token),[]);
+assert.deepEqual(await select('churches',{select:'id',id:'eq.'+draft},candidate.token),[]);
+assert.deepEqual(await select('congregations',{select:'id',id:'eq.'+draftUnit},candidate.token),[]);
+assert.deepEqual(await publicEvents('rascunho-http','rascunho-http-centro'),[]);
+assert.deepEqual(await select(recordsTable,{select:memberCols},platform.token),[]);
+assert.equal((await central('audit',draft)).length,4);
+await command('configure_church',{name:'Proibido',primary_color:'#112233',secondary_color:'#445566',desired_modules:[],expected_revision:0},A,randomUUID(),platform,statusesDenied);
+await command('cancel_admin',{user_id:candidate.id});
+assert.equal((await central('candidates',draft))[0].state,'cancelled');
+sql("update public.platform_admins set active=false where user_id=:'p';",{p:platform.id});
+await central('churches',null,platform,statusesDenied);
+await command('create_church',payload,draft,request,platform,statusesDenied);
+assert.equal(sql("select count(*) from public.church_memberships where church_id=:'c';",{c:draft}),'0');
+console.log('PASS administração central HTTP: replay concorrente, rascunhos privados, indicação sem concessão e revogação');
