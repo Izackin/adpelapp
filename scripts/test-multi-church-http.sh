@@ -27,6 +27,18 @@ cleanup() {
   exit "$status"
 }
 trap cleanup EXIT
+wait_http() {
+  local endpoint=$1 service=$2
+  for ((attempt=0;attempt<60;attempt++)); do
+    if curl -fsS --max-time 3 "$endpoint" >/dev/null 2>&1; then return 0; fi
+    if [[ "$(docker_local inspect -f '{{.State.Running}}' "$service")" != true ]]; then
+      echo "Serviço encerrou durante a inicialização: $service" >&2; return 1
+    fi
+    sleep 1
+  done
+  echo "Serviço não ficou pronto no prazo: $service" >&2
+  return 1
+}
 # A private network per run; DB has no host port and HTTP ports bind loopback only.
 docker_local network create "$network" >/dev/null
 docker_local run -d --name "$db" --network "$network" --network-alias db \
@@ -64,7 +76,7 @@ docker_local run -d --name "$auth" --network "$network" -p 127.0.0.1::9999 \
   supabase/gotrue:v2.199.0 >/dev/null
 
 export ADPEL_AGENDA_AUTH_URL="http://$(docker_local port "$auth" 9999/tcp | head -1)"
-curl -fsS --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused "$ADPEL_AGENDA_AUTH_URL/health" >/dev/null
+wait_http "$ADPEL_AGENDA_AUTH_URL/health" "$auth"
 # These are the live migrations under test. No application or production schema
 # dump: only minimal legacy dependencies and real GoTrue auth.users/functions.
 docker_local exec "$db" mkdir -p /tmp/adpel/tests/multi-church /tmp/adpel/supabase/migrations
@@ -87,5 +99,5 @@ docker_local run -d --name "$rest" --network "$network" -p 127.0.0.1::3000 \
   -e PGRST_JWT_SECRET="$jwt_secret" postgrest/postgrest:v14.18 >/dev/null
 export ADPEL_AGENDA_REST_URL="http://$(docker_local port "$rest" 3000/tcp | head -1)"
 export ADPEL_AGENDA_DB_CONTAINER="$db"
-curl -fsS --max-time 5 --retry 30 --retry-delay 1 --retry-connrefused "$ADPEL_AGENDA_REST_URL/" >/dev/null
+wait_http "$ADPEL_AGENDA_REST_URL/" "$rest"
 node tests/multi-church/http.mjs
