@@ -3,10 +3,16 @@
 SELECT 'create role ' || role_name FROM unnest(ARRAY['anon','authenticated','service_role']) role_name
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname=role_name)
 \gexec
+\if :{?with_gotrue}
+-- GoTrue real já criou auth.users e auth.uid() no teste HTTP.
+\else
 CREATE SCHEMA auth;
+\endif
 CREATE SCHEMA adpel_private;
 GRANT USAGE ON SCHEMA auth, public TO anon, authenticated, service_role;
 GRANT USAGE ON SCHEMA adpel_private TO anon, authenticated;
+\if :{?with_gotrue}
+\else
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text,
@@ -20,6 +26,7 @@ CREATE TABLE auth.users (
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid;
 $$;
+\endif
 CREATE FUNCTION public.is_admin_master() RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 CREATE TABLE public.members (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
