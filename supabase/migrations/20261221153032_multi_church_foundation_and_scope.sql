@@ -108,7 +108,7 @@ CREATE POLICY platform_admins_self_read ON public.platform_admins
 -- A única leitura privilegiada é uma verificação da própria conta. O Auth
 -- controla as colunas; nenhum campo de metadados/profile concede autorização.
 CREATE FUNCTION adpel_private.tenant_account_is_eligible()
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
   SELECT EXISTS (
     SELECT 1 FROM auth.users u
     WHERE u.id = (SELECT auth.uid())
@@ -117,7 +117,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalo
       AND u.deleted_at IS NULL
       AND (u.banned_until IS NULL OR u.banned_until <= now())
   );
-$;
+$$;
 REVOKE ALL ON FUNCTION adpel_private.tenant_account_is_eligible()
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION adpel_private.tenant_account_is_eligible() TO authenticated;
@@ -125,12 +125,12 @@ GRANT EXECUTE ON FUNCTION adpel_private.tenant_account_is_eligible() TO authenti
 -- Não confundir esta autorização com is_admin_master() ou profiles.role.
 -- Não há bootstrap automático nem privilégio sobre os módulos legados.
 CREATE FUNCTION public.is_platform_admin()
-RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $$
   SELECT (SELECT adpel_private.tenant_account_is_eligible()) AND EXISTS (
     SELECT 1 FROM public.platform_admins a
     WHERE a.user_id = (SELECT auth.uid()) AND a.active IS TRUE
   );
-$;
+$$;
 REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
 
@@ -142,7 +142,7 @@ RETURNS TABLE (
   church_id uuid, church_slug text, church_name text, church_role text,
   congregation_id uuid, congregation_slug text, congregation_name text,
   congregation_role text, can_manage_church boolean, can_manage_congregation boolean
-) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $
+) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $$
   WITH my_churches AS (
     SELECT c.id, c.slug, c.name, m.role
     FROM public.church_memberships m
@@ -166,7 +166,7 @@ RETURNS TABLE (
     ON cm.church_id = c.id AND cm.congregation_id = g.id
     AND cm.user_id = (SELECT auth.uid()) AND cm.status = 'active'
   WHERE c.role = 'church_admin' OR cm.user_id IS NOT NULL;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.get_my_church_scopes() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.get_my_church_scopes() TO authenticated;
 
@@ -175,26 +175,26 @@ RETURNS TABLE (
   church_id uuid, church_slug text, church_name text, church_role text,
   congregation_id uuid, congregation_slug text, congregation_name text,
   congregation_role text, can_manage_church boolean, can_manage_congregation boolean
-) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $
+) LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $$
   SELECT s.* FROM public.get_my_church_scopes() s
   WHERE s.church_id = p_church_id AND s.congregation_id IS NOT DISTINCT FROM p_congregation_id;
-$;
+$$;
 REVOKE ALL ON FUNCTION public.resolve_my_church_scope(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.resolve_my_church_scope(uuid, uuid) TO authenticated;
 
 -- Predicados reutilizáveis em RLS de tabelas de domínio futuras. Não utilizar
 -- nas próprias tabelas de identidade/escopo consultadas pelos RPCs (recursão).
 CREATE FUNCTION adpel_private.has_church_scope(p_church_id uuid, p_congregation_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $$
   SELECT EXISTS (SELECT 1 FROM public.resolve_my_church_scope(p_church_id, p_congregation_id));
-$;
+$$;
 CREATE FUNCTION adpel_private.can_manage_church_scope(p_church_id uuid, p_congregation_id uuid)
-RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $
+RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog AS $$
   SELECT EXISTS (
     SELECT 1 FROM public.resolve_my_church_scope(p_church_id, p_congregation_id) s
     WHERE CASE WHEN p_congregation_id IS NULL THEN s.can_manage_church ELSE s.can_manage_congregation END
   );
-$;
+$$;
 REVOKE ALL ON FUNCTION adpel_private.has_church_scope(uuid, uuid),
   adpel_private.can_manage_church_scope(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION adpel_private.has_church_scope(uuid, uuid),
