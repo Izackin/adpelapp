@@ -79,7 +79,7 @@ export ADPEL_AGENDA_AUTH_URL="http://$(docker_local port "$auth" 9999/tcp | head
 wait_http "$ADPEL_AGENDA_AUTH_URL/health" "$auth"
 # These are the live migrations under test. No application or production schema
 # dump: only minimal legacy dependencies and real GoTrue auth.users/functions.
-docker_local exec "$db" mkdir -p /tmp/adpel/tests/multi-church /tmp/adpel/supabase/migrations
+docker_local exec "$db" mkdir -p /tmp/adpel/tests/multi-church /tmp/adpel/supabase/migrations /tmp/adpel/supabase/drafts
 docker_local cp tests/multi-church/bootstrap.sql "$db:/tmp/adpel/tests/multi-church/bootstrap.sql"
 for migration in \
   20261126002839_prepare_congregation_and_confirmed_registration_intake.sql \
@@ -88,11 +88,13 @@ for migration in \
   20261221160820_multi_church_members_pilot.sql; do
   docker_local cp "supabase/migrations/$migration" "$db:/tmp/adpel/supabase/migrations/$migration"
 done
+docker_local cp supabase/drafts/platform_admin_pilot.sql "$db:/tmp/adpel/supabase/drafts/platform_admin_pilot.sql"
 psql_local -v with_gotrue=1 \
   -f /tmp/adpel/tests/multi-church/bootstrap.sql \
   -f /tmp/adpel/supabase/migrations/20261221153032_multi_church_foundation_and_scope.sql \
   -f /tmp/adpel/supabase/migrations/20261221153850_multi_church_agenda_pilot.sql \
-  -f /tmp/adpel/supabase/migrations/20261221160820_multi_church_members_pilot.sql
+  -f /tmp/adpel/supabase/migrations/20261221160820_multi_church_members_pilot.sql \
+  -f /tmp/adpel/supabase/drafts/platform_admin_pilot.sql
 
 docker_local run -d --name "$rest" --network "$network" -p 127.0.0.1::3000 \
   -e "PGRST_DB_URI=postgres://authenticator:$password@db:5432/$db_name?sslmode=disable" \

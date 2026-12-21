@@ -18,4 +18,6 @@ psql -X -v ON_ERROR_STOP=1 -d "$db" \
   -f supabase/migrations/20261221153850_multi_church_agenda_pilot.sql \
   -f tests/multi-church/agenda.sql \
   -f supabase/migrations/20261221160820_multi_church_members_pilot.sql \
-  -f tests/multi-church/members.sql
+  -f tests/multi-church/members.sql \
+  -f supabase/drafts/platform_admin_pilot.sql \
+  -f tests/multi-church/platform-admin.sql
