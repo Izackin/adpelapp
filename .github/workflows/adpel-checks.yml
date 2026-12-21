@@ -55,7 +55,7 @@ jobs:
           PGPASSWORD: test-only
         run: bash scripts/test-journey-ranking-db.sh
 
-      - name: Executar homologação SQL multi-igrejas (fundação, autorização e agenda)
+      - name: Executar homologação SQL multi-igrejas (fundação, autorização, agenda e membros)
         env:
           PGHOST: 127.0.0.1
           PGPORT: ${{ job.services.postgres.ports[5432] }}
@@ -73,5 +73,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Homologar agenda com Supabase Auth e PostgREST reais
+      - name: Homologar agenda e membros com Supabase Auth e PostgREST reais
         run: bash scripts/test-multi-church-http.sh
