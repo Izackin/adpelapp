@@ -1,0 +1,31 @@
+/* Keep the local pilot's navy/gold identity; no production stylesheet changes. */
+main{max-width:1160px}
+.auth-panel .section-head{margin-bottom:0}
+.auth-status:empty,#status:empty,#context:empty,.error:empty{display:none}
+.scope-context{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.scope-context p{margin:0}
+.filter-bar{display:grid;grid-template-columns:minmax(160px,1.5fr) minmax(110px,1fr) minmax(140px,1fr) auto;align-items:end;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:8px}
+.filter-bar label{margin:0}
+.member-list,.role-list{display:grid;gap:10px}
+.member-row,.role-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:12px;background:#122136;overflow-wrap:anywhere}
+.member-row h3,.role-row h3{margin:0 0 .4rem;font-size:1.08rem}
+.member-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:.88rem}
+.state-pill{border-radius:20px;padding:.25rem .65rem;font-size:.8rem;border:1px solid var(--border);background:#20364a;color:var(--text)}
+.state-pill.ativo{background:#173d32;border-color:#397860;color:#b3f1d6}
+.state-pill.pendente{background:#3e3323;border-color:#795b2c;color:#f3d59a}
+.state-pill.removido,.state-pill.falecido,.state-pill.transferido{color:#d0d6de;background:#293445}
+.member-row .actions,.role-row .actions{justify-content:flex-end}
+.member-row .actions button,.role-row .actions button{white-space:nowrap}
+.page-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.page-controls strong,.page-controls span{font-size:.88rem;color:var(--muted)}
+.small{font-size:.8rem}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+dialog{max-width:min(640px,calc(100% - 24px))}
+dialog label small{font-size:.8rem}
+.error{color:#ffb9ad}
+.pending{border-color:#9c7942;background:#332d25}
+.pending p{color:#f3d59a}
+.transfer-name{color:var(--gold);font-weight:700;overflow-wrap:anywhere}
+.history-item{border-bottom:1px solid var(--border);padding:12px 0;overflow-wrap:anywhere}
+.history-item p{margin:.4rem 0}
+@media(max-width:800px){.filter-bar{grid-template-columns:1fr 1fr}.filter-bar .actions{align-items:end}}
+@media(max-width:480px){.member-row,.role-row{grid-template-columns:1fr}.member-row .actions,.role-row .actions{justify-content:start}.member-row .actions button{flex:1 1 auto;min-width:0;white-space:normal}.filter-bar,.form-grid{grid-template-columns:1fr}.filter-bar .actions button{flex:1}.page-controls{gap:6px}.page-controls button{padding:.55rem .65rem}.scope-context{display:grid}.scope-context .tag{justify-self:start;max-width:none}}

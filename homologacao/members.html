@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+  <title>Gestão de membros | Homologação ADPEL</title>
+  <link rel="stylesheet" href="agenda.css"><link rel="stylesheet" href="members.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="config.local.js"></script>
+  <script defer src="../js/church-agenda-pilot.js"></script>
+  <script defer src="../js/church-members-api.js"></script>
+  <script defer src="../js/church-members-pilot.js"></script>
+  <script defer src="members.js"></script>
+</head>
+<body>
+<header class="top"><div><span class="wordmark">ADPEL <span>Digital</span></span><h1>Gestão de membros</h1></div><span class="tag">Homologação local</span></header>
+<main>
+  <p id="setup" role="status">Verificando configuração local…</p>
+  <section id="workspace" hidden>
+    <section class="panel auth-panel" aria-label="Conta de teste">
+      <form id="login"><h2>Conta de teste</h2><div class="fields"><label>E-mail<input id="login-email" type="email" autocomplete="username" required></label><label>Senha<input id="login-password" type="password" autocomplete="current-password" required></label><button type="submit">Entrar</button></div></form>
+      <div id="signed-in" hidden><div class="section-head"><h2>Conta conectada</h2><div class="actions"><button id="refresh-scopes" class="secondary" type="button">Atualizar vínculos</button><button id="logout" class="secondary" type="button">Sair</button></div></div></div>
+      <p id="auth-status" role="status" class="auth-status"></p>
+    </section>
+    <section id="scope-panel" class="panel" hidden>
+      <form id="scope-form"><div class="fields"><label>Igreja e congregação<select id="scope-choice" required><option value="">Selecione sua congregação</option></select></label><button type="submit">Consultar membros</button></div></form>
+      <div class="scope-context"><p id="context" class="context"></p><span id="permission" class="tag" hidden></span></div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="pending-panel" class="panel pending" hidden><h2>Transferência ainda não confirmada</h2><p id="pending-help"></p><div class="actions"><button id="reconcile" type="button" class="secondary">Verificar operação</button><button id="retry" type="button" hidden>Repetir mesma operação</button></div></section>
+    <section id="results" hidden>
+      <section class="panel">
+        <div class="section-head"><div><h2>Fichas de membros</h2><p id="page-info" class="muted"></p></div><button id="new-member" type="button">Novo membro</button></div>
+        <form id="filters" class="filter-bar"><label>Nome<input id="search-name" type="search" maxlength="160" placeholder="Buscar por nome"></label><label>Situação<select id="filter-status"><option value="">Todas</option><option value="pendente">Pendente</option><option value="ativo">Ativo</option><option value="afastado">Afastado</option><option value="transferido">Transferido</option><option value="falecido">Falecido</option><option value="removido">Removido</option></select></label><label>Cargo<select id="filter-role"><option value="">Todos</option><option value="none">Sem cargo</option></select></label><div class="actions"><button type="submit" class="secondary">Filtrar</button><button type="button" class="secondary" id="clear-filters">Limpar</button></div></form>
+        <div id="members" class="member-list"></div>
+        <nav class="page-controls" aria-label="Páginas de membros"><button id="prev" class="secondary" type="button">Anterior</button><strong id="page-number"></strong><button id="next" class="secondary" type="button">Próxima</button></nav>
+        <p class="muted small">Até 100 fichas por página. As consultas usam somente a congregação selecionada.</p>
+      </section>
+      <section class="panel"><div class="section-head"><h2>Cargos eclesiásticos</h2><button id="new-role" type="button" hidden>Novo cargo</button></div><div id="roles" class="role-list"></div></section>
+      <section id="history-panel" class="panel" hidden aria-labelledby="history-heading"><div class="section-head"><h2 id="history-heading" tabindex="-1">Histórico de transferências</h2><button id="close-history" class="secondary" type="button">Fechar</button></div><div id="history-list"></div><nav class="page-controls" aria-label="Páginas de transferências"><button id="history-prev" type="button" class="secondary">Anterior</button><span id="history-page"></span><button id="history-next" type="button" class="secondary">Próxima</button></nav></section>
+    </section>
+  </section>
+</main>
+<dialog id="member-dialog" aria-labelledby="member-heading">
+<form id="member-form">
+  <div class="section-head"><h2 id="member-heading">Ficha de membro</h2><button type="button" data-close="member-dialog" class="secondary">Fechar</button></div>
+  <label>Nome completo<input id="member-name" required minlength="2" maxlength="160"></label>
+  <div class="form-grid"><label>Matrícula<input id="member-number" maxlength="40" aria-describedby="number-note"><small id="number-note" class="muted"></small></label><label>Situação<select id="member-status"><option value="pendente">Pendente</option><option value="ativo">Ativo</option><option value="afastado">Afastado</option><option value="transferido">Transferido</option><option value="falecido">Falecido</option><option value="removido">Removido</option></select></label>
+  <label>Data de nascimento<input id="member-birth" type="date"></label><label>Data de entrada<input id="member-entry" type="date"></label><label>Telefone<input id="member-phone" type="tel" maxlength="40"></label><label>E-mail<input id="member-email" type="email" maxlength="254"></label></div>
+  <label>Cargo eclesiástico<select id="member-role"><option value="">Sem cargo</option></select></label>
+  <label class="check"><input id="member-baptized" type="checkbox"> Batizado</label><label>Data do batismo<input id="member-baptism" type="date"></label>
+  <p id="member-error" class="error" role="alert"></p><button type="submit">Salvar ficha</button>
+</form>
+</dialog>
+<dialog id="role-dialog" aria-labelledby="role-heading"><form id="role-form"><div class="section-head"><h2 id="role-heading">Cargo eclesiástico</h2><button type="button" data-close="role-dialog" class="secondary">Fechar</button></div><label>Nome do cargo<input id="role-name" maxlength="100" required></label><label class="check"><input id="role-active" type="checkbox"> Cargo ativo</label><p id="role-error" class="error" role="alert"></p><button type="submit">Salvar cargo</button></form></dialog>
+<dialog id="transfer-dialog" aria-labelledby="transfer-heading"><form id="transfer-form"><div class="section-head"><h2 id="transfer-heading">Transferir membro</h2><button type="button" data-close="transfer-dialog" class="secondary">Fechar</button></div><p id="transfer-member" class="transfer-name"></p><label>Origem<input id="transfer-from" readonly></label><label>Destino<select id="transfer-to" required><option value="">Escolha a congregação</option></select></label><p class="muted">A ficha deixará de aparecer na origem e será acessível na unidade de destino. Nenhum vínculo de conta será transferido.</p><button type="submit">Confirmar transferência</button></form></dialog>
+</body>
+</html>
