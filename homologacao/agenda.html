@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Agenda multi-igrejas | Homologação ADPEL</title>
+  <link rel="stylesheet" href="agenda.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="config.local.js"></script>
+  <script defer src="../js/church-agenda-api.js"></script>
+  <script defer src="../js/church-agenda-pilot.js"></script>
+  <script defer src="agenda.js"></script>
+</head>
+<body>
+<header class="top"><div><span class="wordmark">ADPEL <span>Digital</span></span><h1>Agenda da igreja</h1></div><span class="tag">Homologação local</span></header>
+<main>
+  <p id="setup" role="status">Verificando configuração local…</p>
+  <section id="workspace" hidden>
+    <section class="panel auth-panel" aria-label="Conta de teste">
+      <form id="login"><h2>Conta de teste</h2><div class="fields"><label>E-mail<input type="email" id="email" autocomplete="username" required></label><label>Senha<input type="password" id="password" autocomplete="current-password" required></label><button type="submit">Entrar</button></div></form>
+      <div id="signed-in" hidden><h2>Conta conectada</h2><div class="actions"><button id="refresh-scopes" class="secondary">Atualizar vínculos</button><button id="logout" class="secondary">Sair</button></div></div>
+      <p id="auth-status" role="status"></p>
+    </section>
+    <section class="panel"><h2>Escolher agenda</h2>
+      <form id="scope-form">
+        <div id="public-scope" class="fields"><label>Slug da igreja<input id="church-slug" maxlength="80" pattern="[a-z0-9\-]+" placeholder="slug-da-igreja"></label><label>Escopo<select id="public-unit"><option value="">Escolha</option><option value="root">Matriz</option><option value="unit">Congregação</option></select></label><label id="unit-label" hidden>Slug da congregação<input id="unit-slug" maxlength="80" pattern="[a-z0-9\-]+"></label></div>
+        <div id="member-scope" class="fields" hidden><label>Igreja e unidade<select id="scope-choice"><option value="">Escolha um vínculo</option></select></label><label>Área<select id="mode"><option value="member">Agenda de membro</option><option value="admin">Administração</option></select></label></div>
+        <div class="fields"><label>De<input id="from" type="date" required></label><label>Até<input id="through" type="date" required></label><button type="submit">Consultar agenda</button></div>
+      </form>
+      <p id="context" class="context"></p><p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="results" hidden>
+      <section class="panel"><div class="section-head"><h2>Eventos</h2><button id="new-event" hidden>Novo evento</button></div><div id="events" class="items"></div></section>
+      <section class="panel"><div class="section-head"><h2>Avisos</h2><button id="new-announcement" hidden>Novo aviso</button></div><div id="announcements" class="items"></div></section>
+      <p class="muted">Até 100 registros por lista e por período. Esta agenda não envia notificações nem sincroniza com o Google Calendar.</p>
+    </section>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+<form id="editor-form">
+  <div class="section-head"><h2 id="editor-title">Editar conteúdo</h2><button type="button" id="close-editor" class="secondary">Fechar</button></div>
+  <label>Título<input id="title" maxlength="200" required></label>
+  <label>Descrição / mensagem<textarea id="body" rows="4" maxlength="10000"></textarea></label>
+  <div id="event-fields">
+    <label>Local<input id="location" maxlength="500"></label>
+    <label>Categoria<input id="category" maxlength="80"></label>
+    <div class="fields"><label>Data inicial<input id="event-date" type="date"></label><label>Horário<input id="event-time" type="time"></label></div>
+    <div class="fields"><label>Data final<input id="end-date" type="date"></label><label>Horário final<input id="end-time" type="time"></label></div>
+  </div>
+  <div id="announcement-fields"><div class="fields"><label>Início da validade<input id="start-validity" type="date"></label><label>Fim da validade<input id="end-validity" type="date"></label></div><label>Prioridade<select id="priority"><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label></div>
+  <label>Visibilidade<select id="visibility"><option value="members">Somente membros</option><option value="public">Público</option></select></label>
+  <label class="check"><input id="active" type="checkbox"> Ativo</label><label class="check"><input id="published" type="checkbox"> Publicado</label>
+  <p id="editor-error" role="alert"></p><button type="submit">Salvar na homologação</button>
+</form>
+</dialog>
+</body></html>
