@@ -130,6 +130,16 @@ BEGIN
   IF NEW.birth_date>v_today OR NEW.baptism_date>v_today THEN
     RAISE EXCEPTION 'Data da ficha inválida.' USING ERRCODE='22023';
   END IF;
+  -- The optional number is unique church-wide. Local administrators must not
+  -- probe another unit through uniqueness errors: only the church administrator
+  -- can assign/change/remove it. Local edits preserve any existing number.
+  IF TG_OP='INSERT' THEN
+    IF NEW.member_number IS NOT NULL AND NOT adpel_private.can_manage_church_scope(NEW.church_id,NULL) THEN
+      RAISE EXCEPTION 'Somente a administração da igreja pode atribuir matrícula.' USING ERRCODE='42501';
+    END IF;
+  ELSIF NEW.member_number IS DISTINCT FROM OLD.member_number AND NOT adpel_private.can_manage_church_scope(NEW.church_id,NULL) THEN
+    RAISE EXCEPTION 'Somente a administração da igreja pode alterar matrícula.' USING ERRCODE='42501';
+  END IF;
   IF NEW.ecclesiastical_role_id IS NOT NULL THEN
     IF TG_OP='INSERT' OR NEW.ecclesiastical_role_id IS DISTINCT FROM OLD.ecclesiastical_role_id THEN
       -- A deactivated title remains on historical records; only new assignments

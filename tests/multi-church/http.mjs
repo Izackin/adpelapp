@@ -207,7 +207,10 @@ await write(rolesTable,{select:'id'},{church_id:A,name:' pastor '},admin.token,'
 await write(rolesTable,{select:'id'},{church_id:A,name:'Admin'},local.token,'POST',statusesDenied);
 assert.deepEqual(ids(await select(rolesTable,{select:roleCols},local.token)),[roleA]);
 assert.deepEqual(await select(rolesTable,{select:roleCols},unlinked.token),[]);
-const recA=(await write(recordsTable,{select:'id'},{...localA,full_name:'Ficha A HTTP',member_number:'100',status:'ativo',ecclesiastical_role_id:roleA,email:'sintetico-a@example.com'},local.token)).data[0].id;
+const recA=(await write(recordsTable,{select:'id'},{...localA,full_name:'Ficha A HTTP',status:'ativo',ecclesiastical_role_id:roleA,email:'sintetico-a@example.com'},local.token)).data[0].id;
+await write(recordsTable,{select:'id',id:'eq.'+recA},{member_number:'100'},admin.token,'PATCH');
+await write(recordsTable,{select:'id',id:'eq.'+recA},{member_number:'200'},local.token,'PATCH',statusesDenied);
+await write(recordsTable,{select:'id'},{...localA,full_name:'Sondagem',member_number:'100'},local.token,'POST',statusesDenied);
 const recB=(await write(recordsTable,{select:'id'},{...localB,full_name:'Ficha B HTTP',member_number:'100',status:'ativo',ecclesiastical_role_id:roleB},otherAdmin.token)).data[0].id;
 const pending=(await write(recordsTable,{select:'id'},{...localA,full_name:'Pendente HTTP'},admin.token)).data[0].id;
 assert.deepEqual(ids(await select(recordsTable,{select:memberCols,...scopeParams(localA)},local.token)),[recA,pending].sort());

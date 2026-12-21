@@ -130,6 +130,15 @@ BEGIN
   IF (SELECT count(id) FROM public.church_member_records)<>2 OR (SELECT count(id) FROM public.church_member_roles)<>1 THEN
     RAISE EXCEPTION 'escopo local incorreto';
   END IF;
+  BEGIN
+    INSERT INTO public.church_member_records(church_id,congregation_id,full_name,member_number)
+    VALUES(a,a1,'Sondagem de matrícula','M-100');
+    RAISE EXCEPTION 'admin local sondou matrícula por unicidade';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN
+    UPDATE public.church_member_records SET member_number='M-999' WHERE id=record_a;
+    RAISE EXCEPTION 'admin local alterou matrícula';
+  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   UPDATE public.church_member_records SET full_name='Ficha editada' WHERE id=record_a;
   GET DIAGNOSTICS affected=ROW_COUNT;
   IF affected<>1 THEN RAISE EXCEPTION 'local não edita sua ficha'; END IF;
