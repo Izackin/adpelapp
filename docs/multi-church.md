@@ -47,6 +47,22 @@ A migration `supabase/migrations/20261221153850_multi_church_agenda_pilot.sql` d
 
 **Corte legado ainda pendente:** reconciliar eventos e avisos (incluindo os avisos integrados à agenda via categoria), manter IDs históricos de confirmações, preservar datas, visibilidade, URLs e conteúdos, migrar integração Google Calendar por igreja e chave externa (inclusive eventos removidos), projetar presença sem expor usuários, tratar lembretes/deduplicação, notificações, ranking/XP e cache. Homologar REST/PostgREST, paginação, sessão e troca de escopo, UI pública/admin e rollback em ambiente isolado com o schema real. Somente então migrar dados existentes uma única vez, trocar leitores/escritores com compatibilidade auditada e descontinuar a estrutura antiga. Não usar `supabase db push` indiscriminadamente enquanto o histórico remoto não estiver reconciliado.
 
+
+## Interface de homologação da agenda (fase 4)
+
+A tela `homologacao/agenda.html` conecta o cliente scoped da fase 3 aos RPCs de resolução da fase 2. É **local e separada** da aplicação/administrador antigos: não há link no menu, registro de service worker, chamada à agenda legada, integração com XP, Google Calendar ou notificações, mudança de schema nem cópia de dados. A configuração ausente, o host não local, a URL da produção ou uma chave não pública bloqueiam a inicialização. Não disponibilizar o arquivo de configuração em hospedagem ou Git.
+
+Para homologar:
+1. Preparar um ambiente Supabase descartável, separado da produção, com schema compatível e migrations das fases 2 e 3. Provisionar somente contas, igrejas e vínculos sintéticos por operação controlada do banco; não remover os guardas de ativação em produção. O teste SQL simula duas igrejas em transação; a segunda igreja real continua bloqueada.
+2. Copiar `homologacao/config.example.js` para `homologacao/config.local.js` (ignorado pelo Git), informar URL local do CLI (`http://127.0.0.1:54321`) ou projeto Supabase de homologação com domínio padrão, e sua chave **anon/publishable**. Nunca informar service_role, senha de banco ou chave secreta. Não apontar proxy local para a produção.
+3. Executar `python -m http.server 8000 --bind 127.0.0.1` na raiz, abrir `http://127.0.0.1:8000/homologacao/agenda.html`. Testar visitante com slugs exatos, e conta sintética com login separado e sessão em memória (sem persistência). Campo matriz explícito; não há seleção automática ou agregação entre unidades.
+4. Validar listas reais REST, edição/criação de eventos e avisos (rascunho e membros por padrão), publicação/validade, confirmação/cancelamento pessoal, troca de conta/escopo e revogação. Sem exclusão de conteúdo, upload, lista administrativa de participantes, contagem, URLs/imagens, destaque ou paginação nesta etapa; nenhum envio de push. As listas são limitadas a 100 por consulta. Admin pode gerenciar status ativo/publicado em vez de excluir.
+5. Revalidar filtros de escopo/RLS, erros de PostgREST e rollback no ambiente real de teste antes de ativar a tela principal. Não usar `db push` na produção enquanto houver divergência no histórico.
+
+`js/church-agenda-pilot.js` resolve os escopos retornados pelo servidor, revalida o escopo antes de leitura/alteração, exige o papel administrativo correto no escopo exato, limpa resultados na troca e descarta respostas obsoletas. Não usa metadados, perfil master, localStorage nem fallback para inferir acesso. A UI não é fronteira de autorização: RLS e grants continuam decisivos. Erro não vira lista vazia, e gravação incerta exige nova consulta (não repetir automaticamente). Presenças usam apenas IDs dos eventos carregados na lista e filtro da sessão; a associação à unidade é definida pelo evento pai e RLS. O campo de edição apresenta um subconjunto dos atributos do piloto; os demais campos existentes permanecem intactos ao editar.
+
+Testes: `node --test tests/church-agenda-api.test.js tests/church-agenda-pilot.test.js` (Node); smoke de navegador opcional `node tests/church-agenda-browser-smoke.cjs` com Playwright/Chromium disponíveis (SDK e configuração interceptados, nenhum serviço real; `CHROMIUM_PATH` opcional). Abrange visitante, renderização de texto não confiável, criação de rascunho, troca de escopo, confirmação/cancelamento e logout em 320/390/768/1280px. Homologação real de REST/Auth e dependências legadas ainda pendentes.
+
 ## Matriz de escopo a implementar (ainda pendente de corte e homologação)
 
 | Domínio | Escopo alvo | Controles necessários |
@@ -67,7 +83,7 @@ Não confiar em filtros no navegador para isolamento; revisar grants, RLS permis
 
 1. Fundação promovida para migration versionada; execução em produção ainda bloqueada.
 2. Autorização server-side e resolução de escopo implementadas; conciliação dos registros da ADPEL (congregações/fichas/contas) e bootstrap seguro de administradores ainda dependem de revisão e aprovação explícitas.
-3. Piloto isolado de agenda/avisos/presenças implementado com RLS, vínculo pai/filho, consulta pública explícita e cliente de escopo. Permanecem pendentes teste REST/PostgREST real, integração de UI, Google Calendar, lembretes/automação, cache, ranking e corte dos dados legados.
+3. Piloto isolado de agenda/avisos/presenças implementado com RLS, vínculo pai/filho, consulta pública explícita e cliente de escopo. A fase 4 adiciona UI local de homologação sem ativar o legado. Permanecem pendentes teste REST/PostgREST real, integração na UI principal, Google Calendar, lembretes/automação, cache, ranking e corte dos dados legados.
 4. Segmentação dos demais módulos por domínio, incluindo privacidade, cadastro, financeiro, automações de aniversário, ranking, storage. Não ativar segundo tenant até todos os caminhos globais relevantes estarem isolados e o fluxo de onboarding validado.
 5. Painel master da plataforma (separado de admin da matriz), criação/onboarding, personalização, módulos ativáveis e seleção/troca segura de igreja/congregação.
 6. Verificar atualização do PWA, sessão, backup/restauração, direitos de conteúdo e teste de isolamento ponta a ponta; migrar com rollout progressivo e preservar o ambiente da ADPEL.

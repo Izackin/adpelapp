@@ -1,5 +1,5 @@
 /* ADPEL — cliente isolado do piloto de agenda.
- * Não carregado pelo aplicativo legado. Nenhum cache/fallback de escopo.
+ * Carregado apenas na homologação; não pelo aplicativo legado. Nenhum cache/fallback de escopo.
  * RLS é a autoridade; parâmetros do cliente nunca concedem permissão.
  */
 (function (root, factory) {
@@ -114,8 +114,33 @@
       const target = uuid(id);
       return checked(filterScope(client.from(table).delete(),s).eq('id',target).select('id').maybeSingle(),true);
     }
+    // A unidade é determinada pelo evento pai. Limitar presença aos IDs
+    // previamente carregados para o escopo e à própria conta.
+    async function listOwnAttendances(scope, userId, eventIds) {
+      const s = normalizeScope(scope), user = uuid(userId);
+      if (!Array.isArray(eventIds) || eventIds.length > 100) throw new Error('Eventos inválidos.');
+      const ids = [...new Set(eventIds.map(uuid))];
+      if (!ids.length) return [];
+      return checked(client.from('church_agenda_attendances').select('event_id')
+        .eq('church_id',s.church).eq('user_id',user).in('event_id',ids).limit(100));
+    }
+    async function confirmAttendance(scope, eventId) {
+      const s = normalizeScope(scope), id = uuid(eventId);
+      const data = await checked(client.from('church_agenda_attendances')
+        .insert({church_id:s.church,event_id:id}).select('event_id').single());
+      if (data?.event_id !== id) throw new Error('Confirmação não verificada.');
+      return data;
+    }
+    async function cancelAttendance(scope, userId, eventId) {
+      const s = normalizeScope(scope), id = uuid(eventId), user = uuid(userId);
+      const data = await checked(client.from('church_agenda_attendances').delete()
+        .eq('church_id',s.church).eq('event_id',id).eq('user_id',user).select('event_id').maybeSingle());
+      if (data?.event_id !== id) throw new Error('Cancelamento não verificado.');
+      return data;
+    }
     return Object.freeze({
       listEvents,listAnnouncements,listPublicEvents,listPublicAnnouncements,
+      listOwnAttendances,confirmAttendance,cancelAttendance,
       createEvent:(s,input)=>createRecord('church_agenda_events',eventFields,s,input),
       updateEvent:(s,id,input)=>updateRecord('church_agenda_events',eventFields,s,id,input),
       deleteEvent:(s,id)=>deleteRecord('church_agenda_events',s,id),
