@@ -13,9 +13,10 @@ const fixture=()=>{
  const legacy={id:LEGACY,slug:'adpel',name:'ADPEL',state:'legacy',revision:0,primary_color:null,secondary_color:null,desired_modules:null};
  const churches=[legacy],units=[{id:id(2),church_id:LEGACY,slug:'adpel-santo-andre',name:'Santo André',active:true}],candidates=[],audit=[];
  let admin=false,callback,userId=null;
- window.mockWrites=[];window.loseNext=false;
+ window.setMockRole=value=>{admin=value;};
+ window.mockWrites=[];window.useMockSession=(id,isAdmin)=>{userId=id;admin=isAdmin;callback?.('SIGNED_IN',{user:{id:userId}});};window.loseNext=false;
  window.supabase={createClient(){
-  return {auth:{onAuthStateChange(cb){callback=cb;},async signInWithPassword({email}){admin=email.startsWith('admin');userId=admin?id(6):id(7);const session={user:{id:userId}};callback?.('SIGNED_IN',session);return{data:{session}};},async signOut(){admin=false;userId=null;callback?.('SIGNED_OUT',null);return {error:null};}},
+  return {auth:{onAuthStateChange(cb){callback=cb;return {data:{subscription:{unsubscribe(){}}}};},async getUser(){return {data:{user:userId?{id:userId}:null},error:null};},async signInWithPassword({email}){admin=email.startsWith('admin');userId=admin?id(6):id(7);const session={user:{id:userId}};callback?.('SIGNED_IN',session);return{data:{session}};},async signOut(){admin=false;userId=null;callback?.('SIGNED_OUT',null);return {error:null};}},
   async rpc(fn,p){
    if(fn==='is_platform_admin')return {data:admin};
    if(!admin)return {error:{code:'42501',message:'denied'}};
@@ -74,6 +75,24 @@ const fixture=()=>{
     await click('Repetir mesma operação');await page.getByRole('heading',{name:'Resposta perdida',exact:true}).waitFor();assert.equal(await page.locator('#pending-panel').isVisible(),false);
     const writes=await page.evaluate(()=>window.mockWrites);assert.deepEqual(writes.at(-1),writes.at(-2));
     await click('Sair');assert.equal(await page.locator('#catalog').isVisible(),false);assert.equal(await page.locator('#audit-list').textContent(),'');assert.deepEqual(errors,[]);
+    // The real route has the same shared SDK client; direct access denies unknown accounts.
+    await page.goto('http://127.0.0.1:'+server.address().port+'/platform-admin.html');
+    await page.getByText('Entre no aplicativo com uma conta autorizada.',{exact:true}).waitFor();
+    assert.equal(await page.locator('#login').isVisible(),false);
+    assert.equal(await page.locator('#catalog').isVisible(),false);
+    await page.evaluate(()=>window.useMockSession('00000000-0000-4000-8000-000000000007',false));
+    await page.getByText('Esta conta não possui autorização de administração da plataforma.').waitFor();
+    assert.equal(await page.locator('#catalog').isVisible(),false);
+    await page.evaluate(()=>window.useMockSession('00000000-0000-4000-8000-000000000006',true));
+    await page.locator('#catalog').waitFor();
+    await page.locator('#church-list button').filter({hasText:'ADPEL'}).click();
+    await page.getByRole('heading',{name:'ADPEL',exact:true}).waitFor();
+    await page.evaluate(()=>window.setMockRole(false));
+    await click('Atualizar sessão');
+    await page.getByText('Esta conta não possui autorização de administração da plataforma.').waitFor();
+    assert.equal(await page.locator('#catalog').isVisible(),false);
+    assert.equal(await page.locator('#church-list').textContent(),'');
+    assert.deepEqual(errors,[]);
     console.log('Smoke central: autorização, legado, criação, configuração, congregações, indicação, auditoria, replay e responsividade OK.');
   }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

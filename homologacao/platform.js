@@ -1,13 +1,23 @@
 (function(){
   'use strict';
   const $=id=>document.getElementById(id),context=window.ADPELAgendaPilot,platform=window.ADPELPlatformOnboarding;
+  const integrated=document.documentElement.dataset.platformMode==='integrated';
+  const access=window.ADPELPlatformAccess;
   let client;
   try{
+    if(integrated){
+      if(!access||!window.supabaseClient||!platform||!window.ADPELPlatformPilot)throw Error('Central indisponível. Recarregue a página.');
+      client=window.supabaseClient;
+    }else{
     const config=context.stagingConfig(window.ADPEL_AGENDA_HOMOLOGATION_CONFIG,location.origin);
     if(!window.supabase?.createClient||!platform||!window.ADPELPlatformPilot)throw Error('SDK indisponível.');
     client=window.supabase.createClient(config.url,config.key,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});
+    }
   }catch(error){$('setup').textContent=error.message||'Homologação indisponível.';return;}
-  const api=platform.create(client);
+  // Bind authorization to the verified Auth identity, not merely a stored session.
+  let verifiedAccount=null;
+  const rawApi=platform.create(client);
+  const api=integrated?Object.freeze({...rawApi,authorized:()=>access.allowed(client,verifiedAccount)}):rawApi;
   const moduleLabels={bible:'Bíblia',hymnal:'Harpa Cristã',library:'Biblioteca',courses:'Cursos',certificates:'Certificados',agenda:'Agenda e eventos',offerings:'Ofertas',members:'Gestão de membros',notifications:'Notificações'};
   const actionLabels={create_church:'Igreja criada',configure_church:'Configuração alterada',create_unit:'Congregação criada',rename_unit:'Congregação renomeada',propose_admin:'Administrador indicado',cancel_admin:'Indicação cancelada'};
   const dialogs=['creation-dialog','config-dialog','rename-dialog','candidate-dialog','cancel-dialog'];
@@ -107,9 +117,9 @@
     const churchId=state.selected?.id||null;
     if(previousUser!==state.user){previousUser=state.user;selectSection('identity');$('login').reset();closeEditors();}
     if(previousChurch!==churchId||!state.authorized||state.busy){previousChurch=churchId;closeEditors();}
-    $('login').hidden=!!state.user;$('signed-in').hidden=!state.user;
+    $('login').hidden=integrated||!!state.user;$('signed-in').hidden=!state.user;
     $('auth-permission').textContent=state.authorized?'Administrador da plataforma confirmado':state.user?'Autorização não confirmada':'';
-    $('status').textContent=state.message;
+    $('status').textContent=integrated&&!state.user?'Entre no aplicativo com uma conta autorizada.':state.message;
     const ready=state.authorized&&state.status==='ready';
     $('catalog').hidden=!ready;$('church-empty').hidden=!!state.selected;$('church-detail').hidden=!ready||!state.selected;
     const c=ready?state.selected:null;
@@ -125,9 +135,30 @@
     sync();
   }
   controller=window.ADPELPlatformPilot.create(api,render);
-  $('setup').textContent='Ambiente de testes. Utilize exclusivamente contas e organizações sintéticas.';
+  $('setup').textContent=integrated?'Gerencie organizações em preparação. A autorização é verificada no servidor.':'Ambiente de testes. Utilize exclusivamente contas e organizações sintéticas.';
   $('workspace').hidden=false;
-  client.auth.onAuthStateChange((event,session)=>{
+  async function verifyIntegrated(){
+    const t=++authEpoch;
+    const id=await access.verifiedUser(client);
+    if(t!==authEpoch)return;
+    if(id!==verifiedAccount||state.user!==id){
+      verifiedAccount=id;
+      await controller.account(id,true);
+    }else if(id&&!state.busy){
+      await controller.refresh();
+    }
+  }
+  if(integrated){
+    // Clear private UI immediately on account change; defer SDK calls outside the Auth callback.
+    client.auth.onAuthStateChange((_event,session)=>{
+      const t=++authEpoch,id=session?.user?.id||null;
+      if(id!==verifiedAccount){verifiedAccount=null;void controller.account(null,true);}
+      setTimeout(()=>{if(t===authEpoch)void verifyIntegrated();},0);
+    });
+    addEventListener('focus',()=>{if(!state.busy)void verifyIntegrated();});
+    addEventListener('pageshow',e=>{if(e.persisted)void verifyIntegrated();});
+    void verifyIntegrated();
+  }else client.auth.onAuthStateChange((event,session)=>{
     if(['SIGNED_OUT','SIGNED_IN','INITIAL_SESSION','TOKEN_REFRESHED','USER_UPDATED'].includes(event)){
       const epoch=++authEpoch,id=session?.user?.id||null;
       if(!authBusy&&!locked&&state.user&&state.user!==id)void controller.account(null);
@@ -136,7 +167,7 @@
     }
   });
   $('login').addEventListener('submit',async e=>{
-    e.preventDefault();if(disabled())return;
+    e.preventDefault();if(integrated||disabled())return;
     authBusy=true;sync();$('auth-status').textContent='Entrando…';
     const email=$('login-email').value.trim(),password=$('login-password').value;$('login-password').value='';
     try{
@@ -147,6 +178,7 @@
     finally{authEpoch++;authBusy=false;sync();}
   });
   $('logout').addEventListener('click',async()=>{
+    if(integrated){location.assign('admin.html');return;}
     if(disabled())return;
     if(state.hasPending&&!window.confirm('Existe uma operação não confirmada. Ao sair, o identificador em memória será descartado. Verifique a auditoria antes de criar outra operação. Sair mesmo assim?'))return;
     authBusy=true;sync();await controller.account(null,true);
@@ -154,7 +186,7 @@
     catch{locked=true;$('auth-status').textContent='Encerramento não confirmado. Recarregue a página antes de continuar.';}
     finally{authEpoch++;authBusy=false;sync();}
   });
-  $('refresh').addEventListener('click',()=>{if(!disabled())void controller.refresh();});
+  $('refresh').addEventListener('click',()=>{if(!disabled()){if(integrated)void verifyIntegrated();else void controller.refresh();}});
   $('church-prev').addEventListener('click',()=>controller.browse(state.page-1,null));
   $('church-next').addEventListener('click',()=>controller.browse(state.page+1,null));
   for(const b of document.querySelectorAll('[data-section]'))b.addEventListener('click',()=>selectSection(b.dataset.section));

@@ -73,5 +73,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Homologar agenda e membros com Supabase Auth e PostgREST reais
+      - name: Instalar navegador e SDK de teste
+        run: |
+          npm install --prefix "$RUNNER_TEMP/adpel-browser" --no-audit --no-fund --ignore-scripts playwright@1.52.0 @supabase/supabase-js@2.49.4
+          "$RUNNER_TEMP/adpel-browser/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/adpel-browser/node_modules" >> "$GITHUB_ENV"
+          sdk_dir="$RUNNER_TEMP/adpel-browser/node_modules/@supabase/supabase-js/dist/umd"
+          sdk="$(find "$sdk_dir" -maxdepth 1 -type f \( -name supabase.js -o -name supabase.min.js \) -print -quit)"
+          test -n "$sdk"
+          echo "ADPEL_BROWSER_SDK=$sdk" >> "$GITHUB_ENV"
+      - name: Validar interface local e integrada (SDK simulado, sem rede)
+        run: node tests/platform-onboarding-browser-smoke.cjs
+      - name: Homologar agenda, membros e central com Supabase Auth e PostgREST reais
+        env:
+          ADPEL_BROWSER_E2E: '1'
         run: bash scripts/test-multi-church-http.sh
