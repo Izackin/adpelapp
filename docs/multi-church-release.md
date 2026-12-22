@@ -1,0 +1,26 @@
+# Liberação real da Central Multi-Igrejas
+
+## Estado e limites
+
+Em 22/12/2026 a produção possui uma única congregação ativa (`adpel-santo-andre`), sem coluna `church_id` e sem as tabelas/RPCs novos. Conferência somente leitura do catálogo PostgreSQL: as colunas e policy da congregação, FKs de `members` e `member_registration_intakes`, colunas Auth necessárias e schema privado existem; nomes de objetos novos não colidem. Não é um backup nem prova de restore. O plano Free não disponibiliza o backup automático dos planos pagos. As migrations são aditivas e não copiam fichas, eventos, ofertas, cursos ou vínculos; a fundação backfilla apenas a associação da congregação atual à organização ADPEL, preservando seu ID. Os pilotos continuam paralelos ao legado. Não ativar outras igrejas/unidades, não mudar a sessão nem cargos legados.
+
+## Gates obrigatórios antes de executar em produção
+
+1. Preservar uma cópia restaurável **fora do repositório público e da raiz estática hospedada**. Usar o procedimento oficial [Backup and Restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) com cliente local e conexão de sessão, ou ambiente privado equivalente. Nunca colocar URL com senha, service key, dumps SQL, listas de membros, dados do Auth ou chaves no Git, no frontend, logs, issues ou chat. Criptografar backup e guardar a senha separadamente. Arquivo deve incluir roles/schema/data, histórico de migrations e mudanças em Auth/Storage necessárias ao restore; objetos Storage, configurações, funções Edge e segredos têm fluxo separado. Um hash/arquivo não substitui validação de restore. Conferir integridade e testar restauração em ambiente isolado, sem enviar PII ao CI público.
+2. Homologar as migrations com o schema completo atual restaurado ou cópia schema-only fiel e dados sintéticos. CI normal testa a fundação, RLS, RPCs, HTTP e navegador em banco descartável; não substitui homologação integral. Resolver diferenças de schema, permissões e dependências. Não executar `db push` genérico: existem migrations legadas e histórico remoto próprios.
+3. Registrar evidência de backup, restore, revisão de advisors, SHA aprovado e janela de manutenção. Reexecutar preflight. Suspender se qualquer objeto novo já existir, dados esperados divergirem, houver operação concorrente ou falha em um passo.
+4. Aplicar **somente** as quatro migrations, em ordem, por mecanismo controlado que registre o histórico de cada uma:
+   - `20261221153032_multi_church_foundation_and_scope.sql`
+   - `20261221153850_multi_church_agenda_pilot.sql`
+   - `20261221160820_multi_church_members_pilot.sql`
+   - `20261222111728_platform_admin_onboarding.sql`
+   Cada arquivo possui transação própria e limites de locks/statement. Conferir sucesso e estado real antes do próximo; não repetir às cegas nem executar todas as migrations antigas. Se falhar, parar e reconciliar objetos/histórico; não remover tabelas ou constraints para contornar erros. Não usar DDL durante o backup.
+5. Pós-migração antes de provisionar: validar RLS, grants e RPCs; uma única igreja legacy e congregação ativa; FKs, números/IDs de fichas e vínculos existentes preservados; nenhum platform admin, nenhuma membership e nenhum registro novo dos domínios paralelos. Validar fluxos legados com dados de teste/contas autorizadas sem enviar notificações ou contribuições. O menu Central deve continuar oculto.
+6. Após aprovação e identificação explícita do primeiro administrador, consultar `auth.users` por e-mail exato, resolver um UUID único elegível (confirmado, não anônimo/deletado/bloqueado), validar que a conta tem acesso ao admin legado. Não escrever e-mail/UUID real em Git. Em execução separada e auditada pelo proprietário do banco, executar `select adpel_private.bootstrap_first_platform_admin(<uuid confirmado>);`. A função invoker privada não concede novas permissões ao cliente; registra o UUID e database_role de execução em auditoria, impede segundo bootstrap inclusive após revogação, não cria memberships e não ativa igreja. Conferir `platform_admins` e `platform_admin_bootstrap_audit` antes de tentar novamente em caso de resposta incerta. Nunca executar a função como usuário da API pública.
+7. Validar o login real do administrador e o catálogo da ADPEL somente leitura. O menu inicia oculto para todas as outras contas. Não criar igreja ou membro fictício em produção. Se for necessário bloquear a Central, revogar o papel explícito (active=false) com anuência do operador; o admin legado é independente. Não executar rollback destrutivo sem revisar estado e dados e plano de restauração.
+
+## Novo SQL versionado
+
+O candidato da fase 8A foi promovido usando Supabase CLI `migration new`. O arquivo original em `supabase/drafts` é apenas uma referência histórica. Testes SQL incluem provisionamento negado ao cliente, conta não confirmada, aprovação do operador, auditoria atômica, recusa de segundo bootstrap, ausência de memberships e continuidade do catálogo. A suíte Auth/PostgREST usa a mesma migration e chama bootstrap somente em banco descartável.
+
+Nenhuma alteração remota foi feita pela preparação do PR, e o backup/restore completo deve ser concluído antes da execução em produção.
