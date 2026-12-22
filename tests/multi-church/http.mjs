@@ -264,7 +264,8 @@ console.log('PASS gestão de membros HTTP: cargos por igreja, fichas privadas, t
 
 // Central onboarding only prepares draft records; it does not grant memberships.
 const platform=await account('platform-admin'),candidate=await account('candidate'),draft=randomUUID(),draftUnit=randomUUID(),request=randomUUID();
-sql("insert into public.platform_admins(user_id,active) values (:'p',true);",{p:platform.id});
+sql("select adpel_private.bootstrap_first_platform_admin(:'p'::uuid);",{p:platform.id});
+assert.equal(sql("select count(*) from adpel_private.platform_admin_bootstrap_audit where user_id=:'p';",{p:platform.id}),'1');
 const central=(kind,church=null,actor=platform,status=200)=>rpc('platform_onboarding_catalog',{p_kind:kind,p_church_id:church,p_page:0},actor?.token,status);
 const command=(action,payload,church=draft,req=randomUUID(),actor=platform,status=200)=>rpc('platform_onboarding_command',{
   p_request_id:req,p_action:action,p_church_id:church,p_payload:payload
