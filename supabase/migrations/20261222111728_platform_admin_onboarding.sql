@@ -268,7 +268,7 @@ ALTER TABLE adpel_private.platform_admin_bootstrap_audit ENABLE ROW LEVEL SECURI
 REVOKE ALL ON adpel_private.platform_admin_bootstrap_audit FROM PUBLIC,anon,authenticated,service_role;
 
 CREATE FUNCTION adpel_private.bootstrap_first_platform_admin(p_user_id uuid)
-RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $bootstrap$
 BEGIN
   -- Sem SECURITY DEFINER e sem grants ao cliente; o operador deve possuir
   -- explicitamente as tabelas privadas e o papel de administrador no banco.
@@ -288,7 +288,7 @@ BEGIN
   INSERT INTO adpel_private.platform_admin_bootstrap_audit(user_id,database_role)
     VALUES (p_user_id,current_user);
 END;
-$;
+$bootstrap$;
 REVOKE ALL ON FUNCTION adpel_private.bootstrap_first_platform_admin(uuid)
   FROM PUBLIC,anon,authenticated,service_role;
 
