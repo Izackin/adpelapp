@@ -1,0 +1,1 @@
+{"name":"adpel-browser-test-deps","version":"1.0.0","private":true,"devDependencies":{"@supabase/supabase-js":"2.49.4","playwright":"1.52.0"}}
