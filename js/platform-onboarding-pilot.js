@@ -19,6 +19,26 @@
   const canWrite=c=>c?.state==='draft'&&c.id!==LEGACY;
   const actions={createChurch:'Criar igreja',configureChurch:'Configurar igreja',createUnit:'Criar congregação',
     renameUnit:'Renomear congregação',proposeAdmin:'Indicar administrador',cancelAdmin:'Cancelar indicação'};
+  // A read-only aid for preparation, not an activation criterion. Only use
+  // validated server pages; a partial page cannot prove global absence.
+  function preparation(state){
+    if(!state?.authorized||state.status!=='ready'||state.busy||state.hasPending||!canWrite(state.selected))return null;
+    const c=state.selected,configured=c.revision>0;
+    function pageEvidence(kind,predicate,present,absent){
+      const d=state.details[kind],found=d.rows.filter(predicate).length;
+      if(found)return {status:'recorded',detail:present(found,d.page+1)};
+      if(d.page===0&&d.rows.length<100)return {status:'missing',detail:absent};
+      return {status:'review',detail:'Nenhum registro correspondente nesta página. Confira as demais páginas.'};
+    }
+    const steps=[
+      {key:'identity',status:configured?'recorded':'missing',detail:configured?'Nome e cores salvos.':'Salve o nome e as cores da igreja.'},
+      {key:'modules',status:configured&&c.desired_modules.length>0?'recorded':'missing',
+        detail:configured?c.desired_modules.length+' de '+onboarding.modules.length+' módulos planejados.':'Ainda não há seleção de módulos.'},
+      {key:'units',...pageEvidence('units',x=>x.active===false,(n,p)=>n+' inativa(s) na página '+p+'.','Nenhuma congregação inativa cadastrada.')},
+      {key:'candidates',...pageEvidence('candidates',x=>x.state==='proposed',(n,p)=>n+' indicação(ões) pendente(s) na página '+p+'.','Nenhuma indicação pendente encontrada.')}
+    ];
+    return {steps,recorded:steps.filter(x=>x.status==='recorded').length};
+  }
   function create(api,render,makeId=()=>globalThis.crypto.randomUUID()){
     let user=null,generation=0,authorized=false,busy=false,status='idle',message='',churches=[],page=0,selected=null,details=emptyDetails(),pending=null;
     const current=t=>generation===t;
@@ -188,5 +208,5 @@
     publish();
     return Object.freeze({account,browse,choose,detailPage,command,retry,abandon,refresh});
   }
-  return Object.freeze({create});
+  return Object.freeze({create,preparation});
 });

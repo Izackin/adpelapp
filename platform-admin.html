@@ -35,10 +35,15 @@
   <section id="church-detail" class="detail" hidden aria-labelledby="church-title">
    <div class="panel church-summary"><div class="section-head"><div><p id="church-slug" class="muted church-slug"></p><h2 id="church-title" tabindex="-1"></h2></div><span id="church-state" class="status-pill"></span></div><p id="church-note" class="muted"></p>
      <nav class="tabs" aria-label="Seções da igreja">
-      <button type="button" class="secondary section-tab" data-section="identity" aria-pressed="true">Identidade e módulos</button><button type="button" class="secondary section-tab" data-section="units" aria-pressed="false">Congregações</button><button type="button" class="secondary section-tab" data-section="candidates" aria-pressed="false">Administradores</button><button type="button" class="secondary section-tab" data-section="audit" aria-pressed="false">Auditoria</button>
+      <button type="button" class="secondary section-tab" data-section="overview" aria-pressed="true">Visão geral</button><button type="button" class="secondary section-tab" data-section="identity" aria-pressed="false">Identidade e módulos</button><button type="button" class="secondary section-tab" data-section="units" aria-pressed="false">Congregações</button><button type="button" class="secondary section-tab" data-section="candidates" aria-pressed="false">Administradores</button><button type="button" class="secondary section-tab" data-section="audit" aria-pressed="false">Auditoria</button>
      </nav>
    </div>
-   <section class="panel detail-section" data-panel="identity">
+   <section class="panel detail-section" data-panel="overview" aria-labelledby="overview-title">
+    <div class="section-head"><h2 id="overview-title">Preparação da igreja</h2><span class="status-pill" id="preparation-status" hidden></span></div>
+    <div id="preparation-content"></div>
+    <p id="preparation-note" class="muted small"></p>
+   </section>
+   <section class="panel detail-section" data-panel="identity" hidden>
     <div class="section-head"><h2>Identidade visual</h2><button id="configure" type="button" hidden>Editar configuração</button></div>
     <div id="brand-preview" class="brand-preview"></div>
     <div class="section-head module-head"><h2>Módulos planejados</h2><span id="revision" class="muted"></span></div>
