@@ -85,7 +85,9 @@ jobs:
           test -n "$sdk"
           echo "ADPEL_BROWSER_SDK=$sdk" >> "$GITHUB_ENV"
       - name: Validar interface local e integrada (SDK simulado, sem rede)
-        run: node tests/platform-onboarding-browser-smoke.cjs
+        run: |
+          node tests/platform-onboarding-browser-smoke.cjs
+          node tests/institutional-view-browser-smoke.cjs
       - name: Homologar agenda, membros e central com Supabase Auth e PostgREST reais
         env:
           ADPEL_BROWSER_E2E: '1'
