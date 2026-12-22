@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR" data-platform-mode="integrated">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Central Multi-Igrejas | ADPEL Digital</title>
+<link rel="stylesheet" href="homologacao/agenda.css"><link rel="stylesheet" href="homologacao/platform.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script defer src="supabase.js"></script>
+<script defer src="admin/platform-access.js"></script>
+<script defer src="js/platform-onboarding-api.js"></script>
+<script defer src="js/platform-onboarding-pilot.js"></script>
+<script defer src="homologacao/platform.js"></script>
+</head>
+<body>
+<header class="top"><div><span class="wordmark">ADPEL <span>Digital</span></span><h1>Central Multi-Igrejas</h1></div><a class="secondary" id="back-admin" href="admin.html">Voltar ao painel</a></header>
+<main>
+<p id="setup" role="status">Verificando sessão do aplicativo…</p>
+<section id="workspace" hidden>
+ <section class="panel auth-panel" aria-label="Sessão">
+  <form id="login" hidden><h2>Conta de administração da plataforma</h2><div class="fields"><label>E-mail<input id="login-email" type="email" required autocomplete="username"></label><label>Senha<input id="login-password" type="password" required autocomplete="current-password"></label><button type="submit">Entrar</button></div></form>
+  <div id="signed-in" hidden class="section-head"><div><h2>Conta conectada</h2><p class="muted" id="auth-permission"></p></div><div class="actions"><button id="refresh" type="button" class="secondary">Atualizar sessão</button><button id="logout" type="button" class="secondary" hidden>Voltar ao painel</button></div></div>
+  <p id="auth-status" role="status" class="muted"></p>
+ </section>
+ <p id="status" class="notice" role="status" aria-live="polite"></p>
+ <section class="panel pending" id="pending-panel" hidden><h2>Operação ainda não confirmada</h2><p id="pending-operation"></p><p class="muted">Consulte a auditoria da igreja. Repetir usará exatamente o mesmo identificador e dados. Descartar não desfaz uma gravação que já tenha ocorrido.</p><div class="actions"><button id="retry" type="button">Repetir mesma operação</button><button id="abandon" class="secondary" type="button">Descartar pendência</button></div></section>
+ <section id="catalog" class="dashboard" hidden>
+  <aside class="panel church-sidebar" aria-label="Catálogo de igrejas">
+   <div class="section-head"><h2>Igrejas</h2><button id="new-church" type="button">Nova igreja</button></div>
+   <p class="muted" id="catalog-count"></p>
+   <div id="church-list" class="church-list"></div>
+   <nav class="page-controls" aria-label="Páginas de igrejas"><button id="church-prev" type="button" class="secondary">Anterior</button><span id="church-page"></span><button id="church-next" type="button" class="secondary">Próxima</button></nav>
+  </aside>
+  <section id="church-empty" class="panel empty-detail"><h2>Selecione uma igreja</h2><p class="muted">Consulte a organização ou crie um novo rascunho.</p></section>
+  <section id="church-detail" class="detail" hidden aria-labelledby="church-title">
+   <div class="panel church-summary"><div class="section-head"><div><p id="church-slug" class="muted church-slug"></p><h2 id="church-title" tabindex="-1"></h2></div><span id="church-state" class="status-pill"></span></div><p id="church-note" class="muted"></p>
+     <nav class="tabs" aria-label="Seções da igreja">
+      <button type="button" class="secondary section-tab" data-section="identity" aria-pressed="true">Identidade e módulos</button><button type="button" class="secondary section-tab" data-section="units" aria-pressed="false">Congregações</button><button type="button" class="secondary section-tab" data-section="candidates" aria-pressed="false">Administradores</button><button type="button" class="secondary section-tab" data-section="audit" aria-pressed="false">Auditoria</button>
+     </nav>
+   </div>
+   <section class="panel detail-section" data-panel="identity">
+    <div class="section-head"><h2>Identidade visual</h2><button id="configure" type="button" hidden>Editar configuração</button></div>
+    <div id="brand-preview" class="brand-preview"></div>
+    <div class="section-head module-head"><h2>Módulos planejados</h2><span id="revision" class="muted"></span></div>
+    <p class="muted small">As escolhas são apenas planejamento. Nenhum módulo será ativado por esta tela.</p><div id="module-list" class="module-grid"></div>
+   </section>
+   <section class="panel detail-section" data-panel="units" hidden>
+    <div class="section-head"><h2>Congregações</h2><button id="new-unit" type="button" hidden>Nova congregação</button></div>
+    <div id="units-list" class="data-list"></div><nav class="page-controls" aria-label="Páginas de congregações"><button type="button" class="secondary" data-kind="units" data-dir="-1">Anterior</button><span id="units-page"></span><button type="button" class="secondary" data-kind="units" data-dir="1">Próxima</button></nav>
+   </section>
+   <section class="panel detail-section" data-panel="candidates" hidden>
+    <div class="section-head"><h2>Indicações de administradores</h2><button id="propose" type="button" hidden>Indicar administrador</button></div><p class="muted">Indicação de conta confirmada por UUID conhecido. Não cria vínculo, não envia convite e não concede acesso.</p>
+    <div id="candidates-list" class="data-list"></div><nav class="page-controls" aria-label="Páginas de indicações"><button type="button" class="secondary" data-kind="candidates" data-dir="-1">Anterior</button><span id="candidates-page"></span><button type="button" class="secondary" data-kind="candidates" data-dir="1">Próxima</button></nav>
+   </section>
+   <section class="panel detail-section" data-panel="audit" hidden>
+    <h2>Auditoria de preparação</h2><div id="audit-list" class="data-list"></div><nav class="page-controls" aria-label="Páginas de auditoria"><button type="button" class="secondary" data-kind="audit" data-dir="-1">Anterior</button><span id="audit-page"></span><button type="button" class="secondary" data-kind="audit" data-dir="1">Próxima</button></nav>
+   </section>
+  </section>
+ </section>
+</section>
+</main>
+<dialog id="creation-dialog" aria-labelledby="creation-title"><form id="creation-form">
+ <div class="section-head"><h2 id="creation-title">Nova igreja</h2><button type="button" class="secondary" data-close="creation-dialog">Fechar</button></div>
+ <p class="muted" id="creation-context"></p>
+ <label>Nome<input id="creation-name" required maxlength="120"></label>
+ <label>Identificador de URL (slug)<input id="creation-slug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" placeholder="igreja-centro"><small class="muted">Letras minúsculas, números e hífens. Não poderá ser alterado.</small></label>
+ <button type="submit" id="creation-submit">Criar rascunho</button>
+</form></dialog>
+<dialog id="config-dialog" aria-labelledby="config-title"><form id="config-form">
+ <div class="section-head"><h2 id="config-title">Configuração planejada</h2><button type="button" class="secondary" data-close="config-dialog">Fechar</button></div><p class="muted" id="config-context"></p>
+ <label>Nome da igreja<input id="config-name" required maxlength="120"></label>
+ <div class="color-form"><label>Cor primária<input type="color" id="config-primary" value="#132238"></label><label>Cor secundária<input type="color" id="config-secondary" value="#e1b76c"></label></div>
+ <fieldset><legend>Módulos pretendidos</legend><div id="module-options" class="module-grid"></div></fieldset>
+ <p class="muted small">O logotipo e a ativação efetiva serão configurados em etapas posteriores.</p><button type="submit">Salvar configuração</button>
+</form></dialog>
+<dialog id="rename-dialog" aria-labelledby="rename-title"><form id="rename-form">
+ <div class="section-head"><h2 id="rename-title">Renomear congregação</h2><button type="button" class="secondary" data-close="rename-dialog">Fechar</button></div><p class="muted" id="rename-context"></p><label>Novo nome<input id="rename-name" required maxlength="120"></label><button type="submit">Salvar nome</button>
+</form></dialog>
+<dialog id="candidate-dialog" aria-labelledby="candidate-title"><form id="candidate-form">
+ <div class="section-head"><h2 id="candidate-title">Indicar administrador</h2><button type="button" class="secondary" data-close="candidate-dialog">Fechar</button></div><p class="muted" id="candidate-context"></p>
+ <label>UUID da conta confirmada<input id="candidate-id" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" maxlength="36" autocomplete="off"></label>
+ <label class="check"><input id="candidate-confirm" required type="checkbox"> Confirmo que verifiquei a identificação da conta.</label>
+ <p class="muted small">Somente uma indicação pendente será registrada; nenhum acesso será concedido.</p><button type="submit">Registrar indicação</button>
+</form></dialog>
+<dialog id="cancel-dialog" aria-labelledby="cancel-title"><form id="cancel-form">
+ <div class="section-head"><h2 id="cancel-title">Cancelar indicação</h2><button type="button" class="secondary" data-close="cancel-dialog">Fechar</button></div><p id="cancel-context"></p><p id="cancel-user" class="mono muted"></p><button type="submit">Confirmar cancelamento</button>
+</form></dialog>
+</body></html>

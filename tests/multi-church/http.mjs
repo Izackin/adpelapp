@@ -297,3 +297,8 @@ await central('churches',null,platform,statusesDenied);
 await command('create_church',payload,draft,request,platform,statusesDenied);
 assert.equal(sql("select count(*) from public.church_memberships where church_id=:'c';",{c:draft}),'0');
 console.log('PASS administração central HTTP: replay concorrente, rascunhos privados, indicação sem concessão e revogação');
+
+if(process.env.ADPEL_BROWSER_E2E==='1'){
+  const {runPlatformBrowser}=await import('./platform-browser.mjs');
+  await runPlatformBrowser({AUTH,REST,sql,account,password});
+}
