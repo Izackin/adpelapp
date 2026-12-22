@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Multi-Igrejas | ADPEL Digital</title>
+  <link rel="icon" href="images/adpel.logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="admin/institutional-view.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script defer src="supabase.js"></script>
+  <script defer src="admin/platform-access.js"></script>
+  <script defer src="admin/institutional-view.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="admin.html"><img src="images/adpel.logo.png" alt="" width="42" height="42"><span>ADPEL <strong>Digital</strong><small>Administração</small></span></a>
+      <a class="back-link" href="admin.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Voltar ao painel</a>
+    </div>
+  </header>
+  <main>
+    <section id="institutional-gate" class="gate-section" aria-labelledby="gate-title">
+      <h1 id="gate-title">Visão institucional</h1>
+      <p id="gate-message" role="status" aria-live="polite">Verificando autorização da conta…</p>
+      <button id="gate-retry" type="button" class="secondary-button" hidden>Verificar novamente</button>
+    </section>
+    <div id="institutional-content" hidden>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <span class="eyebrow">Visão institucional</span>
+          <h1 id="page-title">Multi-Igrejas</h1>
+          <p>A estrutura atual da ADPEL e os recursos em preparação para conectar matriz, congregações e lideranças.</p>
+        </div>
+        <div class="hero-actions">
+          <span class="chip read-only"><i class="fa-solid fa-eye" aria-hidden="true"></i> Somente leitura</span>
+          <button id="institutional-refresh" class="secondary-button" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Atualizar registros</button>
+        </div>
+      </section>
+      <section class="validation" aria-labelledby="validation-title">
+        <div class="validation-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
+        <div class="validation-copy">
+          <h2 id="validation-title">Liberação da Central em preparação</h2>
+          <p>A migração e a validação do banco Multi-Igrejas ainda estão pendentes. Esta tela consulta o cadastro atual, sem alterar dados ou permissões.</p>
+        </div>
+        <span class="chip pending"><i class="fa-solid fa-clock" aria-hidden="true"></i> Validação do banco pendente</span>
+      </section>
+      <section class="structure panel" aria-labelledby="structure-title">
+        <div class="section-heading">
+          <div><h2 id="structure-title">Estrutura da instalação atual</h2><p>Organização e unidade de referência da ADPEL Digital.</p></div>
+          <span class="chip live"><span class="live-dot"></span> Cadastro real</span>
+        </div>
+        <div class="tree" aria-label="Representação institucional da ADPEL Digital">
+          <div class="organization">
+            <div class="organization-logo"><img src="images/adpel.logo.png" alt="" width="58" height="58"></div>
+            <div class="organization-copy"><span>Organização do aplicativo</span><h3>ADPEL</h3><p>Vínculo formal com a matriz a validar</p></div>
+            <span class="chip pending">Estrutura em preparação</span>
+          </div>
+          <div id="tree-connector" class="tree-connector" aria-hidden="true"></div>
+          <div id="institutional-units" class="units" aria-live="polite"></div>
+        </div>
+        <p class="structure-note">A representação usa a identidade do aplicativo e a unidade de referência registrada no cadastro legado. Não representa um vínculo matriz–congregação já migrado, nem um catálogo de outras igrejas.</p>
+      </section>
+      <section class="capabilities" aria-labelledby="resources-title">
+        <div class="section-heading"><div><h2 id="resources-title">Recursos da futura Central</h2><p>O que está em homologação e o que ainda precisa ser desenvolvido.</p></div></div>
+        <div class="resource-grid">
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-sitemap" aria-hidden="true"></i></span><span class="chip testing">Em homologação</span></div>
+            <h3>Igrejas e congregações</h3><p>Cadastro de organizações e unidades em preparação, sem ativação de novas igrejas.</p><div class="resource-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Aguardando validação do banco</div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-palette" aria-hidden="true"></i></span><span class="chip testing">Em homologação</span></div>
+            <h3>Identidade e módulos</h3><p>Nome, cores e seleção planejada de módulos. Logotipo e ativação efetiva ainda pendentes.</p><div class="resource-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Aguardando validação do banco</div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span><span class="chip testing">Em homologação</span></div>
+            <h3>Administradores e acesso</h3><p>Indicações, hierarquia e auditoria de preparação; concessão de acessos locais ainda não liberada.</p><div class="resource-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Aguardando validação do banco</div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span><span class="chip testing">Piloto isolado</span></div>
+            <h3>Agenda e membros</h3><p>Eventos, avisos, presenças e fichas por unidade. Integração com o app atual ainda pendente.</p><div class="resource-state"><i class="fa-solid fa-lock" aria-hidden="true"></i> Aguardando validação do banco</div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span><span class="chip planned">Planejado</span></div>
+            <h3>Painel da matriz</h3><p>Indicadores consolidados e acompanhamento das congregações, respeitando a hierarquia de acesso.</p><div class="resource-state"><i class="fa-regular fa-clock" aria-hidden="true"></i> Desenvolvimento pendente</div>
+          </article>
+          <article class="resource-card">
+            <div class="resource-top"><span class="resource-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span class="chip planned">Planejado</span></div>
+            <h3>Demais módulos por igreja</h3><p>Ensino, comunidade, notificações, ofertas e integrações com dados e configurações separados.</p><div class="resource-state"><i class="fa-regular fa-clock" aria-hidden="true"></i> Isolamento ainda pendente</div>
+          </article>
+        </div>
+      </section>
+      <section class="release panel" aria-labelledby="release-title">
+        <div class="section-heading"><div><h2 id="release-title">Antes da liberação</h2><p>Etapas necessárias para uma implantação segura.</p></div></div>
+        <ul class="release-list">
+          <li><i class="fa-solid fa-database" aria-hidden="true"></i><div><strong>Backup restaurável</strong><p>Preservar a instalação atual e validar a restauração.</p></div></li>
+          <li><i class="fa-solid fa-flask-vial" aria-hidden="true"></i><div><strong>Homologação integral</strong><p>Validar o schema real, as migrações e as permissões.</p></div></li>
+          <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><strong>Liberação controlada</strong><p>Provisionar administradores autorizados e comprovar o isolamento antes de ativar outra igreja.</p></div></li>
+        </ul>
+      </section>
+    </div>
+  </main>
+  <footer>ADPEL Digital <span>·</span> Plataforma de gestão e engajamento</footer>
+</body>
+</html>
