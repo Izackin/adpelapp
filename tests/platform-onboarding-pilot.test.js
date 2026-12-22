@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {create}=require('../js/platform-onboarding-pilot.js');
+const {create,preparation}=require('../js/platform-onboarding-pilot.js');
 const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const A=id(1),B=id(2),U=id(3),C=id(4),USER=id(5),OTHER=id(6),LEGACY='8ba1cae0-d8b2-4b5f-9502-9042437f3047';
 const record=(id,state='draft')=>({id,state,name:'Igreja '+id.slice(-1),slug:'igreja-'+id.slice(-1),primary_color:null,secondary_color:null,desired_modules:null,revision:0});
@@ -65,4 +65,29 @@ test('troca de conta descarta catálogo atrasado, indicação e pendência',asyn
 test('resposta de unidade cruzada é recusada, não uma lista vazia autorizada',async()=>{
   const f=fixture();await f.ctl.account(USER);f.api.listUnits=async()=>[{id:U,church_id:B,name:'Centro',slug:'centro',active:false}];
   assert.equal(await f.ctl.choose(A),false);assert.equal(f.state().selected,null);assert.deepEqual(f.state().details.units.rows,[]);
+});
+
+test('resumo de preparação reflete somente dados confirmados e não concede autorização', async()=>{
+  const f=fixture();await f.ctl.account(USER);await f.ctl.choose(A);
+  let summary=preparation(f.state());
+  assert.deepEqual(summary.steps.map(x=>x.status),['missing','missing','recorded','recorded']);
+  assert.equal(summary.recorded,2);
+  const s=f.state();s.selected={...s.selected,revision:1,primary_color:'#112233',secondary_color:'#445566',desired_modules:['agenda']};
+  summary=preparation(s);assert.equal(summary.recorded,4);assert.equal(s.selected.state,'draft');assert.equal(s.details.units.rows[0].active,false);
+  s.selected.desired_modules=[];assert.equal(preparation(s).recorded,3);
+  s.details.candidates.rows[0].state='cancelled';assert.equal(preparation(s).steps[3].status,'missing');
+  assert.equal(preparation({...s,hasPending:true}),null);assert.equal(preparation({...s,busy:true}),null);
+  assert.equal(preparation({...s,authorized:false}),null);assert.equal(preparation({...s,status:'error'}),null);
+  await f.ctl.choose(B);assert.equal(preparation(f.state()),null);
+  await f.ctl.account(OTHER);assert.equal(preparation(f.state()),null);
+});
+test('uma página parcial não confirma ausência em toda a organização',async()=>{
+  const f=fixture();await f.ctl.account(USER);await f.ctl.choose(A);
+  const s=f.state();
+  s.details.candidates={page:0,rows:Array.from({length:100},(_,i)=>({church_id:A,user_id:id(i+100),state:'cancelled'}))};
+  assert.equal(preparation(s).steps[3].status,'review');
+  s.details.candidates={page:1,rows:[]};assert.equal(preparation(s).steps[3].status,'review');
+  s.details.candidates={page:1,rows:[{church_id:A,user_id:C,state:'proposed'}]};
+  assert.equal(preparation(s).steps[3].status,'recorded');assert.match(preparation(s).steps[3].detail,/página 2/);
+  s.details.units={page:0,rows:[]};assert.equal(preparation(s).steps[2].status,'missing');
 });

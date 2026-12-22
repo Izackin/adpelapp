@@ -21,7 +21,7 @@
   const moduleLabels={bible:'Bíblia',hymnal:'Harpa Cristã',library:'Biblioteca',courses:'Cursos',certificates:'Certificados',agenda:'Agenda e eventos',offerings:'Ofertas',members:'Gestão de membros',notifications:'Notificações'};
   const actionLabels={create_church:'Igreja criada',configure_church:'Configuração alterada',create_unit:'Congregação criada',rename_unit:'Congregação renomeada',propose_admin:'Administrador indicado',cancel_admin:'Indicação cancelada'};
   const dialogs=['creation-dialog','config-dialog','rename-dialog','candidate-dialog','cancel-dialog'];
-  let controller,state,authBusy=false,locked=false,authEpoch=0,previousUser,previousChurch,editor=null,section='identity';
+  let controller,state,authBusy=false,locked=false,authEpoch=0,previousUser,previousChurch,editor=null,section='overview';
   const node=(tag,v,cls)=>{const el=document.createElement(tag);if(v!==undefined)el.textContent=v;if(cls)el.className=cls;return el;};
   const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
   const disabled=()=>authBusy||locked||state.busy;
@@ -61,8 +61,55 @@
     if(!state.churches.length){list.append(node('p','Nenhuma igreja nesta página.','muted'));return;}
     for(const c of state.churches){
       const b=node('button');b.type='button';b.disabled=disabled();b.setAttribute('aria-pressed',String(c.id===state.selected?.id));
-      const info=node('div');info.append(node('strong',c.name),node('small',c.slug));b.append(info,pill(c.state==='draft'?'Rascunho':'Em operação',c.state));b.addEventListener('click',()=>{if(c.id!==state.selected?.id)selectSection('identity');void controller.choose(c.id);});list.append(b);
+      const info=node('div');info.append(node('strong',c.name),node('small',c.slug));b.append(info,pill(c.state==='draft'?'Rascunho':'Em operação',c.state));b.addEventListener('click',()=>{if(c.id!==state.selected?.id)selectSection('overview');void controller.choose(c.id);});list.append(b);
     }
+  }
+  function renderOverview(c){
+    const content=$('preparation-content'),status=$('preparation-status'),note=$('preparation-note');
+    content.replaceChildren();status.hidden=true;status.textContent='';note.textContent='';
+    $('overview-title').textContent=c?.state==='legacy'?'Organização em operação':'Preparação da igreja';
+    if(!c)return;
+    if(!state.canWrite){
+      content.append(node('p','Esta organização permanece no sistema atual. As configurações de onboarding estão disponíveis somente para novas igrejas em rascunho.','muted'));
+      const button=action('Consultar congregações',()=>openSection('units'));content.append(button);
+      return;
+    }
+    const summary=window.ADPELPlatformPilot.preparation(state);
+    if(!summary){
+      content.append(node('p',state.hasPending?'Confira a operação pendente na auditoria antes de avaliar a preparação.':'Consultando os registros da igreja…','muted'));
+      return;
+    }
+    const labels={identity:'Identidade visual',modules:'Seleção de módulos',units:'Congregações',candidates:'Administrador indicado'};
+    const targets={identity:'identity',modules:'identity',units:'units',candidates:'candidates'};
+    const states={recorded:'Registrado',missing:'Pendente',review:'A conferir'};
+    status.hidden=false;status.className='status-pill preparation-count';status.textContent=summary.recorded+' de 4 itens registrados';
+    const progress=node('div',undefined,'preparation-progress');
+    progress.setAttribute('aria-hidden','true');
+    for(const step of summary.steps)progress.append(node('span',undefined,step.status==='recorded'?'filled':''));
+    const list=node('ul',undefined,'preparation-list');
+    for(const step of summary.steps){
+      const item=node('li',undefined,'preparation-item');item.dataset.step=step.key;item.dataset.status=step.status;
+      const copy=node('div',undefined,'preparation-copy');
+      copy.append(node('strong',labels[step.key]),node('p',step.detail,'muted small'));
+      const controls=node('div',undefined,'preparation-controls');
+      const mark=pill(states[step.status],step.status==='recorded'?'active':step.status==='review'?'inactive':'');
+      const button=action(step.status==='recorded'?'Revisar':'Consultar',()=>openSection(targets[step.key]));
+      button.setAttribute('aria-label',(step.status==='recorded'?'Revisar ':'Consultar ')+labels[step.key].toLowerCase());
+      controls.append(mark,button);item.append(copy,controls);list.append(item);
+    }
+    if(c.revision>0){
+      const brand=node('div',undefined,'preparation-brand'),bars=node('div',undefined,'brand-stripes');
+      for(const color of [c.primary_color,c.secondary_color]){const bar=node('span');if(validColor(color))bar.style.backgroundColor=color;bars.append(bar);}
+      bars.setAttribute('aria-hidden','true');
+      const copy=node('div');copy.append(node('small','Identidade salva','muted'),node('strong',c.name));
+      brand.append(bars,copy);content.append(brand);
+    }
+    content.append(progress,list);
+    note.textContent='O resumo reflete a configuração salva e as páginas consultadas. Mesmo com todos os itens registrados, a igreja continua em rascunho, as unidades inativas, os módulos não ativados e as indicações sem acesso. Logotipo, provisionamento e isolamento integral ainda exigem outras etapas.';
+  }
+  function openSection(key){
+    selectSection(key);
+    document.querySelector('[data-section="'+key+'"]').focus();
   }
   function renderIdentity(c){
     const preview=$('brand-preview'),list=$('module-list');preview.replaceChildren();list.replaceChildren();$('revision').textContent='';
@@ -115,7 +162,7 @@
   function render(next){
     state=next;
     const churchId=state.selected?.id||null;
-    if(previousUser!==state.user){previousUser=state.user;selectSection('identity');$('login').reset();closeEditors();}
+    if(previousUser!==state.user){previousUser=state.user;selectSection('overview');$('login').reset();closeEditors();}
     if(previousChurch!==churchId||!state.authorized||state.busy){previousChurch=churchId;closeEditors();}
     $('login').hidden=integrated||!!state.user;$('signed-in').hidden=!state.user;
     $('auth-permission').textContent=state.authorized?'Administrador da plataforma confirmado':state.user?'Autorização não confirmada':'';
@@ -130,7 +177,7 @@
     for(const id of ['configure','new-unit','propose'])$(id).hidden=!c||!state.canWrite;
     $('pending-panel').hidden=!state.pending;
     $('pending-operation').textContent=state.pending?state.pending.action+' — '+state.pending.churchName+' | '+state.pending.requestId:'';
-    renderChurches(ready);renderIdentity(c);renderUnits(c);renderCandidates(c);renderAudit(c);
+    renderChurches(ready);renderOverview(c);renderIdentity(c);renderUnits(c);renderCandidates(c);renderAudit(c);
     for(const k of ['units','candidates','audit'])$(k+'-page').textContent='Página '+(state.details[k].page+1);
     sync();
   }
@@ -211,7 +258,7 @@
   $('new-unit').addEventListener('click',()=>openCreation('createUnit'));
   $('creation-form').addEventListener('submit',e=>{
     e.preventDefault();if(editor?.dialog!=='creation-dialog'||disabled())return;
-    const method=editor.method,input={name:value('creation-name'),slug:value('creation-slug')};closeDialog('creation-dialog');void controller.command(method,input);
+    const method=editor.method,input={name:value('creation-name'),slug:value('creation-slug')};closeDialog('creation-dialog');if(method==='createChurch')selectSection('overview');void controller.command(method,input);
   });
   for(const m of platform.modules){
     const label=node('label',undefined,'module-option check'),input=node('input');input.type='checkbox';input.value=m;label.append(input,node('span',moduleLabels[m]));$('module-options').append(label);

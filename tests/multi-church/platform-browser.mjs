@@ -76,6 +76,7 @@ export async function runPlatformBrowser({AUTH,REST,sql,account,password}){
     await page.locator('#creation-slug').fill('igreja-browser-sintetica');
     await click('Criar rascunho');
     await page.getByRole('heading',{name:'Igreja browser sintética',exact:true}).waitFor();
+    await page.getByText('0 de 4 itens registrados',{exact:true}).waitFor();
     await click('Identidade e módulos');await click('Editar configuração');
     await page.locator('#config-name').fill('Igreja browser preparada');
     await page.locator('#module-options input[value="agenda"]').check();
@@ -90,6 +91,8 @@ export async function runPlatformBrowser({AUTH,REST,sql,account,password}){
     await page.locator('#candidate-id').fill(ordinary.id);
     await page.locator('#candidate-confirm').check();await click('Registrar indicação');
     await page.getByText(ordinary.id,{exact:true}).waitFor();
+    await click('Visão geral');await page.getByText('4 de 4 itens registrados',{exact:true}).waitFor();
+    assert.equal(await page.locator('#church-state').textContent(),'Rascunho');
     await click('Auditoria');await page.getByRole('heading',{name:'Administrador indicado',exact:true}).waitFor();
     assert.equal(sql("select state from public.churches where slug='igreja-browser-sintetica';"),'draft');
     assert.equal(sql("select active from public.congregations where slug='igreja-browser-centro';"),'f');
@@ -100,6 +103,7 @@ export async function runPlatformBrowser({AUTH,REST,sql,account,password}){
     assert.equal(await page.locator('#catalog').isVisible(),false);
     assert.equal(await page.locator('#church-list').textContent(),'');
     assert.equal(await page.locator('#audit-list').textContent(),'');
+    assert.equal(await page.locator('#preparation-content').textContent(),'');
     assert.deepEqual(errors,[]);
     console.log('PASS navegador real: sessão compartilhada, cadastro privado, configuração, indicação sem vínculo e revogação.');
   }finally{await browser?.close();await new Promise(r=>server.close(r));}
