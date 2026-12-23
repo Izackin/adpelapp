@@ -62,7 +62,7 @@ assert.doesNotMatch(read('spiritual-progress.js'), /select\([^\n]*photo_url/);
 ].forEach((file) => {
   assert.match(
     read(file),
-    /<link rel="icon" type="image\/png" sizes="32x32" href="images\/favicon-32\.png">/
+    /<link rel="icon" type="image\/png" sizes="32x32" href="images\/amenfy-favicon-32\.png">/
   );
 });
 

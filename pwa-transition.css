@@ -1,0 +1,41 @@
+/* Isolado do tema existente. */
+#amenfy-transition {
+  box-sizing: border-box;
+  width: min(calc(100% - 32px), 440px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  margin: auto;
+  padding: clamp(20px, 5vw, 30px);
+  border: 1px solid #355777;
+  border-radius: 24px;
+  background: #0b172a;
+  color: #eef6ff;
+  font: 15px/1.5 Inter, system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 24px 80px #020617a8;
+}
+#amenfy-transition:not([open]) { display: none !important; }
+#amenfy-transition::backdrop { background: #020617d9; }
+#amenfy-transition .amenfy-transition-mark {
+  width: 88px; height: 88px; object-fit: contain;
+  border-radius: 23px; margin: 0 auto 16px;
+  border: 1px solid #3a658d;
+}
+#amenfy-transition h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 800; }
+#amenfy-transition .amenfy-transition-lead { color: #acd7ff; margin: 8px 0 12px; font-weight: 650; }
+#amenfy-transition p { margin: 10px 0; }
+#amenfy-transition .amenfy-transition-actions { display: grid; gap: 8px; margin: 18px 0 8px; }
+#amenfy-transition button {
+  width: 100%; min-height: 48px; border: 1px solid transparent; border-radius: 13px;
+  padding: 9px 12px; font: inherit; font-weight: 700; cursor: pointer;
+}
+#amenfy-transition-update { background: #2563eb; color: #fff; }
+#amenfy-transition-later { background: #14243b; color: #dcecff; border-color: #385573 !important; }
+#amenfy-transition button:focus-visible, #amenfy-transition summary:focus-visible, #amenfy-transition a:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 3px; }
+#amenfy-transition button:disabled { opacity: .65; cursor: wait; }
+#amenfy-transition-status { color: #bde0ff; font-size: 13px; min-height: 1.5em; }
+#amenfy-transition details { text-align: left; border-top: 1px solid #304661; padding-top: 12px; font-size: 13px; color: #cbdcf1; }
+#amenfy-transition summary { color: #a5d7ff; cursor: pointer; font-weight: 700; }
+#amenfy-transition ol { margin: 10px 0 0; padding-left: 20px; list-style: decimal; }
+#amenfy-transition li { margin: 6px 0; }
+#amenfy-transition a { color: #a5d7ff; text-decoration: underline; overflow-wrap: anywhere; }

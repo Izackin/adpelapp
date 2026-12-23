@@ -4,8 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Amenfy | Sua fé. Sua jornada.</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/amenfy-favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/amenfy-apple-touch-icon.png">
+  <link rel="preload" as="image" href="images/amenfy-mark.png" fetchpriority="high">
   <meta name="description" content="Amenfy: Bíblia, Harpa Cristã, cursos, estudos e ferramentas para sua caminhada de fé.">
   <link rel="canonical" href="https://amenfy.com.br/">
   <meta property="og:type" content="website">
@@ -23,6 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="js/config.js" defer></script>
+  <script src="js/pwa-transition.js" defer></script>
   <script src="js/bootstrap.js"></script>
   <script src="js/app-shell.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
@@ -195,14 +197,65 @@
 <link rel="stylesheet" href="ranking-polish.css">
 <link rel="stylesheet" href="offerings-premium.css">
 <link rel="stylesheet" href="auth-premium.css">
+<link rel="stylesheet" href="pwa-transition.css">
+<style>
+  #amenfy-launch { display:none; }
+  html.amenfy-launching #amenfy-launch {
+    position:fixed; inset:0; z-index:2147483646; display:grid; place-items:center;
+    background:#080f20; color:#e6f2ff; text-align:center; font:700 22px/1.4 Inter,system-ui,sans-serif;
+    pointer-events:auto;
+  }
+  #amenfy-launch img { display:block; width:96px; height:96px; border-radius:24px; margin:0 auto 12px; }
+  #amenfy-launch small { display:block; margin-top:4px; color:#a9c8e9; font:400 13px/1.5 system-ui,sans-serif; }
+  @media (prefers-reduced-motion: no-preference) {
+    #amenfy-launch .amenfy-loading-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:#60a5fa; animation:amenfy-loading 1s ease-in-out infinite alternate; }
+    @keyframes amenfy-loading { from { opacity:.35; } to { opacity:1; } }
+  }
+</style>
 </head>
 <body class="adpel-premium antialiased min-h-screen flex flex-col overflow-x-hidden relative" data-app-context="home">
+
+  <div id="amenfy-launch" aria-hidden="true">
+    <div><img src="images/amenfy-mark.png" width="96" height="96" alt="" fetchpriority="high"><span>Amenfy.</span><small>Sua fé. Sua jornada. <span class="amenfy-loading-dot"></span></small></div>
+  </div>
+  <script>
+    // Mostra a identidade no primeiro paint possível, sem depender de CDN. Failsafe evita bloquear o app.
+    (function () {
+      const html = document.documentElement;
+      const hide = () => html.classList.remove('amenfy-launching');
+      html.classList.add('amenfy-launching');
+      const deadline = setTimeout(hide, 2400);
+      document.addEventListener('DOMContentLoaded', () => { clearTimeout(deadline); hide(); }, { once: true });
+      window.addEventListener('pageshow', hide, { once: true });
+    })();
+  </script>
+
+  <dialog id="amenfy-transition" aria-labelledby="amenfy-transition-title" aria-describedby="amenfy-transition-description">
+    <img class="amenfy-transition-mark" src="images/amenfy-mark.png" alt="" width="88" height="88">
+    <h2 id="amenfy-transition-title">ADPEL agora é Amenfy!</h2>
+    <p class="amenfy-transition-lead">Uma nova identidade. A mesma caminhada com Deus.</p>
+    <p id="amenfy-transition-description">Seu aplicativo evoluiu. Sua conta e os conteúdos salvos online continuam disponíveis. Confira a atualização sem apagar seus dados.</p>
+    <div class="amenfy-transition-actions">
+      <button type="button" id="amenfy-transition-update">Atualizar meu aplicativo</button>
+      <button type="button" id="amenfy-transition-later">Continuar agora</button>
+    </div>
+    <p id="amenfy-transition-status" role="status" aria-live="polite"></p>
+    <details>
+      <summary>Ainda aparece o ícone ou nome ADPEL?</summary>
+      <ol>
+        <li>Antes de desinstalar, salve e exporte seus esboços pelo Púlpito. Cópias offline e sessão são específicas de cada domínio.</li>
+        <li>Feche o aplicativo e abra novamente. Se o nome antigo continuar, remova apenas o atalho/app antigo após preservar seus dados locais.</li>
+        <li>Abra <a href="https://amenfy.com.br/" target="_blank" rel="noopener noreferrer">amenfy.com.br</a> no navegador e use “Instalar aplicativo” ou “Adicionar à Tela Inicial”. Entre com sua conta habitual.</li>
+      </ol>
+      <p>Não limpe dados do navegador. O celular pode manter o nome e a tela de abertura antigos até reinstalar.</p>
+    </details>
+  </dialog>
 
   <!-- PWA Install Banner -->
   <div id="pwa-install-banner" class="fixed top-20 left-0 right-0 z-50 bg-adpel-600 text-white px-4 py-3 shadow-lg transition-transform duration-500 -translate-y-[200%] flex items-center justify-between max-w-3xl mx-auto rounded-b-xl border border-adpel-500 border-t-0">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-        <img src="images/icon-192.png" alt="Amenfy" class="w-6 h-6 object-contain">
+        <img src="images/amenfy-icon-192.png" alt="Amenfy" class="w-6 h-6 object-contain">
       </div>
       <div>
         <p class="font-semibold text-sm">Instale a Amenfy</p>
@@ -473,6 +526,7 @@
 
         <div class="app-hub-section"><p class="app-hub-section__title">Sistema</p><div class="app-list-panel">
           <button onclick="promptPwaInstall()" class="app-list-link"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><span><strong>Instalar aplicativo</strong><small>Adicione a Amenfy à tela inicial</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button type="button" id="amenfy-transition-open" class="app-list-link"><i class="fas fa-rotate" aria-hidden="true"></i><span><strong>Atualização do aplicativo</strong><small>Identidade e instalação da Amenfy</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button onclick="requestPushPermission()" class="app-list-link"><i class="fas fa-bell" aria-hidden="true"></i><span><strong>Notificações</strong><small>Receba avisos importantes</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
@@ -1088,35 +1142,6 @@
       if (!pwaBanner) return;
       pwaBanner.classList.remove('translate-y-0');
       pwaBanner.classList.add('-translate-y-[200%]');
-    }
-
-    let reloadForServiceWorkerUpdate = false;
-
-    // Ativa uma atualização que já estava pronta ao abrir/recarregar a página.
-    // Atualizações encontradas durante o uso aguardam a próxima navegação.
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', {
-          scope: './',
-          updateViaCache: 'none'
-        }).then((registration) => {
-          if (registration.waiting && navigator.serviceWorker.controller) {
-            reloadForServiceWorkerUpdate = true;
-            registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-          }
-
-          registration.update().catch(() => {});
-        }).catch((error) => {
-          console.error('[PWA] Falha ao registrar o Service Worker:', error);
-        });
-      });
-
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloadForServiceWorkerUpdate) {
-          reloadForServiceWorkerUpdate = false;
-          window.location.reload();
-        }
-      });
     }
 
     // Capturar o evento nativo de instalação (Chrome/Edge/Android)
