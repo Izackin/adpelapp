@@ -58,7 +58,7 @@
       // Replace the data nodes even when hiding the panel; a session change
       // must not leave an old result in the DOM.
       units.replaceChildren();content.hidden=!ready;gate.hidden=ready;retry.hidden=loading;retry.disabled=loading;refreshButton.disabled=loading;
-      $('gate-message').textContent=state.status==='denied'?'Não foi possível confirmar uma conta master da ADPEL. Entre no aplicativo com uma conta autorizada.':
+      $('gate-message').textContent=state.status==='denied'?'Não foi possível confirmar uma conta master autorizada. Entre no aplicativo com uma conta autorizada.':
         state.status==='error'?'O cadastro não pôde ser consultado. Tente novamente; nenhum dado foi presumido.':'Verificando autorização e cadastro atual…';
       $('tree-connector').hidden=!state.unit;
       if(!ready)return;

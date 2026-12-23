@@ -1,10 +1,10 @@
 const CACHE_PREFIX = 'adpel-pwa-';
-const PRECACHE_NAME = CACHE_PREFIX + 'precache';
-const RUNTIME_NAME = CACHE_PREFIX + 'runtime';
+const PRECACHE_NAME = CACHE_PREFIX + 'precache-amenfy-1';
+const RUNTIME_NAME = CACHE_PREFIX + 'runtime-amenfy-1';
 const OFFLINE_URL = './offline.html';
 const MAX_RUNTIME_ENTRIES = 80;
 
-// Púlpito v2.1: atualizar o leitor offline com a tela exclusiva de ajustes.
+// Amenfy: cache versionado para renovar identidade e recursos públicos sem misturar marcas.
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
   './pulpito-offline.html',
@@ -14,6 +14,7 @@ const PRECACHE_ASSETS = [
   './js/pulpito-vault.js',
   './js/pulpito-offline.js',
   './manifest.json',
+  './images/amenfy-mark.png',
   './images/favicon-32.png',
   './images/apple-touch-icon.png',
   './images/icon-192.png',
@@ -176,7 +177,7 @@ self.addEventListener('push', (event) => {
   }
 
   try {
-    const title = data.title || 'ADPEL';
+    const title = data.title || 'Amenfy';
     const requestedUrl = new URL(data.url || '/', self.location.origin);
     const targetUrl = requestedUrl.origin === self.location.origin
       ? requestedUrl.href

@@ -3,10 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ADPEL | Plataforma de Discipulado</title>
+  <title>Amenfy | Sua fé. Sua jornada.</title>
   <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
-  <meta name="description" content="Plataforma digital da Assembleia de Deus - Campo Pedro Ludovico.">
+  <meta name="description" content="Amenfy: Bíblia, Harpa Cristã, cursos, estudos e ferramentas para sua caminhada de fé.">
+  <link rel="canonical" href="https://amenfy.com.br/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Amenfy">
+  <meta property="og:title" content="Amenfy | Sua fé. Sua jornada.">
+  <meta property="og:description" content="Bíblia, Harpa Cristã, cursos e ferramentas para sua caminhada de fé.">
+  <meta property="og:url" content="https://amenfy.com.br/">
+  <meta property="og:image" content="https://amenfy.com.br/images/amenfy-social.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Amenfy — sua fé, sua jornada">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
@@ -56,10 +67,9 @@
   <!-- PWA Manifest -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#080f20">
-  <meta name="description" content="Plataforma de Discipulado da Assembleia de Deus - Campo Pedro Ludovico">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ADPEL">
+  <meta name="apple-mobile-web-app-title" content="Amenfy">
   
   <script>
     tailwind.config = {
@@ -192,10 +202,10 @@
   <div id="pwa-install-banner" class="fixed top-20 left-0 right-0 z-50 bg-adpel-600 text-white px-4 py-3 shadow-lg transition-transform duration-500 -translate-y-[200%] flex items-center justify-between max-w-3xl mx-auto rounded-b-xl border border-adpel-500 border-t-0">
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-        <img src="images/icon-192.png" alt="ADPEL" class="w-6 h-6 object-contain">
+        <img src="images/icon-192.png" alt="Amenfy" class="w-6 h-6 object-contain">
       </div>
       <div>
-        <p class="font-semibold text-sm">Instale o App ADPEL</p>
+        <p class="font-semibold text-sm">Instale a Amenfy</p>
         <p class="text-xs text-adpel-100 opacity-90">Acesso rápido e experiência otimizada.</p>
       </div>
     </div>
@@ -211,9 +221,9 @@
       <div class="app-topbar__row flex justify-between h-20">
         <div class="app-topbar__brand flex items-center gap-3">
           <div class="w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden bg-white">
-            <img src="images/adpel.logo.png" alt="ADPEL Logo" class="w-full h-full object-cover">
+            <img src="images/amenfy-mark.png" alt="Amenfy" class="w-full h-full object-cover">
           </div>
-          <span class="app-topbar__name font-bold text-xl text-sidebar">ADPEL</span>
+          <span class="app-topbar__name font-bold text-xl text-sidebar">Amenfy</span>
         </div>
         <div class="app-topbar__actions flex items-center gap-3">
           <button onclick="openLogin()" id="auth-buttons" class="px-4 py-2 bg-adpel-600 text-white rounded-lg text-sm font-medium hover:bg-adpel-700 transition cursor-pointer">
@@ -251,9 +261,9 @@
     <aside id="sidebar" class="hidden md:block fixed left-0 top-0 h-screen w-64 bg-white border-r border-gray-200 z-50 p-6 overflow-y-auto">
       <div class="flex items-center gap-3 mb-10">
         <div class="w-8 h-8 rounded flex items-center justify-center overflow-hidden bg-white">
-          <img src="images/adpel.logo.png" alt="ADPEL Logo" class="w-full h-full object-cover">
+          <img src="images/amenfy-mark.png" alt="Amenfy" class="w-full h-full object-cover">
         </div>
-        <h1 class="font-bold text-xl text-sidebar">ADPEL</h1>
+        <h1 class="font-bold text-xl text-sidebar">Amenfy</h1>
       </div>
 
       <nav class="space-y-1" aria-label="Áreas do aplicativo">
@@ -276,11 +286,11 @@
       <div id="home" class="app-home app-home-refined space-y-5">
         <div class="app-home-greeting">
           <div>
-            <h1 id="home-welcome-title">Bem-vindo à ADPEL</h1>
-            <p id="home-welcome-subtitle">Sua igreja, mais perto de você.</p>
+            <h1 id="home-welcome-title">Bem-vindo à Amenfy</h1>
+            <p id="home-welcome-subtitle">Sua fé. Sua jornada.</p>
           </div>
           <button id="home-profile-shortcut" onclick="navigateTo('profile')" class="app-home-avatar" aria-label="Abrir meu perfil">
-            <span id="home-avatar-initials" aria-hidden="true">AD</span>
+            <span id="home-avatar-initials" aria-hidden="true">AM</span>
           </button>
         </div>
 
@@ -453,7 +463,7 @@
 
         <div class="app-hub-section"><p class="app-hub-section__title">Minha conta</p><div class="app-list-panel">
           <button onclick="navigateTo('profile')" class="app-list-link"><i class="fas fa-user-circle" aria-hidden="true"></i><span><strong>Meu perfil</strong><small>Dados, privacidade e histórico</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-          <button onclick="navigateTo('ranking')" class="app-list-link"><i class="fas fa-ranking-star" aria-hidden="true"></i><span><strong>Ranking ADPEL</strong><small>Classificação por participação</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button onclick="navigateTo('ranking')" class="app-list-link"><i class="fas fa-ranking-star" aria-hidden="true"></i><span><strong>Ranking Amenfy</strong><small>Classificação por participação</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Igreja</p><div class="app-list-panel">
@@ -462,7 +472,7 @@
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Sistema</p><div class="app-list-panel">
-          <button onclick="promptPwaInstall()" class="app-list-link"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><span><strong>Instalar aplicativo</strong><small>Adicione a ADPEL à tela inicial</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <button onclick="promptPwaInstall()" class="app-list-link"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><span><strong>Instalar aplicativo</strong><small>Adicione a Amenfy à tela inicial</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button onclick="requestPushPermission()" class="app-list-link"><i class="fas fa-bell" aria-hidden="true"></i><span><strong>Notificações</strong><small>Receba avisos importantes</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
@@ -573,7 +583,7 @@
         </header>
         <div class="learning-certificate-summary">
           <span class="learning-cert-emblem"><i class="fas fa-award" aria-hidden="true"></i></span>
-          <div><h3>Suas conquistas</h3><p id="certificate-catalog-count" role="status" aria-live="polite">Certificados emitidos pela ADPEL</p></div>
+          <div><h3>Suas conquistas</h3><p id="certificate-catalog-count" role="status" aria-live="polite">Seus certificados</p></div>
         </div>
         <div id="certificates-list" class="learning-certificate-grid"></div>
       </div>
@@ -582,7 +592,7 @@
       <section id="ranking" class="hidden journey-rank" aria-labelledby="journey-rank-title">
         <header class="course-page-heading journey-rank-heading">
           <button type="button" onclick="navigateTo('more')" class="learning-back" aria-label="Voltar para Mais"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
-          <h2 id="journey-rank-title">Ranking ADPEL</h2>
+          <h2 id="journey-rank-title">Ranking Amenfy</h2>
         </header>
         <div class="journey-rank-header">
           <div class="journey-rank-icon" aria-hidden="true"><i class="fas fa-trophy"></i></div>
@@ -619,7 +629,7 @@
             <div class="mb-6 text-yellow-500/80 text-5xl md:text-6xl font-serif">&#10013;</div>
             <h1 class="text-yellow-400 font-serif text-2xl md:text-3xl font-bold tracking-wider uppercase mb-2 drop-shadow-lg" style="font-family: 'Playfair Display', serif;">Bíblia Sagrada</h1>
             <div class="w-16 h-0.5 bg-yellow-500/60 mb-3"></div>
-            <p class="text-yellow-500/70 text-sm md:text-base font-medium tracking-widest uppercase">ADPEL Santo André</p>
+            <p class="text-yellow-500/70 text-sm md:text-base font-medium tracking-widest uppercase">Amenfy</p>
             <p class="text-yellow-600/50 text-xs mt-8 tracking-wide animate-pulse">Clique para abrir</p>
           </div>
         </div>
@@ -956,8 +966,8 @@
   <div id="login-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title" aria-hidden="true" onclick="if (event.target === this) closeModal('login-modal')">
     <div id="login-modal-content" class="auth-modal-content auth-premium-panel" onclick="event.stopPropagation()">
       <div class="auth-premium-hero auth-premium-login-hero">
-        <img src="images/adpel.logo.png" alt="ADPEL" class="auth-premium-logo">
-        <div><strong>Fé. Palavra. Comunhão.</strong><p>Sua igreja, mais perto de você.</p></div>
+        <img src="images/amenfy-mark.png" alt="Amenfy" class="auth-premium-logo">
+        <div><strong>Fé. Palavra. Comunhão.</strong><p>Sua fé. Sua jornada.</p></div>
       </div>
       <button type="button" class="auth-close" data-auth-close onclick="closeModal('login-modal')" aria-label="Fechar login"><i class="fas fa-times" aria-hidden="true"></i></button>
       <div class="auth-premium-body">
@@ -995,8 +1005,8 @@
   <div id="register-modal" class="auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="register-modal-title" aria-hidden="true" onclick="if (event.target === this) closeModal('register-modal')">
     <div id="register-modal-content" class="auth-modal-content auth-premium-panel" onclick="event.stopPropagation()">
       <div class="auth-premium-hero auth-premium-register-hero">
-        <img src="images/adpel.logo.png" alt="ADPEL" class="auth-premium-logo">
-        <div><strong>Um novo passo na sua caminhada.</strong><p>Faça parte da família ADPEL.</p></div>
+        <img src="images/amenfy-mark.png" alt="Amenfy" class="auth-premium-logo">
+        <div><strong>Um novo passo na sua caminhada.</strong><p>Viva sua caminhada de fé com a Amenfy.</p></div>
       </div>
       <button type="button" class="auth-close" data-auth-close onclick="closeModal('register-modal')" aria-label="Fechar cadastro"><i class="fas fa-times" aria-hidden="true"></i></button>
       <div class="auth-premium-body">
@@ -1053,10 +1063,10 @@
     <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row justify-between items-center">
         <div class="flex items-center gap-2 mb-4 md:mb-0">
-          <i class="fas fa-church text-adpel-600"></i>
-          <span class="font-bold text-gray-900">ADPEL</span>
+          <img src="images/amenfy-mark.png" alt="" width="24" height="24" class="rounded-md">
+          <span class="font-bold text-gray-900">Amenfy</span>
         </div>
-        <p class="text-sm text-gray-500">© 2023 Assembleia de Deus - Campo Pedro Ludovico.</p>
+        <p class="text-sm text-gray-500">Amenfy · Sua fé. Sua jornada.</p>
       </div>
     </div>
   </footer>

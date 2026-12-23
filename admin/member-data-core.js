@@ -24,7 +24,7 @@
   var VALID_ROLES = ['visitante', 'membro', 'obreiro', 'lider', 'pastor', 'crianca', 'jovem'];
   var MEMBER_IMPORT_PRESETS = {
     generic: { id: 'generic', label: 'Genérico', available: true },
-    adpel_template: { id: 'adpel_template', label: 'Modelo ADPEL', available: true },
+    adpel_template: { id: 'adpel_template', label: 'Modelo Amenfy', available: true },
     membros_web: { id: 'membros_web', label: 'Membros Web', available: false, reason: 'Pendente de arquivo real de exemplo.' }
   };
 

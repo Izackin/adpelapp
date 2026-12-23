@@ -119,7 +119,7 @@ function renderProfile(userInfo) {
           '<div class="profile-cover-info">',
             roleLabel?'<span class="profile-role-badge">' + escapeHtml(roleLabel) + '</span>':'',
             '<h3>' + displayName + '</h3>',
-            profile.ministry ? '<p class="profile-ministry"><i class="fas fa-hands-praying"></i> Ministério informado: ' + escapeHtml(profile.ministry) + '</p>' : '<p class="profile-ministry">ADPEL Digital</p>',
+            profile.ministry ? '<p class="profile-ministry"><i class="fas fa-hands-praying"></i> Ministério informado: ' + escapeHtml(profile.ministry) + '</p>' : '<p class="profile-ministry">Amenfy</p>',
             '<p id="profile-cover-level" class="profile-cover-level hidden"></p>',
             '<p class="profile-owner-email"><i class="fas fa-envelope"></i> ' + displayEmail + '</p>',
           '</div>',

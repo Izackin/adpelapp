@@ -85,7 +85,7 @@
       await loadPersonalChapterData();
       return true;
     }
-    showMessage('Entre na ADPEL para salvar suas anotações e progresso.', 'info');
+    showMessage('Entre na Amenfy para salvar suas anotações e progresso.', 'info');
     if (typeof window.openModal === 'function' && $('login-modal')) window.openModal('login-modal');
     else $('bible-auth-invite')?.classList.add('visible');
     return false;
@@ -194,7 +194,7 @@
         <div class="bible-modal-heading"><h3 id="bible-rights-title">Versões e direitos</h3><button data-bible-action="close-modal" aria-label="Fechar">×</button></div>
         <div id="bible-rights-list" class="bible-rights-list"></div>
       </section>
-      <div id="bible-auth-invite" class="bible-sheet"><strong>Salve sua leitura</strong><p>Entre na ADPEL para sincronizar notas, destaques, favoritos e progresso.</p><a href="index.html#bible">Ir para o login</a><button class="bible-sheet-close" data-bible-action="close-auth">Continuar lendo</button></div>`);
+      <div id="bible-auth-invite" class="bible-sheet"><strong>Salve sua leitura</strong><p>Entre na Amenfy para sincronizar notas, destaques, favoritos e progresso.</p><a href="index.html#bible">Ir para o login</a><button class="bible-sheet-close" data-bible-action="close-auth">Continuar lendo</button></div>`);
   }
 
   async function loadCatalog() {
@@ -503,7 +503,7 @@
     if (!payload) return;
     const text = `“${payload.text}”\n${makeReferenceLabel(payload.book_name, payload.chapter, payload.verse_start, payload.verse_end)} — ${state.translation.short_name}`;
     try {
-      if (navigator.share) await navigator.share({ title: 'Bíblia ADPEL', text });
+      if (navigator.share) await navigator.share({ title: 'Bíblia Amenfy', text });
       else { await navigator.clipboard.writeText(text); showMessage('Texto e referência copiados.', 'success'); }
     } catch (error) { if (error.name !== 'AbortError') showMessage('Não foi possível compartilhar.', 'error'); }
   }
@@ -780,7 +780,7 @@
         registerBibleOpen();
       }
     } catch (error) {
-      console.error('Falha ao iniciar Bíblia ADPEL:', error);
+      console.error('Falha ao iniciar Bíblia Amenfy:', error);
       if ($('bible-reader-toolbar') && $('bible-verses-content')) {
         $('bible-verses-content').innerHTML = '<div class="reader-state reader-error" role="alert"><p>Não foi possível carregar a Bíblia.</p><button type="button" class="reader-pill" onclick="location.reload()">Tentar novamente</button></div>';
       }

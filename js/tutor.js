@@ -23,7 +23,7 @@
   };
   const GENERIC_SUGGESTIONS = [
     'Explique João 1:1',
-    'O que a ADPEL ensina sobre os dons espirituais?',
+    'O que a Bíblia ensina sobre os dons espirituais?',
     'Explique o batismo no Espírito Santo',
     'Compare diferentes interpretações de um tema bíblico',
     'Como posso entender melhor esta passagem?'
@@ -32,7 +32,7 @@
     'Explique este trecho',
     'Qual é o contexto?',
     'Qual é uma aplicação possível?',
-    'Como a ADPEL interpreta este tema?'
+    'Quais são as principais interpretações deste tema?'
   ];
   const state = {
     initialized: false,

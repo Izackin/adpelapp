@@ -32,7 +32,7 @@ function renderGoogleCalendarPanel() {
   var html = '<div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">' +
     '<div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><h3 class="font-bold text-gray-800"><i class="fab fa-google text-blue-600 mr-2"></i>Google Agenda</h3>' +
     '<span class="px-2.5 py-1 rounded-full text-xs font-semibold ' + statusClass + '">' + statusText + '</span></div>' +
-    '<p class="text-xs text-gray-500 mt-1">Importação somente leitura para a Agenda ADPEL.</p>';
+    '<p class="text-xs text-gray-500 mt-1">Importação somente leitura para a agenda da igreja.</p>';
 
   if (active) {
     html += '<div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">' +

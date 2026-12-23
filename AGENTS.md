@@ -1,14 +1,14 @@
-# ADPEL Digital
+# Amenfy (anteriormente ADPEL Digital)
 
 ## Objetivo
 
-O ADPEL Digital e um Progressive Web App (PWA) para igrejas. O projeto centraliza Biblia, Harpa Crista, cursos, biblioteca, certificados, eventos, ofertas, gamificacao, perfil de membro, notificacoes e painel administrativo em uma experiencia unica, responsiva e instalavel.
+A Amenfy e um Progressive Web App (PWA) para igrejas. O projeto centraliza Biblia, Harpa Crista, cursos, biblioteca, certificados, eventos, ofertas, gamificacao, perfil de membro, notificacoes e painel administrativo em uma experiencia unica, responsiva e instalavel.
 
 Este arquivo e a documentacao oficial para qualquer IA ou desenvolvedor que assumir o projeto. Antes de modificar qualquer arquivo, leia este documento inteiro e confira os arquivos criticos citados aqui.
 
 ## Visao do Produto
 
-Evoluir o ADPEL Digital para uma plataforma SaaS multi-igrejas, onde uma unica instalacao e um unico codigo-base possam atender varias igrejas, congregacoes e denominacoes. A experiencia deve lembrar aplicativos modernos como Duolingo, YouVersion e Notion: rapida, elegante, simples de navegar, com progresso visivel e sensacao de aplicativo nativo.
+Evoluir a Amenfy para uma plataforma SaaS multi-igrejas, onde uma unica instalacao e um unico codigo-base possam atender varias igrejas, congregacoes e denominacoes. A experiencia deve lembrar aplicativos modernos como Duolingo, YouVersion e Notion: rapida, elegante, simples de navegar, com progresso visivel e sensacao de aplicativo nativo.
 
 ## Missao
 
@@ -993,3 +993,10 @@ O editor oferece dois modos locais em memória: Escrever (tema, texto base, part
 Ajustes de pregação usa tela opaca independente dentro do frame do leitor, com papel dialog e aria-modal, conteúdo de leitura oculto por visibility e inert (mantém geometria para preservar posição), retorno explícito e Escape, sem sobrepor texto ao painel. Ao retornar a pregação os controles e o foco são restaurados; escolher tópico ou entrar em tela cheia fecha primeiro o painel. O tamanho da fonte preserva a âncora quando possível. O teclado de navegação é bloqueado enquanto Ajustes ou Bíblia estão abertos. O texto base aparece uma vez no modo comum, e permanece acessível quando imersivo. Atualizar o SW para renovar o offline.
 
 Regressões no smoke Playwright para 320/390/1024px: verificar ausência de controles de gestão na escrita, organização sem textareas, isolamento visual/inert/foco dos Ajustes, navegação após retorno, saída de pregação direta e novo rascunho não salvo. Validar navegação, seleção, salvamento, conta real e modo avião antes da liberação.
+
+
+## Identidade Amenfy
+
+Marca pública Amenfy (amenfy.com.br) com símbolo A integrado à Bíblia aberta, sem cruz, extraído da identidade azul aprovada. Paleta, CSS, layout e recursos existentes preservados. `images/amenfy-mark.png` é o logotipo compacto; favicon, Apple Touch e ícones PWA 192/512 e maskable foram atualizados; `images/amenfy-social.jpg` é a imagem de compartilhamento. Manifest mantém id, scope e start_url relativos. SW mantém o prefixo legado e usa caches amenfy-1 para substituir recursos visuais anteriores sem apagar LocalStorage, IndexedDB ou credenciais.
+
+Preservar `window.ADPEL`, nomes de módulos, classes CSS, chaves de armazenamento e configurações do Supabase. ADPEL é a instituição real vinculada ao ambiente legado: manter nome/brasão nos certificados existentes, destinatário PIX, congregação e fontes doutrinárias oficiais. Não alterar RLS, dados, gate administrativo, cadastro, integrações ou liberar multi-igrejas nesta etapa. O novo domínio tem armazenamento e sessão separados pelo navegador: antes do corte, homologar redirecionamentos Auth, confirmação, recuperação, OAuth e push, orientar login e exportação/reinstalação de dados locais quando necessário. Não copiar dados pessoais entre origens sem ação e autorização adequadas.
