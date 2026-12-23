@@ -18,15 +18,15 @@ function updateBannerWelcome() {
   if (subtitle) {
     subtitle.textContent = userInfo.isLoggedIn
       ? 'Que bom ter você por aqui.'
-      : 'Encontre a Bíblia, a agenda e os recursos da ADPEL.';
+      : 'Encontre a Bíblia, a agenda e os recursos da Amenfy.';
   }
 
   const initials = document.getElementById('home-avatar-initials');
   const shortcut = document.getElementById('home-profile-shortcut');
   const avatarUrl = typeof safeImageUrl === 'function' ? safeImageUrl(profile.avatar_url) : '';
-  if (shortcut) shortcut.setAttribute('aria-label', userInfo.isLoggedIn ? 'Abrir meu perfil' : 'Entrar na ADPEL');
+  if (shortcut) shortcut.setAttribute('aria-label', userInfo.isLoggedIn ? 'Abrir meu perfil' : 'Entrar na Amenfy');
   if (initials) {
-    initials.textContent = firstName ? firstName.slice(0, 2).toUpperCase() : 'AD';
+    initials.textContent = firstName ? firstName.slice(0, 2).toUpperCase() : 'AM';
     var existingImage = initials.parentElement.querySelector('img');
     if (existingImage) existingImage.remove();
     initials.classList.remove('hidden');
@@ -381,7 +381,7 @@ function renderReadingContinuation(useHomeFallback) {
   const title = document.createElement('h3');
   title.textContent = preferences.label;
   const description = document.createElement('p');
-  description.textContent = 'Retome o capítulo salvo na Bíblia ADPEL.';
+  description.textContent = 'Retome o capítulo salvo na Bíblia Amenfy.';
   card.append(label, title, description);
   container.append(card);
   const action = document.getElementById('continue-all-action');

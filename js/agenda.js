@@ -459,7 +459,7 @@ function openCommunityEventDetails(eventId) {
           <small>${escapeHtml(date.month)}</small>
         </span>
         <div>
-          <p class="agenda-v2-kicker">Agenda ADPEL</p>
+          <p class="agenda-v2-kicker">Agenda da igreja</p>
           <h3 id="agenda-sheet-title">${escapeHtml(event.title || 'Evento')}</h3>
           <p>${escapeHtml(date.longDate)}</p>
         </div>

@@ -58,7 +58,7 @@ test('public profile: close and account change invalidate pending reads and clea
 test('navigation: personal journey link reaches profile, ranking remains separate',()=>{
   const html=read('index.html');
   assert.match(html,/onclick="openProfileJourney\(\)" class="app-premium-link"/);
-  assert.match(html,/onclick="navigateTo\('ranking'\)" class="app-list-link".*Ranking ADPEL/);
+  assert.match(html,/onclick="navigateTo\('ranking'\)" class="app-list-link".*Ranking Amenfy/);
   assert.doesNotMatch(html,/visitante@adpel\.org\.br/);
 });
 test('profile: effective visibility matches the ranking/public profile filters',()=>{

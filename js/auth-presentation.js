@@ -141,7 +141,7 @@
     hide(byId('register-form'),true);hide(byId('register-progress'),true);hide(byId('register-result'),false);
     const connected=mode==='connected', pending=mode==='pending';
     hide(byId('register-result-connected'),!connected);hide(byId('register-result-login'),connected);
-    setText('register-modal-title',connected?'Bem-vindo à ADPEL!':pending?'Confirme seu e-mail':'Conta criada');
+    setText('register-modal-title',connected?'Bem-vindo à Amenfy!':pending?'Confirme seu e-mail':'Conta criada');
     setText('register-subtitle',connected?'Sua conta foi criada.':pending?'Seu cadastro foi iniciado.':'Entre para continuar.');
     setText('register-result-copy',connected
       ?(profileAvailable?'Escolha por onde quer começar. Você pode acessar todas essas áreas pelo menu do app.':'Sua conta está conectada, mas o perfil ainda não carregou. Se precisar, fale com a igreja.')

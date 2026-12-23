@@ -65,7 +65,7 @@
     if (!window.XLSX) toast('Preparando modelo de planilha…','info');
     await window.ADPELOptional.load('xlsx');
     var guide = [
-      ['Modelo ADPEL para importação de membros'],
+      ['Modelo Amenfy para importação de membros'],
       ['Preencha a aba Membros. Apenas Nome completo é obrigatório.'],
       ['Datas aceitas: DD/MM/AAAA ou AAAA-MM-DD. Batizado: Sim ou Não.'],
       ['Status: ativo, afastado, transferido, falecido ou removido.'],
@@ -76,7 +76,7 @@
     memberSheet['!cols'] = core().templateHeaders.map(function(header) { return { wch: Math.max(16, header.length + 3) }; });
     window.XLSX.utils.book_append_sheet(workbook, memberSheet, 'Membros');
     window.XLSX.utils.book_append_sheet(workbook, window.XLSX.utils.aoa_to_sheet(guide), 'Instruções');
-    window.XLSX.writeFile(workbook, 'modelo-importacao-membros-adpel.xlsx', { compression: true });
+    window.XLSX.writeFile(workbook, 'modelo-importacao-membros-amenfy.xlsx', { compression: true });
     } catch(error) { toast(error.message || 'Não foi possível gerar a planilha.','error'); }
     finally {templateBusy=false;}
   };
@@ -184,7 +184,7 @@
     body().innerHTML = stepHeader('file') +
       '<div class="space-y-5">' +
       '<div class="rounded-xl bg-blue-50 border border-blue-200 p-4 text-sm text-blue-900"><strong>Importação segura:</strong> o arquivo é lido no navegador. Nenhum registro é salvo antes da confirmação na prévia.</div>' +
-      '<div><label class="block text-sm font-semibold text-gray-700 mb-2">Origem do arquivo</label><select onchange="setMemberImportSource(this.value)" class="w-full px-3 py-3 border rounded-lg min-h-[44px]"><option value="generic">Genérico (CSV/XLSX)</option><option value="adpel_template">Modelo ADPEL</option><option value="membros_web" disabled>Membros Web — aguardando amostra real</option></select></div>' +
+      '<div><label class="block text-sm font-semibold text-gray-700 mb-2">Origem do arquivo</label><select onchange="setMemberImportSource(this.value)" class="w-full px-3 py-3 border rounded-lg min-h-[44px]"><option value="generic">Genérico (CSV/XLSX)</option><option value="adpel_template">Modelo Amenfy</option><option value="membros_web" disabled>Membros Web — aguardando amostra real</option></select></div>' +
       '<label class="block rounded-xl border-2 border-dashed border-gray-300 hover:border-adpel-500 p-8 text-center cursor-pointer bg-gray-50"><i class="fas fa-file-import text-3xl text-adpel-600 mb-3"></i><span class="block font-semibold text-gray-800">Selecionar CSV ou XLSX</span><span class="block text-sm text-gray-500 mt-1">Até milhares de linhas; processamento posterior em lotes</span><input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" onchange="handleMemberImportFile(this)"></label>' +
       '<button type="button" onclick="downloadMemberImportTemplate()" class="w-full sm:w-auto px-4 py-3 border border-adpel-600 text-adpel-700 rounded-lg font-semibold min-h-[44px]"><i class="fas fa-download mr-2"></i>Baixar modelo ADPEL</button>' +
       '</div>';

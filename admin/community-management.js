@@ -129,7 +129,7 @@ async function loadAdminCommunity() {
   } catch (error) {
     console.error('Erro ao carregar comunidade no admin:', error);
     container.innerHTML = isAdminCommunitySchemaError(error)
-      ? '<div class="admin-community-empty"><div><i class="fas fa-comments"></i></div><h3>Comunidade ainda não ativada</h3><p>Execute o SQL da Comunidade ADPEL no Supabase.</p></div>'
+      ? '<div class="admin-community-empty"><div><i class="fas fa-comments"></i></div><h3>Comunidade ainda não ativada</h3><p>Execute o SQL da Comunidade no Supabase.</p></div>'
       : '<div class="admin-community-empty"><div><i class="fas fa-triangle-exclamation"></i></div><h3>Não foi possível carregar a moderação da comunidade.</h3><p>Tente novamente em instantes.</p></div>';
   }
 }

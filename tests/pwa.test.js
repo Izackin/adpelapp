@@ -16,8 +16,8 @@ function pngDimensions(filePath) {
 }
 
 const manifest = JSON.parse(read('manifest.json'));
-assert.equal(manifest.name, 'ADPEL');
-assert.equal(manifest.short_name, 'ADPEL');
+assert.equal(manifest.name, 'Amenfy');
+assert.equal(manifest.short_name, 'Amenfy');
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.display, 'standalone');
@@ -41,7 +41,7 @@ assert.equal(manifest.icons.some((icon) => icon.sizes === '512x512' && icon.purp
 
 const indexHtml = read('index.html');
 assert.match(indexHtml, /apple-mobile-web-app-capable" content="yes"/);
-assert.match(indexHtml, /apple-mobile-web-app-title" content="ADPEL"/);
+assert.match(indexHtml, /apple-mobile-web-app-title" content="Amenfy"/);
 assert.match(indexHtml, /apple-touch-icon" sizes="180x180" href="images\/apple-touch-icon\.png"/);
 assert.match(indexHtml, /navigator\.serviceWorker\.register\('\.\/sw\.js'/);
 assert.match(indexHtml, /updateViaCache: 'none'/);
@@ -195,13 +195,17 @@ async function dispatchFetch(request) {
 
 (async () => {
   await dispatchWaitable('install');
-  assert.equal(stores.has('adpel-pwa-precache'), true);
+  assert.equal(stores.has('adpel-pwa-precache-amenfy-1'), true);
 
-  const precache = await cacheApi.open('adpel-pwa-precache');
+  const precache = await cacheApi.open('adpel-pwa-precache-amenfy-1');
   await precache.put(origin + '/obsolete.png', new Response('obsoleto', { status: 200 }));
   stores.set('adpel-pwa-v1.0.4', new MemoryCache());
+  stores.set('adpel-pwa-precache', new MemoryCache());
+  stores.set('adpel-pwa-runtime', new MemoryCache());
   await dispatchWaitable('activate');
   assert.equal(stores.has('adpel-pwa-v1.0.4'), false);
+  assert.equal(stores.has('adpel-pwa-precache'), false);
+  assert.equal(stores.has('adpel-pwa-runtime'), false);
   assert.equal(await precache.match(origin + '/obsolete.png'), undefined);
   assert.equal(claimed, true);
 
@@ -227,7 +231,7 @@ async function dispatchFetch(request) {
   assert.match(await response.text(), /Você está sem conexão/);
   response=await dispatchFetch({url:origin+'/pulpito-offline.html',method:'GET',mode:'navigate',destination:'document'});
   assert.equal(await response.text(),'precache:./pulpito-offline.html');
-  await (await cacheApi.open('adpel-pwa-runtime')).put(origin+'/js/pulpito-vault.js',new Response('runtime-antigo'));
+  await (await cacheApi.open('adpel-pwa-runtime-amenfy-1')).put(origin+'/js/pulpito-vault.js',new Response('runtime-antigo'));
   response=await dispatchFetch({url:origin+'/js/pulpito-vault.js',method:'GET',mode:'same-origin',destination:'script'});
   assert.equal(await response.text(),'precache:./js/pulpito-vault.js');
 
@@ -239,7 +243,7 @@ async function dispatchFetch(request) {
   });
   assert.equal(await response.text(), 'precache:./images/icon-192.png');
 
-  const runtime = await cacheApi.open('adpel-pwa-runtime');
+  const runtime = await cacheApi.open('adpel-pwa-runtime-amenfy-1');
   await runtime.put(origin + '/script.js', new Response('js-antigo', { status: 200 }));
   fetchHandler = async () => new Response('js-atual', { status: 200 });
   response = await dispatchFetch({

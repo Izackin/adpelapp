@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "ADPEL",
-  "short_name": "ADPEL",
-  "description": "Plataforma de discipulado da Assembleia de Deus - Campo Pedro Ludovico",
+  "name": "Amenfy",
+  "short_name": "Amenfy",
+  "description": "Bíblia, Harpa Cristã, cursos e ferramentas para sua jornada de fé.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",

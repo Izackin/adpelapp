@@ -79,7 +79,7 @@ export function notificationTargetUrl(notification: AppNotification): string {
 
 export function buildPushPayload(notification: AppNotification) {
   return {
-    title: notification.title.trim().slice(0, TITLE_MAX_LENGTH) || "ADPEL",
+    title: notification.title.trim().slice(0, TITLE_MAX_LENGTH) || "Amenfy",
     body: (notification.body ?? "Você recebeu uma nova notificação.")
       .trim()
       .slice(0, BODY_MAX_LENGTH),

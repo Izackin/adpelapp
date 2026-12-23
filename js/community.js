@@ -428,7 +428,7 @@ async function createCommunityPost() {
     }else{
       communityFilter='all';finishCommunityMutation(token);await loadCommunityData();
     }
-    if(communityCurrent(token))showToast('Publicação enviada para a Comunidade ADPEL!','success');
+    if(communityCurrent(token))showToast('Publicação enviada para a Comunidade Amenfy!','success');
   }catch(error){
     if(communityCurrent(token)){console.error('Erro ao publicar:',error);showToast('Não foi possível publicar agora. Seu texto foi mantido.','error');}
   }finally{

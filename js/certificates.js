@@ -40,7 +40,7 @@ function renderCertificatesList(certificates) {
     const date = new Date(cert.completed_at || cert.created_at || '');
     const dateLabel = Number.isFinite(date.getTime()) ? date.toLocaleDateString('pt-BR') : '';
     return `<article class="learning-certificate-card">
-      <div class="learning-certificate-art"><i class="fas fa-award" aria-hidden="true"></i><span>Certificado ADPEL</span></div>
+      <div class="learning-certificate-art"><i class="fas fa-award" aria-hidden="true"></i><span>Certificado</span></div>
       <div class="learning-certificate-content">
         <h3>${escapeHtml(cert.title || 'Certificado')}</h3>
         <p>${escapeHtml(cert.description || 'Certificado emitido')}</p>

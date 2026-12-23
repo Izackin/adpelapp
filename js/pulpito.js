@@ -782,7 +782,7 @@ function openMinisterial(kind,seed=null,minutes=null){
   showForm(x?'Editar registro':'Registrar ministração',[
    field('Tema',v.title,t=>v.title=t,false,200),field('Texto bíblico',v.reference,t=>v.reference=t,false,200),
    specialField('Data da ministração','date',v.preached_on,t=>v.preached_on=t),
-   field('Igreja ou local',v.place,t=>v.place=t,false,200,'Ex.: ADPEL Santo André'),
+   field('Igreja ou local',v.place,t=>v.place=t,false,200,'Ex.: Igreja local'),
    field('Tipo de culto / evento',v.occasion,t=>v.occasion=t,false,120,'Ex.: Culto de jovens'),
    specialField('Duração em minutos (opcional)','number',v.duration_minutes,t=>v.duration_minutes=t,1440),
    field('Observações (opcional)',v.notes,t=>v.notes=t,true,4000)

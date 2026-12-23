@@ -148,7 +148,7 @@
   function createPdf(title, subtitle) {
     if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('Gerador de PDF indisponível.');
     var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
-    doc.setProperties({ title: title, subject: 'Relatório administrativo ADPEL', author: 'ADPEL Digital' });
+    doc.setProperties({ title: title, subject: 'Relatório administrativo ADPEL', author: 'Amenfy' });
     doc.setFillColor(37, 99, 235);
     doc.rect(0, 0, 210, 28, 'F');
     doc.setTextColor(255, 255, 255);
