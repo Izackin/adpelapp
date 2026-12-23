@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'adpel-pwa-';
-const PRECACHE_NAME = CACHE_PREFIX + 'precache-amenfy-1';
-const RUNTIME_NAME = CACHE_PREFIX + 'runtime-amenfy-1';
+const PRECACHE_NAME = CACHE_PREFIX + 'precache-amenfy-2';
+const RUNTIME_NAME = CACHE_PREFIX + 'runtime-amenfy-2';
 const OFFLINE_URL = './offline.html';
 const MAX_RUNTIME_ENTRIES = 80;
 
@@ -14,17 +14,26 @@ const PRECACHE_ASSETS = [
   './js/pulpito-vault.js',
   './js/pulpito-offline.js',
   './manifest.json',
+  './pwa-transition.css',
+  './js/pwa-transition.js',
   './images/amenfy-mark.png',
   './images/favicon-32.png',
   './images/apple-touch-icon.png',
   './images/icon-192.png',
   './images/icon-512.png',
-  './images/icon-maskable-512.png'
+  './images/icon-maskable-512.png',
+  './images/amenfy-favicon-32.png',
+  './images/amenfy-apple-touch-icon.png',
+  './images/amenfy-icon-192.png',
+  './images/amenfy-icon-512.png',
+  './images/amenfy-icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(PRECACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
+    caches.open(PRECACHE_NAME).then(cache => cache.addAll(
+      PRECACHE_ASSETS.map(asset => new Request(new URL(asset, self.location.href), { cache: 'reload' }))
+    ))
   );
 });
 
@@ -160,6 +169,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Não servir primeiro um ícone antigo do runtime cache. URLs versionadas evitam até o cache do navegador.
+  if (request.destination === 'image' && /\/images\/(?:amenfy-(?:mark|favicon-32|apple-touch-icon|icon-(?:192|512|maskable-512))|favicon-32|apple-touch-icon|icon-(?:192|512|maskable-512))\.png$/.test(url.pathname)) {
+    event.respondWith(networkFirst(request, { cacheMode: 'reload' }));
+    return;
+  }
+
   if (request.destination === 'image' || request.destination === 'font') {
     event.respondWith(staleWhileRevalidate(request));
   }
@@ -184,8 +199,8 @@ self.addEventListener('push', (event) => {
       : self.location.origin + '/';
     const options = {
       body: data.body || 'Você recebeu uma nova mensagem.',
-      icon: data.icon || './images/icon-192.png',
-      badge: data.badge || './images/icon-192.png',
+      icon: data.icon || './images/amenfy-icon-192.png',
+      badge: data.badge || './images/amenfy-icon-192.png',
       tag: data.notification_id ? 'app-notification-' + data.notification_id : undefined,
       vibrate: [100, 50, 100],
       requireInteraction: true,
