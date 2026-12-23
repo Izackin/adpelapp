@@ -5,7 +5,8 @@ const js=fs.readFileSync(require.resolve('../js/pulpito.js'),'utf8');
 const css=fs.readFileSync(require.resolve('../pulpito.css'),'utf8');
 test('modo imersivo usa contêiner próprio e fallback sem largura máxima',()=>{
  assert.match(js,/frame\.requestFullscreen\(\)/);
- assert.match(js,/frame\.append\(header,meta,jump,progress,body,footer\)/);
+ assert.match(js,/frame\.append\(header,meta,progress,body,footer\)/);
+ assert.match(js,/tools\.prepend\(jump\)/);
  assert.match(css,/\.pulpito-reader\.pulpito-immersive \.pulpito-reader-content\{width:100%;max-width:none/);
 });
 test('mantém relógio e oferece saída sem perder o parágrafo',()=>{
