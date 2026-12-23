@@ -1015,3 +1015,6 @@ Antes da publicação: conferir Auth > URL Configuration (Site URL e Redirect UR
 ## Portal de Conteúdo e SEO 1.0
 
 O portal público usa HTML renderizado por função Netlify, artigos originais, sitemap dinâmico, e CMS global restrito a `profiles.role = 'master'` com RLS. Não misturar publicação pública com notícias privadas da igreja, usuários ou congregações. Não usar service role no portal, não armazenar rascunhos no cache do PWA e não aplicar a migration editorial sem aprovação. Preservar a primeira regra 301 e a autenticação existente. Ver `docs/portal-seo.md` para homologação, limites e rollback.
+
+## Portal Editorial e Automação SEO 1.1 (candidato)
+O candidato em `supabase/drafts/portal_editorial_v11.sql` depende da 1.0, não é migration aplicada. Integração de propostas do Dot com token específico, RLS e aprovação humana; proteção de revisão e separação da fila IndexNow. As funções ficam desativadas até provisionamento exclusivo de produção; nunca colocar segredos no Git ou conceder master/service-role ao Dot. HTML público suporta títulos, listas e links HTTPS restritos, com escape; manter noindex e 301. Consulte `docs/portal-seo-v11.md` para testes, revisão de artigos, backup, ativação e rollback.

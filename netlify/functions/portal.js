@@ -9,16 +9,56 @@ const url = a => '/blog/'+a.slug+'/';
 const image = a => '/images/premium/'+(IMAGES.has(a.image)?a.image:'bible-reading.webp');
 const date = value => new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(value));
 const valid = (a,now) => a && SLUG.test(a.slug) && ['blog','noticias'].includes(a.category) && typeof a.title==='string' && typeof a.summary==='string' && typeof a.body==='string' && Number.isFinite(Date.parse(a.published_at)) && Date.parse(a.published_at)<=now && Number.isFinite(Date.parse(a.updated_at));
+// Only a small, safe subset of Markdown; no arbitrary HTML or attributes.
+function safeLink(raw){
+  if(typeof raw!=='string'||/[\s\\<>\"']/.test(raw)||raw.startsWith('//'))return null;
+  try{
+    const u=new URL(raw,SITE);
+    if(u.protocol!=='https:'||u.username||u.password)return null;
+    if(u.origin===SITE){
+      // Do not publish links into private app areas or arbitrary query strings.
+      if(u.search||u.hash||!/^\/(?:|bible(?:\.html)?|harpa(?:\.html)?|pulpito-digital\/|noticias\/|blog\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?)$/.test(u.pathname))return null;
+      return u.pathname;
+    }
+    if(!raw.startsWith('https://'))return null;
+    return u.href;
+  }catch{return null;}
+}
+function inline(text){
+  const pattern=/\[([^\]\n]+)\]\(([^)\s]+)\)|https:\/\/[^\s<>"']+/g;
+  let out='',at=0;
+  for(const m of text.matchAll(pattern)){
+    out+=esc(text.slice(at,m.index));
+    const href=safeLink(m[2]||m[0]);
+    out+=href?'<a href="'+esc(href)+'"'+(href.startsWith('https://')?' rel="noopener noreferrer"':'')+'>'+esc(m[1]||m[0])+'</a>':esc(m[0]);
+    at=m.index+m[0].length;
+  }
+  return out+esc(text.slice(at));
+}
+function renderBody(body){
+  const out=[];let list=[],kind=null,paragraph=[];
+  const flush=()=>{if(paragraph.length){out.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}if(list.length){out.push('<'+kind+'>'+list.map(x=>'<li>'+inline(x)+'</li>').join('')+'</'+kind+'>');list=[];kind=null;}};
+  for(const raw of body.replace(/\r\n/g,'\n').split('\n')){
+    const line=raw.trim();if(!line){flush();continue;}
+    const heading=/^(#{2,3}) +(.+)$/.exec(line);
+    if(heading){flush();const level=heading[1].length;out.push('<h'+level+'>'+inline(heading[2])+'</h'+level+'>');continue;}
+    const bullet=/^(?:[-*•] +|([0-9]+)\. +)(.+)$/.exec(line);
+    if(bullet){const next=bullet[1]?'ol':'ul';if(paragraph.length||(kind&&kind!==next))flush();kind=next;list.push(bullet[2]);continue;}
+    if(list.length)flush();paragraph.push(line);
+  }
+  flush();return out.join('');
+}
 const PUBLIC_FIELDS='slug,title,summary,category,body,image,published_at,updated_at';
 async function articles(fetcher=fetch,now=Date.now()) {
   // This is the same publishable browser configuration, never a privileged credential.
   const {supabaseUrl,supabaseAnonKey} = require('../../lib/portal-public-config.json');
-  const list = [];
+  const list = []; let fields=PUBLIC_FIELDS+',seo_title,seo_description';
   for(let offset=0; ; offset+=100) {
     const endpoint = new URL(supabaseUrl+'/rest/v1/portal_articles');
-    endpoint.search = new URLSearchParams({select:PUBLIC_FIELDS,status:'eq.published',published_at:'lte.'+new Date(now).toISOString(),order:'published_at.desc,slug.asc',limit:'100',offset:String(offset)});
-    const res=await fetcher(endpoint,{headers:{apikey:supabaseAnonKey},signal:AbortSignal.timeout(7000)});
-    const data=await res.json();
+    endpoint.search = new URLSearchParams({select:fields,status:'eq.published',published_at:'lte.'+new Date(now).toISOString(),order:'published_at.desc,slug.asc',limit:'100',offset:String(offset)});
+    let res=await fetcher(endpoint,{headers:{apikey:supabaseAnonKey},signal:AbortSignal.timeout(7000)});
+    let data=await res.json();
+    if(offset===0 && !res.ok && ['42703','PGRST204'].includes(data?.code)){fields=PUBLIC_FIELDS;endpoint.searchParams.set('select',fields);res=await fetcher(endpoint,{headers:{apikey:supabaseAnonKey},signal:AbortSignal.timeout(7000)});data=await res.json();}
     // Before the migration is authorized, only the checked-in editorial articles exist.
     if(offset===0 && [404,400].includes(res.status) && ['PGRST205','42P01'].includes(data?.code)) return seed.filter(a=>valid(a,now));
     if(!res.ok || !Array.isArray(data)) throw new Error('Editorial source unavailable');
@@ -65,8 +105,8 @@ async function handle(event,fetcher=fetch) {
     }else if(match){
       const a=rows.find(r=>r.slug===match[1]);
       if(!a) return errorPage(404);
-      const body='<article class="portal-article"><p class="portal-kicker">'+(a.category==='noticias'?'Notícias':'Guias')+'</p><h1>'+esc(a.title)+'</h1><p class="portal-lead">'+esc(a.summary)+'</p><time datetime="'+esc(a.published_at)+'">'+date(a.published_at)+'</time><img class="portal-cover" src="'+image(a)+'" alt="" width="960" height="480">'+a.body.split(/\n\s*\n/).filter(Boolean).map(p=>p.startsWith('## ')?'<h2>'+esc(p.slice(3))+'</h2>':'<p>'+esc(p)+'</p>').join('')+'<aside class="portal-cta"><h2>Organize suas mensagens na Amenfy</h2><a href="/pulpito-digital/">Conheça o Púlpito Digital</a></aside><a href="/blog/">Todos os artigos</a></article>';
-      result=response(200,'text/html',html({title:a.title+' | Amenfy',description:a.summary,path:url(a),body,photo:image(a),type:'article',structured:{'@context':'https://schema.org','@type':'Article',headline:a.title,description:a.summary,datePublished:a.published_at,dateModified:a.updated_at,image:SITE+image(a),mainEntityOfPage:SITE+url(a),author:{'@type':'Organization',name:'Amenfy',url:SITE},publisher:{'@type':'Organization',name:'Amenfy',logo:{'@type':'ImageObject',url:SITE+'/images/amenfy-icon-512.png'}}}}));
+      const body='<article class="portal-article"><p class="portal-kicker">'+(a.category==='noticias'?'Notícias':'Guias')+'</p><h1>'+esc(a.title)+'</h1><p class="portal-lead">'+esc(a.summary)+'</p><time datetime="'+esc(a.published_at)+'">'+date(a.published_at)+'</time><img class="portal-cover" src="'+image(a)+'" alt="" width="960" height="480">'+renderBody(a.body)+'<aside class="portal-cta"><h2>Organize suas mensagens na Amenfy</h2><a href="/pulpito-digital/">Conheça o Púlpito Digital</a></aside><a href="/blog/">Todos os artigos</a></article>';
+      result=response(200,'text/html',html({title:a.seo_title||a.title+' | Amenfy',description:a.seo_description||a.summary,path:url(a),body,photo:image(a),type:'article',structured:{'@context':'https://schema.org','@type':'Article',headline:a.title,description:a.summary,datePublished:a.published_at,dateModified:a.updated_at,image:SITE+image(a),mainEntityOfPage:SITE+url(a),author:{'@type':'Organization',name:'Amenfy',url:SITE},publisher:{'@type':'Organization',name:'Amenfy',logo:{'@type':'ImageObject',url:SITE+'/images/amenfy-icon-512.png'}}}}));
     }else{
       const news=path==='/noticias', filtered=news?rows.filter(a=>a.category==='noticias'):rows, title=news?'Notícias da Amenfy':'Blog Amenfy: guias para pregadores e igrejas',description=news?'Acompanhe as novidades da plataforma.':'Encontre guias práticos, recursos para pregadores e novidades da Amenfy.';
       result=response(200,'text/html',html({title,description,path:path+'/',robots:filtered.length?'index,follow':'noindex,follow',body:'<section class="portal-intro"><p class="portal-kicker">Conteúdo Amenfy</p><h1>'+title+'</h1><p>'+description+'</p></section><div class="portal-grid">'+(filtered.map(card).join('')||'<p>Ainda não há publicações.</p>')+'</div>'}),!filtered.length);
@@ -78,4 +118,4 @@ async function handle(event,fetcher=fetch) {
   }catch{return errorPage(503);}
 }
 exports.handler=event=>handle(event);
-exports._test={handle,articles,html};
+exports._test={handle,articles,html,renderBody,safeLink};

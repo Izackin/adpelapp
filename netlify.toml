@@ -1,0 +1,2 @@
+[functions."portal-indexnow"]
+  schedule = "@hourly"
