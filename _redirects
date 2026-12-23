@@ -1,0 +1,3 @@
+# Domínio legado: manter caminhos e query strings, inclusive para arquivos existentes.
+# Esta regra deve continuar antes de qualquer regra genérica.
+https://adpelsantoandre.netlify.app/* https://amenfy.com.br/:splat 301!
