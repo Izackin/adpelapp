@@ -62,6 +62,14 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: test-only
         run: bash scripts/test-multi-church-db.sh
+      - name: Homologar RLS do portal editorial
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: test-only
+        run: bash scripts/test-portal-editorial-db.sh
+
 
   agenda-http:
     runs-on: ubuntu-24.04
