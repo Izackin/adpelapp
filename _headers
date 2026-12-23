@@ -6,3 +6,69 @@
   Cache-Control: no-cache, must-revalidate
 /sw.js
   Cache-Control: no-cache, must-revalidate
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+/admin/
+  X-Robots-Tag: noindex, nofollow
+/institutional-admin
+  X-Robots-Tag: noindex, nofollow
+/institutional-admin.html
+  X-Robots-Tag: noindex, nofollow
+/institutional-admin/
+  X-Robots-Tag: noindex, nofollow
+/platform-admin
+  X-Robots-Tag: noindex, nofollow
+/platform-admin.html
+  X-Robots-Tag: noindex, nofollow
+/platform-admin/
+  X-Robots-Tag: noindex, nofollow
+/offline
+  X-Robots-Tag: noindex, nofollow
+/offline.html
+  X-Robots-Tag: noindex, nofollow
+/offline/
+  X-Robots-Tag: noindex, nofollow
+/pulpito-offline
+  X-Robots-Tag: noindex, nofollow
+/pulpito-offline.html
+  X-Robots-Tag: noindex, nofollow
+/pulpito-offline/
+  X-Robots-Tag: noindex, nofollow
+/certificate-print
+  X-Robots-Tag: noindex, nofollow
+/certificate-print.html
+  X-Robots-Tag: noindex, nofollow
+/certificate-print/
+  X-Robots-Tag: noindex, nofollow
+/index-updated
+  X-Robots-Tag: noindex, nofollow
+/index-updated.html
+  X-Robots-Tag: noindex, nofollow
+/index-updated/
+  X-Robots-Tag: noindex, nofollow
+/editorial-admin
+  X-Robots-Tag: noindex, nofollow
+/editorial-admin.html
+  X-Robots-Tag: noindex, nofollow
+/editorial-admin/
+  X-Robots-Tag: noindex, nofollow
+/bible
+  X-Robots-Tag: noindex, follow
+/bible.html
+  X-Robots-Tag: noindex, follow
+/bible/
+  X-Robots-Tag: noindex, follow
+/harpa
+  X-Robots-Tag: noindex, follow
+/harpa.html
+  X-Robots-Tag: noindex, follow
+/harpa/
+  X-Robots-Tag: noindex, follow
+/homologacao/*
+  X-Robots-Tag: noindex, nofollow
+/lib/*
+  X-Robots-Tag: noindex, nofollow
+/netlify/functions/*
+  X-Robots-Tag: noindex, nofollow

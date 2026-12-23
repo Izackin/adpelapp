@@ -52,6 +52,8 @@
   <script src="js/courses.js" defer></script>
   <script src="js/paid-courses.js" defer></script>
   <script src="js/home.js" defer></script>
+  <script src="js/portal-feed.js" defer></script>
+  <link rel="stylesheet" href="/portal.css">
   <script src="fundraising.js" defer></script>
   <script src="js/offerings.js" defer></script>
   <script src="js/profile.js" defer></script>
@@ -316,7 +318,7 @@
         <div class="w-8 h-8 rounded flex items-center justify-center overflow-hidden bg-white">
           <img src="images/amenfy-mark.png" alt="Amenfy" class="w-full h-full object-cover">
         </div>
-        <h1 class="font-bold text-xl text-sidebar">Amenfy</h1>
+        <p class="font-bold text-xl text-sidebar">Amenfy</p>
       </div>
 
       <nav class="space-y-1" aria-label="Áreas do aplicativo">
@@ -383,6 +385,11 @@
             <button onclick="navigateTo('community-hub')" class="app-home-quick-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Agenda</span></button>
             <button onclick="openOfertaModal()" class="app-home-quick-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span>Ofertas</span></button>
           </div>
+        </section>
+
+        <section aria-labelledby="portal-feed-title">
+          <div class="app-home-section-heading"><h2 id="portal-feed-title">Notícias e conteúdo</h2><a href="/blog/">Ver artigos</a></div>
+          <div id="portal-feed" class="portal-feed-grid" aria-live="polite"><a class="portal-feed-card" href="/noticias/"><strong>Notícias Amenfy</strong><small>Acompanhe também nossos guias no blog.</small></a></div>
         </section>
 
         <!-- Um único destaque, quando houver conteúdo marcado -->
@@ -681,7 +688,7 @@
             <div class="absolute inset-3 border-2 border-yellow-600/60 rounded-r-xl rounded-l-sm pointer-events-none"></div>
             <div class="absolute inset-5 border border-yellow-500/30 rounded-r-lg rounded-l-sm pointer-events-none"></div>
             <div class="mb-6 text-yellow-500/80 text-5xl md:text-6xl font-serif">&#10013;</div>
-            <h1 class="text-yellow-400 font-serif text-2xl md:text-3xl font-bold tracking-wider uppercase mb-2 drop-shadow-lg" style="font-family: 'Playfair Display', serif;">Bíblia Sagrada</h1>
+            <h2 class="text-yellow-400 font-serif text-2xl md:text-3xl font-bold tracking-wider uppercase mb-2 drop-shadow-lg" style="font-family: 'Playfair Display', serif;">Bíblia Sagrada</h2>
             <div class="w-16 h-0.5 bg-yellow-500/60 mb-3"></div>
             <p class="text-yellow-500/70 text-sm md:text-base font-medium tracking-widest uppercase">Amenfy</p>
             <p class="text-yellow-600/50 text-xs mt-8 tracking-wide animate-pulse">Clique para abrir</p>

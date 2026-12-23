@@ -1,0 +1,32 @@
+[
+  {
+    "slug":"como-preparar-uma-pregacao",
+    "title":"Como preparar uma pregação: do estudo ao púlpito",
+    "summary":"Um roteiro prático para estudar o texto bíblico, organizar ideias e preparar uma mensagem com clareza.",
+    "category":"blog",
+    "body":"Uma boa preparação começa com a leitura atenta do texto, não com a escolha de um título. Reserve tempo para observar, interpretar e aplicar a passagem.\n\n## 1. Estude o contexto\n\nLeia os versículos anteriores e posteriores. Observe quem escreve, para quem e qual problema está sendo tratado. Anote dúvidas antes de consultar comentários.\n\n## 2. Defina a ideia central\n\nResuma a mensagem do texto em uma frase. Escolha pontos que sustentem essa ideia e evite incluir temas que desviem da passagem.\n\n## 3. Organize o esboço\n\nPrepare uma introdução, dois ou três pontos principais e uma conclusão com aplicação concreta. Registre referências e indique onde pretende fazer uma pausa.\n\n## 4. Revise antes de pregar\n\nVerifique as referências, leia o esboço em voz alta e ajuste a duração. Use uma ferramenta digital para organizar suas anotações sem substituir o estudo pessoal.",
+    "image":"bible-reading.webp",
+    "published_at":"2026-12-23T00:00:00Z",
+    "updated_at":"2026-12-23T00:00:00Z"
+  },
+  {
+    "slug":"modelo-de-esboco-de-pregacao",
+    "title":"Modelo de esboço de pregação para começar",
+    "summary":"Uma estrutura editável de introdução, desenvolvimento e aplicação para organizar uma mensagem bíblica.",
+    "category":"blog",
+    "body":"Use este modelo como ponto de partida e adapte a estrutura ao texto, ao contexto da igreja e ao tempo disponível.\n\n## Tema e passagem\n\nAnote o tema, a referência principal, a ideia central e o objetivo da mensagem.\n\n## Introdução\n\nApresente o contexto da passagem e uma pergunta que conecte o texto à realidade dos ouvintes.\n\n## Desenvolvimento\n\nPonto 1: explique o significado da passagem.\n\nPonto 2: relacione a ideia central ao restante do texto.\n\nPonto 3: proponha uma aplicação coerente com a passagem.\n\n## Conclusão\n\nRetome a ideia central, apresente um próximo passo e reserve espaço para oração. Revise todas as referências antes de compartilhar o esboço.",
+    "image":"library-reading.webp",
+    "published_at":"2026-12-23T00:00:00Z",
+    "updated_at":"2026-12-23T00:00:00Z"
+  },
+  {
+    "slug":"conheca-amenfy",
+    "title":"Conheça a Amenfy e seu portal de conteúdo",
+    "summary":"Um espaço para acompanhar novidades, encontrar guias e explorar ferramentas para a jornada cristã.",
+    "category":"noticias",
+    "body":"A Amenfy nasceu como uma ferramenta para a igreja e evoluiu para uma plataforma que reúne recursos para a jornada cristã.\n\n## Conteúdo e ferramentas\n\nO portal reúne guias para pregadores e notícias sobre a plataforma. Os artigos podem ser consultados pelo navegador, sem exigir uma conta.\n\n## Acompanhe pelo aplicativo\n\nA área de conteúdo na página inicial da Amenfy direciona para os artigos completos. O aplicativo continua oferecendo seus recursos de leitura, formação e organização.",
+    "image":"community-fellowship.webp",
+    "published_at":"2026-12-23T00:00:00Z",
+    "updated_at":"2026-12-23T00:00:00Z"
+  }
+]

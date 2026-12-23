@@ -1,3 +1,13 @@
 # Domínio legado: manter caminhos e query strings, inclusive para arquivos existentes.
 # Esta regra deve continuar antes de qualquer regra genérica.
 https://adpelsantoandre.netlify.app/* https://amenfy.com.br/:splat 301!
+
+# Portal público: renderização HTML e sitemap a partir do conteúdo publicado.
+/blog/:slug/ /.netlify/functions/portal/blog/:slug 200!
+/blog/:slug /.netlify/functions/portal/blog/:slug 200!
+/blog/ /.netlify/functions/portal/blog 200!
+/blog /.netlify/functions/portal/blog 200!
+/noticias/ /.netlify/functions/portal/noticias 200!
+/noticias /.netlify/functions/portal/noticias 200!
+/sitemap.xml /.netlify/functions/portal/sitemap.xml 200!
+/portal-feed.json /.netlify/functions/portal/portal-feed.json 200!

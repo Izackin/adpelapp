@@ -78,7 +78,9 @@ function isSensitiveOrDynamicRequest(url) {
     '/storage/v1/',
     '/functions/v1/',
     '/realtime/v1/',
-    '/api/'
+    '/api/',
+    '/portal-feed.json',
+    '/.netlify/functions/'
   ].some((segment) => url.pathname.includes(segment));
 }
 
