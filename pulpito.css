@@ -216,13 +216,6 @@
 .pulpito-reader-brand{align-items:center;justify-content:flex-start;gap:.55rem;position:relative;letter-spacing:0;flex-wrap:wrap}
 .pulpito-reader-brand>span{color:#aebed2;font-size:.72rem;font-weight:600;letter-spacing:.045em}
 .pulpito-reader-clock{font-size:.95rem;padding:.5rem .4rem;min-height:44px;color:#e7bf7d}
-.pulpito-reader-options{margin-left:auto;min-width:0}
-.pulpito-reader-options>summary{min-height:44px;padding:.5rem .65rem;border:1px solid #35445e;border-radius:10px;background:#162238;color:#e1e9f4;font-size:.82rem;font-weight:650;list-style:none;cursor:pointer;display:flex;align-items:center;box-sizing:border-box}
-.pulpito-reader-options>summary::-webkit-details-marker{display:none}
-.pulpito-reader-options>summary::after{content:' ▾';margin-left:.35rem;color:#a9bbd1}
-.pulpito-reader-options[open]>summary::after{content:' ▴'}
-.pulpito-reader-options[open]>.pulpito-reader-tools{position:absolute;right:0;top:calc(100% + .35rem);z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;width:min(100%,360px);max-height:min(60dvh,420px);overflow:auto;box-sizing:border-box;border:1px solid #405572;border-radius:15px;padding:.75rem;background:#142239;box-shadow:0 15px 40px #0008}
-.pulpito-reader-options .pulpito-reader-tools button{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .pulpito-reader-tools select{grid-column:1/-1;width:100%;min-width:0;min-height:44px;background:#101b2d;border:1px solid #405572;color:#f1f5f9;border-radius:10px;padding:.5rem;font-size:16px;text-overflow:ellipsis}
 .pulpito-reader .pulpito-reader-exit{flex:0 0 auto}
 .pulpito-reader-meta{padding:.35rem 1rem .4rem}
@@ -240,5 +233,111 @@
 .pulpito-next-hint{grid-column:1/-1;font-size:.78rem;line-height:1.35;color:#a9bbd1;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pulpito-reader-footer .primary{background:#e7bf7d;border-color:#e7bf7d;color:#101722}
 .pulpito-reader-footer .pulpito-button{white-space:normal}
-.pulpito-reader.pulpito-immersive .pulpito-reader-options,.pulpito-reader.pulpito-immersive .pulpito-reader-exit{display:none!important}
-@media(max-width:360px){.pulpito-reader-brand{gap:.3rem}.pulpito-reader-brand>span{font-size:.65rem}.pulpito-reader-clock{font-size:.85rem;padding-inline:.2rem}.pulpito-reader-options>summary,.pulpito-reader .pulpito-reader-exit{padding-inline:.5rem}}
+
+/* Púlpito 2.1: uma ação central por contexto, escrita livre e organização separada. */
+#pulpito-root{gap:.8rem;max-width:760px}
+#pulpito-root .pulpito-home-actions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:.5rem;align-items:start}
+#pulpito-root .pulpito-home-actions>.pulpito-button{min-height:48px;font-size:.9rem}
+#pulpito-root .pulpito-home-actions>.pulpito-menu[open]{grid-column:1/-1}
+#pulpito-root .pulpito-resume{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem;background:#101f33;border-radius:14px;box-shadow:none}
+#pulpito-root .pulpito-resume-text{min-width:0;display:grid;gap:.25rem}
+#pulpito-root .pulpito-resume h3{font-size:1.15rem;line-height:1.3;overflow-wrap:anywhere}
+#pulpito-root .pulpito-resume .pulpito-actions{margin:0;flex-shrink:0}
+#pulpito-root .pulpito-resume .pulpito-button{font-size:.82rem}
+#pulpito-root .pulpito-search-field>span{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#pulpito-root .pulpito-section-title{margin:0;font-size:1.05rem;font-weight:700}
+#pulpito-root .pulpito-message-list{gap:0;background:#101a2a;border:1px solid #26374b;border-radius:14px}
+#pulpito-root .pulpito-message{background:transparent;border:0;border-bottom:1px solid #28384c;border-radius:0;padding:.7rem .8rem;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .5rem}
+#pulpito-root .pulpito-message:last-child{border-bottom:0}
+#pulpito-root .pulpito-message .pulpito-open-message{font-size:.97rem;padding:.2rem 0;min-height:36px}
+#pulpito-root .pulpito-message-meta{gap:.4rem}
+#pulpito-root .pulpito-message-meta .pulpito-state{padding:0;background:transparent;color:#aebed2;font-size:.72rem;font-weight:550}
+#pulpito-root .pulpito-message-meta .pulpito-state[data-state=ready]{color:#86e6bb}
+#pulpito-root .pulpito-message>.pulpito-actions{grid-column:2;grid-row:1/3;gap:.25rem;align-self:center;flex-wrap:nowrap}
+#pulpito-root .pulpito-message .pulpito-quiet-button{background:transparent;border-color:transparent;color:#a9c8ef;padding:.5rem .35rem}
+#pulpito-root .pulpito-compact-menu>summary{min-width:44px;justify-content:center;font-size:1.3rem;line-height:1;border-color:transparent;padding:.4rem}
+#pulpito-root .pulpito-compact-menu>summary::after{display:none}
+#pulpito-root .pulpito-compact-menu[open]>summary{color:#e7bf7d;background:#182a40;border-color:#314359}
+#pulpito-root .pulpito-compact-menu[open]>.pulpito-menu-items{min-width:min(200px,100%);max-width:100%}
+#pulpito-root .pulpito-message:has(.pulpito-compact-menu[open]){grid-template-columns:minmax(0,1fr)}
+#pulpito-root .pulpito-message:has(.pulpito-compact-menu[open])>.pulpito-actions{grid-column:1;grid-row:3;justify-content:flex-start;align-items:flex-start}
+#pulpito-root .pulpito-message:has(.pulpito-compact-menu[open]) .pulpito-compact-menu{flex:1}
+#pulpito-root .pulpito-editor-top{gap:.45rem;align-items:center}
+#pulpito-root .pulpito-editor-top>.pulpito-quiet-button{background:transparent;border-color:transparent;padding-inline:.3rem}
+#pulpito-root .pulpito-editor-top>.pulpito-menu[open]{flex-basis:100%;max-width:100%}
+#pulpito-root .pulpito-save-status{min-height:1rem;margin:0;font-size:.74rem;line-height:1.3}
+#pulpito-root .pulpito-editor-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#0b1525;border:1px solid #293b50;border-radius:12px}
+#pulpito-root .pulpito-editor-tabs .pulpito-button{background:transparent;border:0;color:#a8b9ce;font-size:.9rem}
+#pulpito-root .pulpito-editor-tabs .pulpito-button[aria-pressed=true]{background:#213a58;color:#fff}
+#pulpito-root .pulpito-notebook{border:0;background:transparent;border-radius:0;padding:.35rem .2rem}
+#pulpito-root .pulpito-notebook-meta{gap:.6rem;padding-bottom:1rem}
+#pulpito-root .pulpito-notebook-title>span{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#pulpito-root .pulpito-notebook-title input{font-size:clamp(1.5rem,5vw,2rem)}
+#pulpito-root .pulpito-notebook-meta .pulpito-field:not(.pulpito-notebook-title){gap:.2rem;font-size:.75rem;color:#aab9cf}
+#pulpito-root .pulpito-notebook-meta .pulpito-field:not(.pulpito-notebook-title) input{background:transparent;border:0;border-bottom:1px solid #293b50;border-radius:0;padding:.4rem 0;min-height:40px;color:#e7bf7d}
+#pulpito-root .pulpito-notebook-part{padding:.9rem 0 .65rem;border-color:#29394d;gap:.1rem}
+#pulpito-root .pulpito-part-type{color:#a9b9cc;font-size:.73rem;font-weight:500}
+#pulpito-root .pulpito-part-title input{font-size:1.08rem;padding:.25rem 0;min-height:40px}
+#pulpito-root .pulpito-writing-area{min-height:74px;line-height:1.65}
+#pulpito-root .pulpito-notebook-part:not(:focus-within) .pulpito-format-details:not([open]){display:none}
+#pulpito-root .pulpito-format-details>summary{font-size:.78rem}
+#pulpito-root .pulpito-add-row{border-top:0;padding-top:.2rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
+#pulpito-root .pulpito-add-row>.pulpito-menu[open]{grid-column:1/-1}
+#pulpito-root .pulpito-editor-bible{padding:.6rem;border:0;background:transparent}
+#pulpito-root .pulpito-organize-list{display:grid;gap:0;min-width:0}
+#pulpito-root .pulpito-organize-list>p{padding:.25rem 0 .7rem}
+#pulpito-root .pulpito-organize-part{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.45rem;align-items:center;padding:.6rem 0;border-bottom:1px solid #29394d;min-width:0}
+#pulpito-root .pulpito-organize-part.pulpito-drop-target{border-top:3px solid #e7bf7d}
+#pulpito-root .pulpito-organize-info{display:grid;gap:.1rem;min-width:0}
+#pulpito-root .pulpito-organize-title{border:0;background:transparent;text-align:left;font-size:1rem;font-weight:700;padding:.2rem 0;min-height:36px;overflow-wrap:anywhere}
+#pulpito-root .pulpito-organize-part:has(.pulpito-compact-menu[open]) .pulpito-compact-menu{grid-column:1/-1}
+#pulpito-root .pulpito-organize-part .pulpito-compact-menu[open]>.pulpito-menu-items{max-width:none}
+@media(max-width:620px){
+ #pulpito-root .pulpito-home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pulpito-root .pulpito-home-actions>.pulpito-menu{grid-column:1/-1}
+ #pulpito-root .pulpito-resume{display:grid;gap:.6rem}
+ #pulpito-root .pulpito-resume .pulpito-actions{flex-wrap:wrap}
+}
+@media(max-width:360px){
+ #pulpito-root .pulpito-message{padding:.6rem}
+ #pulpito-root .pulpito-message .pulpito-open-message{font-size:.92rem}
+ #pulpito-root .pulpito-message>.pulpito-actions{gap:0}
+ #pulpito-root .pulpito-message .pulpito-quiet-button{font-size:.76rem;padding-inline:.25rem}
+}
+
+/* Ajustes is a separate opaque screen inside the reader, not an overlay of text. 
+   Keep reading geometry to preserve scroll, but hide and inert the whole reading surface. */
+.pulpito-reader-brand{flex-wrap:nowrap}
+.pulpito-reader .pulpito-reader-settings-trigger{margin-left:auto;flex:0 0 auto}
+.pulpito-reader-settings[hidden]{display:none!important}
+.pulpito-reader-settings{position:absolute;inset:0;z-index:4;background:#0b1420;color:#f1f5f9;display:flex;justify-content:center;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));box-sizing:border-box;overflow:hidden}
+.pulpito-reader-frame.pulpito-settings-open>.pulpito-reader-header,
+.pulpito-reader-frame.pulpito-settings-open>.pulpito-reader-meta,
+.pulpito-reader-frame.pulpito-settings-open>.pulpito-reader-progress,
+.pulpito-reader-frame.pulpito-settings-open>.pulpito-reader-content,
+.pulpito-reader-frame.pulpito-settings-open>.pulpito-reader-footer{visibility:hidden!important}
+.pulpito-reader-settings-box{width:min(100%,560px);display:flex;flex-direction:column;min-height:0;height:100%;box-sizing:border-box}
+.pulpito-reader-settings-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.8rem 0;border-bottom:1px solid #2b3c54}
+.pulpito-reader-settings-head h2{font-size:1.12rem;font-weight:750;line-height:1.3}
+.pulpito-reader-settings-head .pulpito-button{white-space:normal;font-size:.83rem}
+.pulpito-reader-settings .pulpito-reader-tools{display:grid;align-content:start;gap:1rem;padding:1rem 0;overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}
+.pulpito-setting-group{display:grid;gap:.5rem;padding:0 0 .8rem;border-bottom:1px solid #29394d;min-width:0}
+.pulpito-setting-group h3{margin:0 0 .2rem;color:#baccdf;font-size:.88rem;font-weight:650}
+.pulpito-setting-group .pulpito-button{min-width:0;white-space:normal;text-align:left}
+.pulpito-settings-font{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:.5rem}
+.pulpito-settings-font .pulpito-font-size{text-align:center;font-size:1rem;font-variant-numeric:tabular-nums}
+.pulpito-settings-font .pulpito-button{text-align:center;font-size:1rem}
+.pulpito-reader-meta{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.pulpito-reader-meta h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.pulpito-reader-meta .pulpito-reference-link{margin:0;max-width:100%;min-height:44px}
+.pulpito-reader-content .pulpito-base-reference{display:none}
+.pulpito-reader.pulpito-immersive .pulpito-base-reference{display:inline-block}
+.pulpito-reader.pulpito-immersive .pulpito-reader-settings-trigger,.pulpito-reader.pulpito-immersive .pulpito-reader-exit{display:none!important}
+@media(max-width:360px){
+ .pulpito-reader-settings-head{grid-template-columns:1fr}
+ .pulpito-reader-settings-head .pulpito-button{width:100%}
+ .pulpito-reader-meta{align-items:flex-start;flex-direction:column}
+ .pulpito-reader-meta h2{width:100%}
+}
+
+#pulpito:has(.pulpito-editor-top) .pulpito-hub-header,#pulpito:has(.pulpito-import) .pulpito-hub-header{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
