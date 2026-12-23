@@ -982,3 +982,14 @@ O importador separado de texto comum reconhece apenas metadados explícitos, cab
 O leitor inicia por tópico com relógio, progresso por parte selecionada, próximo título e botões de navegação. Fonte, índice, níveis, acompanhamento, leitura contínua, tela cheia e registro de ministração ficam em Ajustes; Sair permanece visível fora da tela cheia. O modo imersivo mantém o comportamento e a âncora anteriores, assim como o cofre cifrado, Screen Wake Lock e consulta bíblica online. O SW é atualizado para renovar os recursos públicos de leitura offline.
 
 Validar `node --test tests/pulpito*.test.js` e `node tests/pulpito-browser-smoke.cjs` (Playwright, dados simulados e rede bloqueada, 320/390/1024px) além da suíte completa. Homologar com conta de teste real, Android/iOS, falhas de rede/revisão, download e modo avião antes de liberar produção.
+
+
+## Púlpito 2.1 — foco na escrita e ajustes isolados
+
+A página inicial mantém apenas criação livre, colagem de mensagem e um menu de ferramentas; a retomada não repete o mesmo esboço na lista quando não há busca. Paginação continua disponível quando necessária. Abrir e sair de um esboço novo sem escrever não cria um registro vazio. A ação Ministrar da lista abre somente a leitura e volta à lista, sem instanciar um rascunho de edição.
+
+O editor oferece dois modos locais em memória: Escrever (tema, texto base, partes, formatação contextual mediante foco na parte) e Organizar (lista compacta de partes, tipo, reordenação por arrastar e botões, duplicação e remoção confirmada). Alternar modos não modifica dados; tocar no título em Organizar retorna à escrita daquela parte. Inserções bíblicas, inspirações e outros tipos de parte ficam em Inserir, e ações ministeriais, exportação e situação no menu de opções. Nenhuma mudança ao schema, permissões, formato de esboços ou cofre.
+
+Ajustes de pregação usa tela opaca independente dentro do frame do leitor, com papel dialog e aria-modal, conteúdo de leitura oculto por visibility e inert (mantém geometria para preservar posição), retorno explícito e Escape, sem sobrepor texto ao painel. Ao retornar a pregação os controles e o foco são restaurados; escolher tópico ou entrar em tela cheia fecha primeiro o painel. O tamanho da fonte preserva a âncora quando possível. O teclado de navegação é bloqueado enquanto Ajustes ou Bíblia estão abertos. O texto base aparece uma vez no modo comum, e permanece acessível quando imersivo. Atualizar o SW para renovar o offline.
+
+Regressões no smoke Playwright para 320/390/1024px: verificar ausência de controles de gestão na escrita, organização sem textareas, isolamento visual/inert/foco dos Ajustes, navegação após retorno, saída de pregação direta e novo rascunho não salvo. Validar navegação, seleção, salvamento, conta real e modo avião antes da liberação.
