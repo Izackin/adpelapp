@@ -52,8 +52,8 @@
   <script src="js/courses.js" defer></script>
   <script src="js/paid-courses.js" defer></script>
   <script src="js/home.js" defer></script>
-  <script src="js/portal-feed.js" defer></script>
-  <link rel="stylesheet" href="/portal.css">
+  <script src="js/portal-feed.js?v=blog-1" defer></script>
+  <link rel="stylesheet" href="blog-app.css">
   <script src="fundraising.js" defer></script>
   <script src="js/offerings.js" defer></script>
   <script src="js/profile.js" defer></script>
@@ -330,7 +330,8 @@
       </nav>
 
       <div class="mt-8 pt-6 border-t border-gray-200">
-        <p class="text-xs text-gray-500 leading-relaxed px-3">Fé, ensino e comunhão em um só lugar.</p>
+        <a href="/blog/" data-blog-entry class="app-sidebar-blog"><i class="fas fa-newspaper" aria-hidden="true"></i><span>Blog</span><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+        <p class="text-xs text-gray-500 leading-relaxed px-3 mt-3">Fé, ensino e comunhão em um só lugar.</p>
       </div>
     </aside>
 
@@ -385,12 +386,6 @@
             <button onclick="navigateTo('community-hub')" class="app-home-quick-link"><i class="fas fa-calendar-days" aria-hidden="true"></i><span>Agenda</span></button>
             <button onclick="openOfertaModal()" class="app-home-quick-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span>Ofertas</span></button>
           </div>
-        </section>
-
-        <section aria-labelledby="portal-feed-title">
-          <div class="app-home-section-heading"><h2 id="portal-feed-title">Notícias e conteúdo</h2><a href="/blog/">Ver artigos</a></div>
-          <p class="portal-home-cta"><a href="/pulpito-digital/">Conheça o Púlpito Digital para pregadores</a></p>
-          <div id="portal-feed" class="portal-feed-grid" aria-live="polite"><a class="portal-feed-card" href="/noticias/"><strong>Notícias Amenfy</strong><small>Acompanhe também nossos guias no blog.</small></a></div>
         </section>
 
         <!-- Um único destaque, quando houver conteúdo marcado -->
@@ -520,6 +515,7 @@
 
         <div class="app-hub-section"><p class="app-hub-section__title">Conteúdo</p><div class="app-list-panel">
           <button onclick="navigateTo('library')" class="app-list-link"><i class="fas fa-book" aria-hidden="true"></i><span><strong>Biblioteca</strong><small>Livros e materiais digitais</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+          <a href="/blog/" data-blog-entry class="app-list-link"><i class="fas fa-newspaper" aria-hidden="true"></i><span><strong>Blog</strong><small>Artigos e notícias da Amenfy</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Minha conta</p><div class="app-list-panel">
@@ -542,6 +538,27 @@
           <a href="admin.html" class="app-list-link"><i class="fas fa-shield-halved" aria-hidden="true"></i><span><strong>Painel administrativo</strong><small>Acesso restrito</small></span><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
         </div></div>
 
+      </section>
+
+      <!-- SECT: BLOG (conteúdo público, carregado sob demanda) -->
+      <section id="blog" class="app-hub app-blog hidden" aria-labelledby="app-blog-title">
+        <header class="app-blog-header">
+          <button type="button" class="app-blog-back" onclick="navigateTo('more')" aria-label="Voltar para Mais"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+          <div><h2 id="app-blog-title">Blog</h2><p>Artigos, guias e novidades da Amenfy.</p></div>
+          <a class="app-blog-archive" href="/blog/" aria-label="Abrir blog completo"><i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Ver todos</span></a>
+        </header>
+        <div class="app-blog-filters" role="group" aria-label="Filtrar publicações">
+          <button type="button" data-blog-filter="all" aria-pressed="true">Todos</button>
+          <button type="button" data-blog-filter="blog" aria-pressed="false">Artigos</button>
+          <button type="button" data-blog-filter="noticias" aria-pressed="false">Notícias</button>
+        </div>
+        <div id="blog-status" class="app-blog-status" role="status" aria-live="polite">Conheça os conteúdos publicados no <a href="/blog/">blog da Amenfy</a>.</div>
+        <button type="button" id="blog-retry" class="app-blog-retry" hidden>Tentar novamente</button>
+        <div id="portal-feed" class="app-blog-grid" aria-label="Publicações recentes"></div>
+        <div class="app-blog-footer">
+          <a id="blog-archive-link" href="/blog/">Ver arquivo completo <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          <a href="/pulpito-digital/">Conheça o Púlpito Digital</a>
+        </div>
       </section>
 
       <!-- SECT: COURSES -->

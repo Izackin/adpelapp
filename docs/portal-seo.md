@@ -15,6 +15,8 @@ Referência de diagnóstico: relatório OpenSEO ed6aabc2-dc12-49e0-a000-803db299
 
 O handler usa somente a chave **publicável** que já existe em supabase.js, sem service-role. Antes da migração, apenas erro explícito de tabela ausente habilita três artigos originais versionados; demais falhas retornam 503. Quando a tabela existir, a fonte será exclusivamente o banco, inclusive se ficar vazia. O conteúdo editorial não utiliza HTML livre; escape também no JSON-LD. Não coloque dados pessoais ou material sem licença no CMS. Não há agendamento, upload livre, exclusão definitiva, nem edição de slug nesta versão. Rascunhos e publicações têm RLS e atualização concorrente por revision. A escrita não é autorizada por e-mail, cargo eclesiástico ou vínculo congregacional.
 
+No PWA, acesse **Mais → Blog** (ou o atalho lateral no desktop). O feed é carregado somente na área `#blog` e permite filtrar artigos e notícias; links reais para o arquivo público continuam disponíveis. Não confundir o hash de navegação com uma nova URL indexável.
+
 ## Homologação e publicação
 
 1. Validar suíte Node e PostgreSQL descartável: `node --test tests/*.test.js tests/*.test.mjs` e `bash scripts/test-portal-editorial-db.sh`. O segundo exige servidor PostgreSQL local.
