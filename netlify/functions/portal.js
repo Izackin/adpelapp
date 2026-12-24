@@ -35,13 +35,13 @@ function inline(text){
   }
   return out+esc(text.slice(at));
 }
-function renderBody(body){
+function renderBody(body,outline){
   const out=[];let list=[],kind=null,paragraph=[];
   const flush=()=>{if(paragraph.length){out.push('<p>'+paragraph.map(inline).join('<br>')+'</p>');paragraph=[];}if(list.length){out.push('<'+kind+'>'+list.map(x=>'<li>'+inline(x)+'</li>').join('')+'</'+kind+'>');list=[];kind=null;}};
   for(const raw of body.replace(/\r\n/g,'\n').split('\n')){
     const line=raw.trim();if(!line){flush();continue;}
     const heading=/^(#{2,3}) +(.+)$/.exec(line);
-    if(heading){flush();const level=heading[1].length;out.push('<h'+level+'>'+inline(heading[2])+'</h'+level+'>');continue;}
+    if(heading){flush();const level=heading[1].length;const id=outline?'section-'+(outline.length+1):null;if(outline)outline.push({id,level,text:heading[2]});out.push('<h'+level+(id?' id="'+id+'"':'')+'>'+inline(heading[2])+'</h'+level+'>');continue;}
     const bullet=/^(?:[-*•] +|([0-9]+)\. +)(.+)$/.exec(line);
     if(bullet){const next=bullet[1]?'ol':'ul';if(paragraph.length||(kind&&kind!==next))flush();kind=next;list.push(bullet[2]);continue;}
     if(list.length)flush();paragraph.push(line);
@@ -67,18 +67,51 @@ async function articles(fetcher=fetch,now=Date.now()) {
     if(offset>=9900) throw new Error('Editorial pagination limit reached');
   }
 }
-const header = '<header class="portal-header"><a class="portal-brand" href="/"><img src="/images/amenfy-mark.png" alt="" width="42" height="42">Amenfy</a><nav aria-label="Navegação"><a href="/blog/">Blog</a><a href="/noticias/">Notícias</a><a href="/pulpito-digital/">Púlpito</a><a class="portal-button" href="/">Abrir app</a></nav></header>';
-const footer = '<footer class="portal-footer"><a href="/">Amenfy</a> · <a href="/blog/">Blog</a> · <a href="/noticias/">Notícias</a></footer>';
-function html({title,description,path,body,photo='/images/amenfy-social.jpg',structured,robots='index,follow',type='website'}) {
-  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><meta name="robots" content="'+robots+'"><link rel="canonical" href="'+SITE+esc(path)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+SITE+esc(path)+'"><meta property="og:type" content="'+type+'"><meta property="og:image" content="'+SITE+esc(photo)+'"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#123a68"><link rel="icon" href="/images/amenfy-favicon-32.png"><link rel="stylesheet" href="/portal.css">'+(structured?'<script type="application/ld+json">'+jsonLD(structured)+'</script>':'')+'</head><body class="portal-page">'+header+'<main class="portal-main">'+body+'</main>'+footer+'</body></html>';
+function header(active) {
+  const nav=(href,label,key)=>'<a href="'+href+'"'+(active===key?' aria-current="page"':'')+'>'+label+'</a>';
+  return '<a class="portal-skip" href="#portal-main">Ir para o conteúdo</a><header class="portal-header"><div class="portal-header-inner"><a class="portal-brand" href="/blog/" aria-label="Amenfy — Blog"><img src="/images/amenfy-mark.png" alt="" width="44" height="44"><span>Amenfy<span class="portal-brand-divider">/</span><small>Blog</small></span></a><nav aria-label="Navegação do portal">'+nav('/blog/','Blog','blog')+nav('/noticias/','Notícias','noticias')+nav('/pulpito-digital/','Púlpito Digital','pulpito')+'</nav><a class="portal-button portal-header-action" href="/">Abrir aplicativo <span aria-hidden="true">↗</span></a></div></header>';
 }
-function card(a) {return '<article class="portal-card"><a href="'+url(a)+'"><img src="'+image(a)+'" alt="" loading="lazy" width="640" height="320"><div><p class="portal-kicker">'+(a.category==='noticias'?'Notícias':'Guias')+' · '+date(a.published_at)+'</p><h2>'+esc(a.title)+'</h2><p>'+esc(a.summary)+'</p><span class="portal-link">Ler artigo →</span></div></a></article>';}
+const footer = '<footer class="portal-footer"><div class="portal-footer-inner"><a class="portal-brand" href="/blog/"><img src="/images/amenfy-mark.png" alt="" width="36" height="36"><span>Amenfy</span></a><p>Sua fé. Sua jornada.</p><nav aria-label="Navegação do rodapé"><a href="/">Aplicativo</a><a href="/blog/">Blog</a><a href="/noticias/">Notícias</a><a href="/pulpito-digital/">Púlpito Digital</a></nav></div></footer>';
+function html({title,description,path,body,photo='/images/amenfy-social.jpg',structured,robots='index,follow',type='website',active='blog'}) {
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><meta name="description" content="'+esc(description)+'"><meta name="robots" content="'+robots+'"><link rel="canonical" href="'+SITE+esc(path)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+SITE+esc(path)+'"><meta property="og:type" content="'+type+'"><meta property="og:image" content="'+SITE+esc(photo)+'"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#091529"><link rel="icon" href="/images/amenfy-favicon-32.png"><link rel="stylesheet" href="/portal-public.css">'+(structured?'<script type="application/ld+json">'+jsonLD(structured)+'</script>':'')+'</head><body class="portal-page">'+header(active)+'<main id="portal-main" class="portal-main" tabindex="-1">'+body+'</main>'+footer+'</body></html>';
+}
+const category = a => a.category==='noticias'?'Notícia':'Artigo';
+const readingTime = a => Math.max(1,Math.ceil(a.body.trim().split(/\s+/u).filter(Boolean).length/200));
+function meta(a,{duration=false}={}) {
+  return '<div class="portal-meta"><span class="portal-category'+(a.category==='noticias'?' portal-category-news':'')+'">'+category(a)+'</span><time datetime="'+esc(a.published_at)+'">'+date(a.published_at)+'</time>'+(duration?'<span>· '+readingTime(a)+' min de leitura</span>':'')+'</div>';
+}
+function cover(a,eager=false) {
+  return '<img src="'+image(a)+'" alt="" width="960" height="540" '+(eager?'fetchpriority="high"':'loading="lazy"')+' decoding="async">';
+}
+function card(a,{level=3}={}) {
+  const h='h'+level;
+  return '<article class="portal-card"><a href="'+url(a)+'"><div class="portal-card-image">'+cover(a)+'</div><div class="portal-card-copy">'+meta(a)+'<'+h+'>'+esc(a.title)+'</'+h+'><p>'+esc(a.summary)+'</p><span class="portal-link">Ler publicação <span aria-hidden="true">↗</span></span></div></a></article>';
+}
+function featured(a) {
+  return '<article class="portal-feature"><a class="portal-feature-link" href="'+url(a)+'"><div class="portal-feature-image">'+cover(a,true)+'<span class="portal-feature-label">Em destaque</span></div><div class="portal-feature-copy">'+meta(a,{duration:true})+'<h2>'+esc(a.title)+'</h2><p>'+esc(a.summary)+'</p><span class="portal-link portal-feature-action">Ler publicação <span aria-hidden="true">↗</span></span></div></a></article>';
+}
+function appPanel() {
+  return '<aside class="portal-app-panel" aria-labelledby="portal-app-heading"><div class="portal-app-icon"><img src="/images/amenfy-mark.png" alt="" width="60" height="60"></div><div><h2 id="portal-app-heading">Leve a Amenfy com você.</h2><p>Estude a Bíblia, organize suas mensagens e acompanhe sua jornada cristã no aplicativo.</p></div><div class="portal-app-actions"><a class="portal-button" href="/">Abrir aplicativo <span aria-hidden="true">↗</span></a><a class="portal-text-link" href="/pulpito-digital/">Conhecer o Púlpito Digital <span aria-hidden="true">→</span></a></div></aside>';
+}
+function collection(rows,news) {
+  const chosen=rows[0], rest=rows.slice(1), guides=rest.filter(a=>a.category==='blog'), updates=rest.filter(a=>a.category==='noticias');
+  const group=(items,id,title,link='')=>items.length?'<section class="portal-section" id="'+id+'" aria-labelledby="'+id+'-title"><div class="portal-section-heading"><h2 id="'+id+'-title">'+title+'</h2>'+link+'</div><div class="portal-grid">'+items.map(a=>card(a)).join('')+'</div></section>':'';
+  const archive= news ? group(rest,'noticias-recentes','Mais notícias') : '<div class="portal-collections'+(guides.length&&updates.length?' portal-collections-split':'')+'">'+group(guides,'artigos','Artigos e guias')+group(updates,'novidades','Notícias e novidades','<a class="portal-text-link" href="/noticias/">Ver notícias <span aria-hidden="true">→</span></a>')+'</div>';
+  return '<section class="portal-intro"><div><h1>'+(news?'Notícias da <em>Amenfy</em>':'Blog <em>Amenfy</em>')+'</h1><p>'+(news?'Acompanhe novidades, atualizações e informações da plataforma.':'Guias para pregadores, recursos para igrejas e novidades da plataforma.')+'</p></div><nav class="portal-categories" aria-label="Categorias"><a href="/blog/"'+(!news?' aria-current="page"':'')+'>Todas</a><a href="/noticias/"'+(news?' aria-current="page"':'')+'>Notícias</a></nav></section>'+(chosen?featured(chosen)+archive:'<div class="portal-empty"><h2>Ainda não há publicações.</h2><p>Novos conteúdos aparecerão aqui quando forem publicados.</p><a class="portal-text-link" href="'+(news?'/blog/':'/')+'">'+(news?'Explorar o blog':'Abrir aplicativo')+' →</a></div>')+appPanel();
+}
+function articlePage(a,rows) {
+  const isNews=a.category==='noticias', archive=isNews?'/noticias/':'/blog/', archiveLabel=isNews?'Notícias':'Blog';
+  const outline=[], content=renderBody(a.body,outline);
+  const index=outline.length?'<nav class="portal-outline" aria-label="Neste artigo"><h2>Neste artigo</h2><ol>'+outline.map(x=>'<li'+(x.level===3?' class="portal-outline-sub"':'')+'><a href="#'+x.id+'">'+esc(x.text)+'</a></li>').join('')+'</ol></nav>':'';
+  const related=rows.filter(x=>x.slug!==a.slug).sort((x,y)=>Number(y.category===a.category)-Number(x.category===a.category)).slice(0,3);
+  return '<article class="portal-story"><nav class="portal-breadcrumb" aria-label="Caminho de navegação"><a href="/blog/">Blog</a>'+(isNews?'<span aria-hidden="true">/</span><a href="/noticias/">Notícias</a>':'')+'<span aria-hidden="true">/</span><span aria-current="page">'+category(a)+'</span></nav><header class="portal-story-header">'+meta(a,{duration:true})+'<h1>'+esc(a.title)+'</h1><p class="portal-lead">'+esc(a.summary)+'</p><div class="portal-byline"><img src="/images/amenfy-mark.png" width="34" height="34" alt=""><span>Equipe Amenfy</span></div></header><div class="portal-story-cover">'+cover(a,true)+'</div><div class="portal-reading-layout'+(index?'':' portal-reading-solo')+'">'+index+'<div class="portal-prose">'+content+'<div class="portal-story-end"><a class="portal-text-link" href="'+archive+'">← Voltar para '+archiveLabel+'</a></div></div></div></article>'+appPanel()+(related.length?'<section class="portal-section portal-related" aria-labelledby="portal-related-heading"><div class="portal-section-heading"><h2 id="portal-related-heading">Continue explorando</h2><a href="/blog/" class="portal-text-link">Todas as publicações →</a></div><div class="portal-grid">'+related.map(x=>card(x)).join('')+'</div></section>':'');
+}
 function response(status,type,body,noindex=false) {
   return {statusCode:status,headers:{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(noindex?{'X-Robots-Tag':'noindex, nofollow'}:{})},body};
 }
 function errorPage(status) {
   const title=status===404?'Página não encontrada':'Conteúdo temporariamente indisponível';
-  return response(status,'text/html',html({title,description:title,path:'/blog/',robots:'noindex,nofollow',body:'<h1>'+title+'</h1><p><a href="/blog/">Voltar ao blog</a></p>'}),true);
+  return response(status,'text/html',html({title,description:title,path:'/blog/',robots:'noindex,nofollow',body:'<section class="portal-empty"><h1>'+title+'</h1><p><a class="portal-button" href="/blog/">Voltar ao blog</a></p></section>'}),true);
 }
 function route(event) {
   let path=event.path || '';
@@ -105,11 +138,11 @@ async function handle(event,fetcher=fetch) {
     }else if(match){
       const a=rows.find(r=>r.slug===match[1]);
       if(!a) return errorPage(404);
-      const body='<article class="portal-article"><p class="portal-kicker">'+(a.category==='noticias'?'Notícias':'Guias')+'</p><h1>'+esc(a.title)+'</h1><p class="portal-lead">'+esc(a.summary)+'</p><time datetime="'+esc(a.published_at)+'">'+date(a.published_at)+'</time><img class="portal-cover" src="'+image(a)+'" alt="" width="960" height="480">'+renderBody(a.body)+'<aside class="portal-cta"><h2>Organize suas mensagens na Amenfy</h2><a href="/pulpito-digital/">Conheça o Púlpito Digital</a></aside><a href="/blog/">Todos os artigos</a></article>';
-      result=response(200,'text/html',html({title:a.seo_title||a.title+' | Amenfy',description:a.seo_description||a.summary,path:url(a),body,photo:image(a),type:'article',structured:{'@context':'https://schema.org','@type':'Article',headline:a.title,description:a.summary,datePublished:a.published_at,dateModified:a.updated_at,image:SITE+image(a),mainEntityOfPage:SITE+url(a),author:{'@type':'Organization',name:'Amenfy',url:SITE},publisher:{'@type':'Organization',name:'Amenfy',logo:{'@type':'ImageObject',url:SITE+'/images/amenfy-icon-512.png'}}}}));
+      const body=articlePage(a,rows);
+      result=response(200,'text/html',html({title:a.seo_title||a.title+' | Amenfy',description:a.seo_description||a.summary,path:url(a),body,photo:image(a),type:'article',active:a.category==='noticias'?'noticias':'blog',structured:{'@context':'https://schema.org','@type':'Article',headline:a.title,description:a.summary,datePublished:a.published_at,dateModified:a.updated_at,image:SITE+image(a),mainEntityOfPage:SITE+url(a),author:{'@type':'Organization',name:'Amenfy',url:SITE},publisher:{'@type':'Organization',name:'Amenfy',logo:{'@type':'ImageObject',url:SITE+'/images/amenfy-icon-512.png'}}}}));
     }else{
       const news=path==='/noticias', filtered=news?rows.filter(a=>a.category==='noticias'):rows, title=news?'Notícias da Amenfy':'Blog Amenfy: guias para pregadores e igrejas',description=news?'Acompanhe as novidades da plataforma.':'Encontre guias práticos, recursos para pregadores e novidades da Amenfy.';
-      result=response(200,'text/html',html({title,description,path:path+'/',robots:filtered.length?'index,follow':'noindex,follow',body:'<section class="portal-intro"><p class="portal-kicker">Conteúdo Amenfy</p><h1>'+title+'</h1><p>'+description+'</p></section><div class="portal-grid">'+(filtered.map(card).join('')||'<p>Ainda não há publicações.</p>')+'</div>'}),!filtered.length);
+      result=response(200,'text/html',html({title,description,path:path+'/',active:news?'noticias':'blog',robots:filtered.length?'index,follow':'noindex,follow',body:collection(filtered,news)}),!filtered.length);
     }
     // A rewritten public URL can have event.path set to the function path; rawUrl is authoritative.
     if(direct && (!event.rawUrl || new URL(event.rawUrl).pathname.startsWith('/.netlify/'))) result.headers['X-Robots-Tag']='noindex, nofollow';
