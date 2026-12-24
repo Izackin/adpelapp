@@ -10,3 +10,15 @@ supabase/.temp/
 
 # Configuração apenas local do piloto de agenda.
 homologacao/config.local.js
+
+# Infrastructure backup: operational files must live OUTSIDE the repo.
+__pycache__/
+*.dump
+*.pgdump
+*.backup
+amenfy-backup.lock
+amenfy-export-*/
+PGPASSWORD.xml
+AMENFY_STORAGE_SECRET.xml
+AMENFY_WORKER_TOKEN.xml
+restic-password.txt

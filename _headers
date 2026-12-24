@@ -72,3 +72,13 @@
   X-Robots-Tag: noindex, nofollow
 /netlify/functions/*
   X-Robots-Tag: noindex, nofollow
+
+/infrastructure-admin
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/infrastructure-admin.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/infrastructure-admin/
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

@@ -80,6 +80,8 @@ function isSensitiveOrDynamicRequest(url) {
     '/realtime/v1/',
     '/api/',
     '/portal-feed.json',
+    '/infrastructure-admin',
+    '/js/infrastructure-admin.js',
     '/.netlify/functions/'
   ].some((segment) => url.pathname.includes(segment));
 }
