@@ -6,7 +6,7 @@ var SECTION_LOAD_DEBOUNCE = 2000;
 function navigateTo(section, options) {
   var navigationOptions = options || {};
   const target = document.getElementById(section);
-  if (!target || !['home','word','tutor','learn','community-hub','more','courses','library','certificate','cofres','ranking','bible','profile','community','pulpito'].includes(section)) return;
+  if (!target || !['home','word','tutor','learn','community-hub','more','blog','courses','library','certificate','cofres','ranking','bible','profile','community','pulpito'].includes(section)) return;
   // Seções que exigem login
   var restrictedSections = ['courses', 'library', 'certificate', 'profile', 'community', 'pulpito'];
   var userInfo = getCurrentUserInfo();
@@ -17,12 +17,13 @@ function navigateTo(section, options) {
     return;
   }
 
-  const sections = ['home', 'word', 'tutor', 'learn', 'community-hub', 'more', 'courses', 'library', 'certificate', 'cofres', 'ranking', 'bible', 'profile', 'community', 'pulpito'];
+  const sections = ['home', 'word', 'tutor', 'learn', 'community-hub', 'more', 'blog', 'courses', 'library', 'certificate', 'cofres', 'ranking', 'bible', 'profile', 'community', 'pulpito'];
   sections.forEach(s => {
     const el = document.getElementById(s);
     if (el) el.classList.add('hidden');
   });
   const changed = currentSection !== section;
+  if (changed && currentSection === 'blog') window.AmenfyBlog?.deactivate();
   if (changed && typeof closeLibraryBook === 'function') closeLibraryBook({ restoreFocus: false });
   if (changed && currentSection === 'community' && typeof closeCommunityImageViewer === 'function') closeCommunityImageViewer({restoreFocus:false});
   target.classList.remove('hidden');
@@ -47,6 +48,7 @@ function navigateTo(section, options) {
 }
 
 function loadSectionData(section) {
+  if (section === 'blog') return window.AmenfyBlog?.activate();
   if (section === 'pulpito') return window.ADPELPulpito?.activate();
   if(section==='cofres'&&typeof loadCofresData==='function')return loadCofresData();
   // Home and agenda share a session-aware in-flight loader.
@@ -76,7 +78,7 @@ function loadSectionData(section) {
 
 function handleNavigationHash() {
   const hash = window.location.hash.replace('#', '') || 'home';
-  if (hash && ['home','word','tutor','learn','community-hub','more','courses','library','certificate','cofres','ranking','profile','community','pulpito'].includes(hash)) {
+  if (hash && ['home','word','tutor','learn','community-hub','more','blog','courses','library','certificate','cofres','ranking','profile','community','pulpito'].includes(hash)) {
     navigateTo(hash, { updateHistory: false });
   }
 }
