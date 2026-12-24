@@ -25,6 +25,8 @@ jobs:
           git ls-files -z '*.js' '*.mjs' | xargs -0 -r -n 1 node --check
       - name: Executar testes JavaScript
         run: node --test tests/*.test.js tests/*.test.mjs
+      - name: Testar agente de backup com fixtures
+        run: python3 tests/backup-agent.test.py
 
   journey-ranking-database:
     runs-on: ubuntu-latest
@@ -69,6 +71,13 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: test-only
         run: bash scripts/test-portal-editorial-db.sh
+      - name: Homologar fila de infraestrutura
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: test-only
+        run: bash scripts/test-infrastructure-db.sh
 
 
   agenda-http:
