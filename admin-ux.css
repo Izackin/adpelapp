@@ -10,8 +10,8 @@
   background: transparent !important;
 }
 
-#admin-app .bg-white,
-#admin-app [id$="-form-container"],
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-white,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) [id$="-form-container"],
 #admin-courses-list {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(8, 17, 31, 0.98)) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
@@ -20,149 +20,149 @@
   -webkit-backdrop-filter: none !important;
 }
 
-#admin-app .admin-card,
-#admin-app .admin-list-item,
-#admin-app .admin-card-muted,
-#admin-app #admin-view-home .bg-adpel-50,
-#admin-app #admin-view-home .bg-blue-50,
-#admin-app #admin-view-home .bg-green-50,
-#admin-app #admin-view-home .bg-emerald-50,
-#admin-app #admin-view-home .bg-cyan-50,
-#admin-app #admin-view-home .bg-red-50,
-#admin-app #admin-view-home .bg-yellow-50,
-#admin-app #admin-view-home .bg-purple-50 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-card,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-list-item,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-card-muted,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-adpel-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-blue-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-green-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-emerald-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-cyan-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-red-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-yellow-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .bg-purple-50 {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(8, 17, 31, 0.98)) !important;
   border-color: rgba(148, 163, 184, 0.18) !important;
   color: #f8fafc !important;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.20) !important;
 }
 
-#admin-app .admin-title,
-#admin-app #admin-view-home h3,
-#admin-app #admin-view-home .font-bold,
-#admin-app #admin-view-home .font-semibold {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-title,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home h3,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .font-bold,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home .font-semibold {
   color: #f8fafc !important;
 }
 
-#admin-app .admin-subtitle,
-#admin-app #admin-view-home p {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-subtitle,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) #admin-view-home p {
   color: #cbd5e1 !important;
 }
 
-#admin-app input,
-#admin-app select,
-#admin-app textarea {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) input:not([type="checkbox"],[type="radio"],[type="hidden"]),
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) select,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) textarea {
   min-height: 2.75rem;
   background: rgba(2, 6, 23, 0.72) !important;
   border-color: rgba(148, 163, 184, 0.28) !important;
   color: #f8fafc !important;
 }
 
-#admin-app .admin-input {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-input {
   background: rgba(2, 6, 23, 0.72) !important;
   border-color: rgba(148, 163, 184, 0.28) !important;
   color: #f8fafc !important;
 }
 
-#admin-app input::placeholder,
-#admin-app textarea::placeholder {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) input::placeholder,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) textarea::placeholder {
   color: #94a3b8 !important;
 }
 
-#admin-app label {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) label {
   color: #cbd5e1 !important;
 }
 
-#admin-app .bg-gray-50,
-#admin-app .bg-gray-100 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-gray-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-gray-100 {
   background: rgba(15, 23, 42, 0.72) !important;
   border-color: rgba(148, 163, 184, 0.16) !important;
   color: #f8fafc !important;
 }
 
-#admin-app .text-gray-800,
-#admin-app .text-gray-900 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-900 {
   color: #f8fafc !important;
 }
 
-#admin-app .text-gray-700,
-#admin-app .text-gray-600 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-600 {
   color: #cbd5e1 !important;
 }
 
-#admin-app .text-gray-500,
-#admin-app .text-gray-400 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-500,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-gray-400 {
   color: #94a3b8 !important;
 }
 
-#admin-app .bg-green-100,
-#admin-app .bg-green-50 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-green-100,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-green-50 {
   background: rgba(34, 197, 94, 0.14) !important;
 }
 
-#admin-app .text-green-700,
-#admin-app .text-green-600,
-#admin-app .text-green-500 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-green-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-green-600,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-green-500 {
   color: #86efac !important;
 }
 
-#admin-app .bg-red-100,
-#admin-app .bg-red-50 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-red-100,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-red-50 {
   background: rgba(239, 68, 68, 0.14) !important;
 }
 
-#admin-app .text-red-700,
-#admin-app .text-red-600,
-#admin-app .text-red-500 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-red-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-red-600,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-red-500 {
   color: #fca5a5 !important;
 }
 
-#admin-app .bg-yellow-100,
-#admin-app .bg-yellow-50 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-yellow-100,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-yellow-50 {
   background: rgba(250, 204, 21, 0.16) !important;
 }
 
-#admin-app .text-yellow-800,
-#admin-app .text-yellow-700,
-#admin-app .text-yellow-600 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-yellow-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-yellow-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-yellow-600 {
   color: #fde68a !important;
 }
 
-#admin-app .bg-blue-100,
-#admin-app .bg-blue-50,
-#admin-app .bg-adpel-50,
-#admin-app .bg-cyan-50,
-#admin-app .bg-purple-50,
-#admin-app .bg-emerald-50 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-blue-100,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-blue-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-adpel-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-cyan-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-purple-50,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .bg-emerald-50 {
   background: rgba(37, 99, 235, 0.13) !important;
 }
 
-#admin-app .text-blue-800,
-#admin-app .text-blue-700,
-#admin-app .text-adpel-800,
-#admin-app .text-adpel-700,
-#admin-app .text-cyan-800,
-#admin-app .text-cyan-700,
-#admin-app .text-purple-800,
-#admin-app .text-purple-700,
-#admin-app .text-emerald-800,
-#admin-app .text-emerald-700 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-blue-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-blue-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-adpel-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-adpel-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-cyan-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-cyan-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-purple-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-purple-700,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-emerald-800,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .text-emerald-700 {
   color: #bfdbfe !important;
 }
 
-#admin-app .admin-badge,
-#admin-app span[class*="bg-"][class*="text-"] {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) .admin-badge,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) span[class*="bg-"][class*="text-"] {
   border: 1px solid rgba(148, 163, 184, 0.18);
   font-weight: 700;
 }
 
-#admin-app button.bg-gray-300 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) button.bg-gray-300 {
   background: #334155 !important;
   color: #cbd5e1 !important;
 }
 
-#admin-app button.border-gray-300,
-#admin-app a.border-gray-300 {
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) button.border-gray-300,
+:is(#admin-app, #admin-gate, body.amenfy-admin > [role="dialog"]) a.border-gray-300 {
   border-color: rgba(148, 163, 184, 0.28) !important;
   color: #e2e8f0 !important;
 }
@@ -546,7 +546,7 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  #admin-app input,
+  #admin-app input:not([type="checkbox"],[type="radio"],[type="hidden"]),
   #admin-app select,
   #admin-app textarea,
   #admin-app .admin-input {
@@ -1639,4 +1639,139 @@
 @media(max-width:340px) {
   #admin-app .admin-people-filters { grid-template-columns:1fr; }
   #admin-app .admin-person-actions { grid-template-columns:1fr; }
+}
+
+/* Admin appearance — shared dark surfaces, readable semantic states and form controls.
+   The explicit dialog scope covers the member/attendance dialogs outside #admin-app. */
+body.amenfy-admin { color-scheme:dark; }
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) {
+  --admin-field-surface:#0a1729;
+  --admin-field-border:#7189a9;
+  --admin-ink:#eff5ff;
+  --admin-muted:#b5c6db;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) :is(input:not([type="checkbox"],[type="radio"],[type="hidden"]),select,textarea,.admin-input) {
+  background:var(--admin-field-surface)!important;
+  border:1px solid var(--admin-field-border)!important;
+  color:var(--admin-ink)!important;
+  font-size:16px!important;
+  min-height:44px;
+  max-width:100%;
+  min-width:0;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) :is(input,textarea)::placeholder {
+  color:var(--admin-muted)!important;
+  opacity:1;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) select option {
+  background:#101f34;
+  color:#eff5ff;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) input:is([type="checkbox"],[type="radio"]) {
+  appearance:auto;
+  accent-color:#60a5fa;
+  background:transparent!important;
+  width:20px!important;
+  height:20px!important;
+  min-height:0!important;
+  min-width:20px!important;
+  flex:0 0 20px;
+  margin:0;
+  cursor:pointer;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) label:has(> input:is([type="checkbox"],[type="radio"])) {
+  min-height:44px;
+  align-items:center;
+  cursor:pointer;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) :is(input,select,textarea,button,a):focus-visible {
+  outline:2px solid #93c5fd!important;
+  outline-offset:2px;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) input[type="file"]::file-selector-button {
+  background:#223b5b!important;
+  color:#e9f2ff!important;
+  border:1px solid #7189a9;
+  border-radius:.5rem;
+  padding:.55rem .65rem;
+  margin-inline-end:.65rem;
+  cursor:pointer;
+}
+:is(#admin-app,#admin-gate,body.amenfy-admin > [role="dialog"]) :is(.text-gray-400,.text-gray-500,.text-slate-400) {
+  color:var(--admin-muted)!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.bg-gray-200,.bg-gray-300,.bg-slate-500\/15) {
+  background:#26374e!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.bg-amber-50,.bg-amber-50\/70,.bg-amber-100,.bg-yellow-50\/80,.bg-yellow-100) {
+  background:#332a1c!important;
+  border-color:#80673c!important;
+  color:#fae5bd;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.bg-adpel-100,.bg-blue-100,.bg-blue-50) {
+  background:#193453!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.bg-indigo-50,.bg-indigo-100,.bg-purple-50,.bg-purple-100) {
+  background:#30274b!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.bg-cyan-50,.bg-cyan-100,.bg-emerald-50,.bg-emerald-100) {
+  background:#153b3b!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-yellow-600,.text-yellow-700,.text-yellow-800,.text-orange-600) {
+  color:#fbd79a!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.text-adpel-500,.text-adpel-600,.text-adpel-700,.text-blue-600,.text-blue-700,.text-blue-900) {
+  color:#a9d0ff!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.text-purple-500,.text-purple-600,.text-purple-700,.text-indigo-500,.text-indigo-700) {
+  color:#d7c6ff!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.text-cyan-500,.text-cyan-600,.text-cyan-700) {
+  color:#9ee8f5!important;
+}
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(.text-emerald-600,.text-emerald-700,.text-emerald-800) {
+  color:#a7f3d0!important;
+}
+/* Contrasting white labels on action buttons, including anchors styled as buttons. */
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white:is(.bg-adpel-600,.bg-blue-600,.bg-adpel-700) { background:#1d4ed8!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white:is(.bg-green-600,.bg-emerald-600) { background:#166534!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white.bg-cyan-600 { background:#155e75!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white:is(.bg-yellow-600,.bg-orange-600) { background:#92400e!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white.bg-purple-600 { background:#6d28d9!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white.bg-red-600 { background:#b91c1c!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white.bg-pink-600 { background:#9d174d!important;color:#fff!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).text-white:hover { filter:brightness(1.08); }
+/* Avoid dark text on bright legacy utility hover backgrounds. */
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a):is(.hover\:bg-gray-50,.hover\:bg-gray-100,.hover\:bg-gray-200):hover { background:#26374e!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).hover\:bg-adpel-50:hover { background:#233e5e!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).hover\:bg-red-50:hover { background:#48272e!important; }
+:is(#admin-app,body.amenfy-admin > [role="dialog"]) :is(button,a).hover\:text-red-700:hover { color:#fecaca!important; }
+/* Course editor: separate the access and lesson controls, keep inputs and toggles compact. */
+#admin-app #course-form-container { scroll-margin-top:1rem; }
+#admin-app #course-form-title { font-size:1.2rem; }
+#admin-app .admin-course-pricing { background:#29251f!important; border-color:#80673c!important; }
+#admin-app .admin-add-lesson {
+  min-height:44px; padding:.6rem .9rem; border:1px solid #557698;
+  border-radius:.75rem; background:#1a3654; color:#d6e9ff!important;
+}
+#admin-app .admin-add-lesson:hover { background:#264b72; }
+#admin-app .admin-lesson-row { padding:.65rem; border:1px solid #415b78; background:#13253b; border-radius:.75rem; }
+#admin-app .admin-lesson-row input { width:100%; min-width:0; }
+#admin-app .admin-lesson-row button { min-width:44px; min-height:44px; border-radius:.6rem; background:#3a2531; color:#fca5a5!important; }
+#admin-app #admin-courses-list .flex { flex-wrap:wrap; }
+#admin-app #admin-courses-list h4 { white-space:normal; overflow-wrap:anywhere; }
+#admin-app :is(.admin-v2-card-note,.admin-v2-hero__actions > span,.admin-v2-metric em,.admin-v2-pending__body small,.admin-v2-empty-success p,.admin-v2-empty p,.admin-v2-integration-meta small,.admin-v2-activity-row time) { color:#b5c6db; }
+@media (max-width:767px) {
+  #admin-app #course-form-container { scroll-margin-top:4.6rem; }
+  #admin-app .admin-course-pricing label { flex-wrap:nowrap; }
+  #admin-app .admin-lesson-row { grid-template-columns:minmax(0,1fr) auto; }
+  #admin-app #course-form-container [type="submit"], #admin-app .admin-add-lesson { width:100%; }
+  body.amenfy-admin > [role="dialog"] :is(input,select,textarea) { max-width:100%; min-width:0; }
+}
+@media (min-width:768px) and (max-width:1023px) {
+  #admin-app #course-form .grid { grid-template-columns:minmax(0,1fr); }
+  #admin-app #course-form .md\:col-span-2 { grid-column:1/-1; }
+  #admin-app .admin-lesson-row { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  #admin-app .admin-lesson-row input { grid-column:1; }
+  #admin-app .admin-lesson-row button { grid-column:2;grid-row:1/3;align-self:stretch; }
 }

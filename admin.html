@@ -87,7 +87,7 @@
   </style>
   <link rel="stylesheet" href="admin-ux.css">
 </head>
-<body class="antialiased h-[100dvh] flex flex-col overflow-hidden relative">
+<body class="amenfy-admin antialiased h-[100dvh] flex flex-col overflow-hidden relative">
   
   <!-- GATE DE PROTEÇÃO: SOMENTE MASTER -->
   <div id="admin-gate" class="hidden fixed inset-0 z-[100] bg-sidebar flex flex-col items-center justify-center text-center p-6">
@@ -422,20 +422,20 @@
         </div>
 
         <div id="course-form-container" class="hidden bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
-          <h3 id="course-form-title" class="font-bold text-gray-800 mb-4">Novo Curso</h3>
+          <h3 id="course-form-title" tabindex="-1" class="font-bold text-gray-800 mb-4">Novo Curso</h3>
           <form id="course-form">
             <input type="hidden" id="course-id">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Título <span class="text-red-500">*</span></label>
+                <label for="course-title" class="block text-sm font-medium text-gray-700 mb-1">Título <span class="text-red-500">*</span></label>
                 <input type="text" id="course-title" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 focus:border-transparent outline-none">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Professor</label>
+                <label for="course-teacher" class="block text-sm font-medium text-gray-700 mb-1">Professor</label>
                 <input type="text" id="course-teacher" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
+                <label for="course-category" class="block text-sm font-medium text-gray-700 mb-1">Categoria</label>
                 <select id="course-category" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
                   <option value="Discipulado">Discipulado</option>
                   <option value="Estudos Bíblicos">Estudos Bíblicos</option>
@@ -444,10 +444,10 @@
                 </select>
               </div>
               <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Duração (horas)</label>
+                <label for="course-duration" class="block text-sm font-medium text-gray-700 mb-1">Duração (horas)</label>
                 <input type="number" id="course-duration" min="0" placeholder="Ex: 20" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
               </div>
-              <div class="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+              <div class="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 admin-course-pricing">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p class="text-sm font-semibold text-gray-800 flex items-center gap-2"><i class="fas fa-lock text-amber-600"></i> Acesso ao curso</p>
@@ -459,23 +459,23 @@
                   </label>
                 </div>
                 <div id="course-price-fields" class="hidden mt-4 max-w-xs">
-                  <label class="block text-sm font-medium text-gray-700 mb-1">Valor do curso (R$) <span class="text-red-500">*</span></label>
+                  <label for="course-price" class="block text-sm font-medium text-gray-700 mb-1">Valor do curso (R$) <span class="text-red-500">*</span></label>
                   <input type="number" id="course-price" min="0.01" step="0.01" inputmode="decimal" placeholder="Ex: 49,90" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none">
                   <p class="text-xs text-gray-500 mt-1">A confirmação do pagamento será manual nesta primeira versão.</p>
                 </div>
               </div>
               <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                <label for="course-description" class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
                 <textarea id="course-description" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none"></textarea>
               </div>
               <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 mb-1">URL da Capa (opcional)</label>
+                <label for="course-thumbnail" class="block text-sm font-medium text-gray-700 mb-1">URL da Capa (opcional)</label>
                 <input type="url" id="course-thumbnail" placeholder="https://exemplo.com/capa.jpg" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
               </div>
               <div class="md:col-span-2 mt-2">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Aulas (YouTube)</label>
                 <div id="course-lessons-list" class="space-y-2 mb-2"></div>
-                <button type="button" onclick="addLessonField()" class="text-sm text-adpel-600 hover:underline font-medium">+ Adicionar Aula</button>
+                <button type="button" onclick="addLessonField()" class="admin-add-lesson text-sm text-adpel-600 font-medium">+ Adicionar Aula</button>
               </div>
               <div class="md:col-span-2 flex gap-4 mt-2">
                 <label class="inline-flex items-center">
@@ -493,11 +493,11 @@
                 </h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Título no Certificado</label>
+                    <label for="course-cert-title" class="block text-sm font-medium text-gray-700 mb-1">Título no Certificado</label>
                     <input type="text" id="course-cert-title" placeholder="Ex: Certificado de Conclusão em Teologia" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
                   </div>
                   <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Descrição no Certificado</label>
+                    <label for="course-cert-desc" class="block text-sm font-medium text-gray-700 mb-1">Descrição no Certificado</label>
                     <input type="text" id="course-cert-desc" placeholder="Ex: Aprovado no curso de Discipulado" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-adpel-500 outline-none">
                   </div>
                 </div>
