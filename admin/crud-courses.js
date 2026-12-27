@@ -95,6 +95,9 @@ function showCourseForm(course) {
     var lessonsList2 = document.getElementById('course-lessons-list');
     if (lessonsList2) { lessonsList2.innerHTML = ''; }
   }
+  // Editing a card far down the list must bring the opened form into view.
+  if (typeof container.scrollIntoView === 'function') container.scrollIntoView({ block: 'start' });
+  if (titleEl && typeof titleEl.focus === 'function') titleEl.focus({ preventScroll: true });
 }
 
 function hideCourseForm() {
@@ -109,10 +112,11 @@ function addLessonField(lesson) {
   var div = document.createElement('div');
   div.className = 'admin-lesson-row flex gap-2 items-center';
   div.innerHTML =
-    '<input type="text" placeholder="Título da aula" value="' + escapeHtml(lesson && lesson.title ? lesson.title : '') + '" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-adpel-500 outline-none">' +
-    '<input type="url" placeholder="URL do YouTube" value="' + escapeHtml(lesson && lesson.url ? lesson.url : '') + '" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-adpel-500 outline-none">' +
-    '<button type="button" onclick="this.parentElement.remove()" class="p-2 text-red-500 hover:text-red-700 min-w-[36px]"><i class="fas fa-trash-alt"></i></button>';
+    '<input type="text" aria-label="Título da aula" placeholder="Título da aula" value="' + escapeHtml(lesson && lesson.title ? lesson.title : '') + '" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-adpel-500 outline-none">' +
+    '<input type="url" aria-label="URL do YouTube" placeholder="URL do YouTube" value="' + escapeHtml(lesson && lesson.url ? lesson.url : '') + '" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-adpel-500 outline-none">' +
+    '<button type="button" onclick="this.parentElement.remove()" aria-label="Remover aula" class="p-2 text-red-500 hover:text-red-700 min-w-[36px]"><i class="fas fa-trash-alt"></i></button>';
   list.appendChild(div);
+  if (!lesson && typeof div.querySelector === 'function') div.querySelector('input')?.focus();
 }
 
 function getLessonsFromFields(containerId) {

@@ -108,6 +108,7 @@ jobs:
           node tests/pulpito-browser-smoke.cjs
           node tests/pwa-transition-browser-smoke.cjs
           node tests/offerings-browser-smoke.cjs
+          node tests/admin-appearance-browser-smoke.cjs
           node tests/blog-browser-smoke.cjs
           node tests/portal-public-browser-smoke.cjs
       - name: Homologar agenda, membros e central com Supabase Auth e PostgREST reais
