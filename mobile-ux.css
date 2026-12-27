@@ -9,8 +9,9 @@
   --ux-light-muted: #475569;
 }
 
-#oferta-modal > div,
-#oferta-modal .bg-white,
+/* Legacy light modal: the premium offering dialog owns its own palette. */
+:where(body:not(.adpel-premium)) #oferta-modal > div,
+:where(body:not(.adpel-premium)) #oferta-modal .bg-white,
 #contribution-modal > div {
   background: var(--ux-light-surface) !important;
   background-image: none !important;
@@ -20,108 +21,108 @@
   -webkit-backdrop-filter: none !important;
 }
 
-#oferta-modal h2,
-#oferta-modal h3,
-#oferta-modal label,
-#oferta-modal .font-bold,
-#oferta-modal .font-semibold,
-#oferta-modal .text-gray-900,
-#oferta-modal .text-gray-800,
-#oferta-modal .text-gray-700,
+:where(body:not(.adpel-premium)) #oferta-modal h2,
+:where(body:not(.adpel-premium)) #oferta-modal h3,
+:where(body:not(.adpel-premium)) #oferta-modal label,
+:where(body:not(.adpel-premium)) #oferta-modal .font-bold,
+:where(body:not(.adpel-premium)) #oferta-modal .font-semibold,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-900,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-800,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-700,
 #contribution-modal label,
 #contribution-modal .text-gray-800,
 #contribution-modal .text-gray-700 {
   color: var(--ux-light-text) !important;
 }
 
-#oferta-modal p,
-#oferta-modal .text-gray-600,
-#oferta-modal .text-gray-500,
-#oferta-modal .text-gray-400,
+:where(body:not(.adpel-premium)) #oferta-modal p,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-600,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-500,
+:where(body:not(.adpel-premium)) #oferta-modal .text-gray-400,
 #contribution-modal .text-gray-600,
 #contribution-modal .text-gray-500 {
   color: var(--ux-light-muted) !important;
 }
 
-#oferta-modal .text-green-600,
-#oferta-modal .text-green-700,
-#oferta-modal .text-green-800,
+:where(body:not(.adpel-premium)) #oferta-modal .text-green-600,
+:where(body:not(.adpel-premium)) #oferta-modal .text-green-700,
+:where(body:not(.adpel-premium)) #oferta-modal .text-green-800,
 #contribution-modal .text-green-600,
 #contribution-modal .text-green-700 {
   color: #15803d !important;
 }
 
-#oferta-modal input,
-#oferta-modal textarea,
+:where(body:not(.adpel-premium)) #oferta-modal input,
+:where(body:not(.adpel-premium)) #oferta-modal textarea,
 #contribution-modal input {
   background: var(--ux-light-soft) !important;
   color: var(--ux-light-text) !important;
   border-color: #cbd5e1 !important;
 }
 
-#oferta-modal input::placeholder,
-#oferta-modal textarea::placeholder,
+:where(body:not(.adpel-premium)) #oferta-modal input::placeholder,
+:where(body:not(.adpel-premium)) #oferta-modal textarea::placeholder,
 #contribution-modal input::placeholder {
   color: #64748b !important;
 }
 
-#oferta-modal #oferta-etapa-tipo > button,
-#oferta-modal #oferta-cofres-lista > button,
-#oferta-modal .oferta-valor-btn {
+:where(body:not(.adpel-premium)) #oferta-modal #oferta-etapa-tipo > button,
+:where(body:not(.adpel-premium)) #oferta-modal #oferta-cofres-lista > button,
+:where(body:not(.adpel-premium)) #oferta-modal .oferta-valor-btn {
   background: #ffffff !important;
   color: var(--ux-light-text) !important;
   border-color: var(--ux-light-border) !important;
   box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06) !important;
 }
 
-#oferta-modal #oferta-etapa-tipo > button:hover,
-#oferta-modal #oferta-cofres-lista > button:hover,
-#oferta-modal .oferta-valor-btn:hover,
-#oferta-modal .oferta-valor-btn.selected,
-#oferta-modal .oferta-valor-btn.bg-green-50 {
+:where(body:not(.adpel-premium)) #oferta-modal #oferta-etapa-tipo > button:hover,
+:where(body:not(.adpel-premium)) #oferta-modal #oferta-cofres-lista > button:hover,
+:where(body:not(.adpel-premium)) #oferta-modal .oferta-valor-btn:hover,
+:where(body:not(.adpel-premium)) #oferta-modal .oferta-valor-btn.selected,
+:where(body:not(.adpel-premium)) #oferta-modal .oferta-valor-btn.bg-green-50 {
   background: #ecfdf5 !important;
   border-color: #22c55e !important;
   color: #14532d !important;
 }
 
-#oferta-modal .bg-green-50,
+:where(body:not(.adpel-premium)) #oferta-modal .bg-green-50,
 #contribution-modal .bg-green-50 {
   background: #ecfdf5 !important;
   border-color: #bbf7d0 !important;
 }
 
-#oferta-modal .bg-gray-50,
-#oferta-modal .bg-gray-100,
+:where(body:not(.adpel-premium)) #oferta-modal .bg-gray-50,
+:where(body:not(.adpel-premium)) #oferta-modal .bg-gray-100,
 #contribution-modal .bg-gray-50,
 #contribution-modal .bg-gray-100 {
   background: var(--ux-light-soft) !important;
 }
 
-#oferta-modal .bg-gray-200,
+:where(body:not(.adpel-premium)) #oferta-modal .bg-gray-200,
 #contribution-modal .bg-gray-200 {
   background: #e2e8f0 !important;
 }
 
-#oferta-modal .bg-gray-300 {
+:where(body:not(.adpel-premium)) #oferta-modal .bg-gray-300 {
   background: #cbd5e1 !important;
   color: #475569 !important;
 }
 
-#oferta-modal button.bg-green-600,
-#oferta-modal button.bg-green-700,
+:where(body:not(.adpel-premium)) #oferta-modal button.bg-green-600,
+:where(body:not(.adpel-premium)) #oferta-modal button.bg-green-700,
 #contribution-modal button.bg-green-600 {
   background: linear-gradient(135deg, #16a34a, #059669) !important;
   color: #ffffff !important;
 }
 
-#oferta-modal button.border-gray-300,
+:where(body:not(.adpel-premium)) #oferta-modal button.border-gray-300,
 #contribution-modal button.border-gray-300 {
   background: #ffffff !important;
   color: #475569 !important;
   border-color: #cbd5e1 !important;
 }
 
-#oferta-modal #pix-qrcode {
+:where(body:not(.adpel-premium)) #oferta-modal #pix-qrcode {
   background: #ffffff !important;
   border-color: #d1d5db !important;
 }
