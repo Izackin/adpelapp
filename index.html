@@ -344,6 +344,7 @@
           <div>
             <h1 id="home-welcome-title">Bem-vindo à Amenfy</h1>
             <p id="home-welcome-subtitle">Sua fé. Sua jornada.</p>
+            <a href="explorar.html" class="app-platform-explore">Explorar sem vínculo com uma igreja <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
           </div>
           <button id="home-profile-shortcut" onclick="navigateTo('profile')" class="app-home-avatar" aria-label="Abrir meu perfil">
             <span id="home-avatar-initials" aria-hidden="true">AM</span>
@@ -372,7 +373,7 @@
         <!-- Próximo evento real; omitido quando a agenda estiver vazia -->
         <section id="home-events-section" class="hidden" aria-labelledby="home-next-event-title">
           <div class="app-home-section-heading">
-            <h2 id="home-next-event-title">Próximo evento</h2>
+            <div><h2 id="home-next-event-title">Próximo evento</h2><small class="app-church-scope">ADPEL Santo André</small></div>
             <button onclick="navigateTo('community-hub')">Ver agenda</button>
           </div>
           <div id="home-events-container" aria-live="polite"></div>
@@ -503,7 +504,7 @@
           <div class="community-hub-copy"><h3 id="community-hub-title">Juntos na fé</h3><p>Compartilhe testemunhos, pedidos de oração e momentos com a igreja.</p><button type="button" class="learning-primary" onclick="navigateTo('community')">Abrir mural <i class="fas fa-arrow-right" aria-hidden="true"></i></button></div>
         </section>
         <div id="community-agenda" class="app-hub-section">
-          <h3 class="app-premium-section-title">Agenda da igreja</h3>
+          <h3 class="app-premium-section-title">Agenda da igreja</h3><p class="app-church-scope">Programação da ADPEL Santo André</p>
           <div id="community-agenda-container" class="space-y-3"><div class="app-home-skeleton" aria-label="Carregando agenda"></div></div>
         </div>
       </section>
@@ -523,12 +524,13 @@
           <button onclick="navigateTo('ranking')" class="app-list-link"><i class="fas fa-ranking-star" aria-hidden="true"></i><span><strong>Ranking Amenfy</strong><small>Classificação por participação</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
-        <div class="app-hub-section"><p class="app-hub-section__title">Igreja</p><div class="app-list-panel">
+        <div class="app-hub-section"><p class="app-hub-section__title">Igreja · ADPEL Santo André</p><div class="app-list-panel">
           <button onclick="openOfertaModal()" class="app-list-link"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><span><strong>Ofertas</strong><small>Oferta livre ou destinada</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button onclick="navigateTo('cofres')" class="app-list-link"><i class="fas fa-piggy-bank" aria-hidden="true"></i><span><strong>Objetivos da igreja</strong><small>Acompanhe os cofres ativos</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div></div>
 
         <div class="app-hub-section"><p class="app-hub-section__title">Sistema</p><div class="app-list-panel">
+          <a href="explorar.html" class="app-list-link"><i class="fas fa-compass" aria-hidden="true"></i><span><strong>Explorar Amenfy</strong><small>Recursos públicos sem cadastro</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
           <button onclick="promptPwaInstall()" class="app-list-link"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><span><strong>Instalar aplicativo</strong><small>Adicione a Amenfy à tela inicial</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button type="button" id="amenfy-transition-open" class="app-list-link"><i class="fas fa-rotate" aria-hidden="true"></i><span><strong>Atualização do aplicativo</strong><small>Identidade e instalação da Amenfy</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button onclick="requestPushPermission()" class="app-list-link"><i class="fas fa-bell" aria-hidden="true"></i><span><strong>Notificações</strong><small>Receba avisos importantes</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
@@ -647,7 +649,7 @@
           <button type="button" class="learning-back" onclick="loadCofresData()" aria-label="Atualizar cofres"><i class="fas fa-rotate-right" aria-hidden="true"></i></button>
         </header>
         <section class="offering-goals-hero">
-          <h3>Objetivos da igreja</h3><p>Acompanhe os valores registrados e escolha um propósito para sua oferta.</p>
+          <h3>Objetivos da ADPEL Santo André</h3><p>Acompanhe os valores registrados e escolha um propósito para sua oferta a esta igreja.</p>
         </section>
         <div class="offering-goals-heading"><h3>Metas ativas</h3><span id="cofres-count" role="status"></span></div>
         <div id="cofres-list" class="offering-goals-grid"><p class="offering-empty" role="status">Carregando objetivos…</p></div>
@@ -939,7 +941,7 @@
       </header>
       <div class="offering-modal-body">
         <div id="oferta-etapa-tipo" class="offering-step">
-          <div class="offering-intro"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><h3>Como você deseja contribuir?</h3><p>Escolha o destino da sua oferta.</p></div>
+          <div class="offering-intro"><i class="fas fa-hand-holding-heart" aria-hidden="true"></i><h3>Como você deseja contribuir?</h3><p>As ofertas deste ambiente são destinadas à ADPEL Santo André, não à Amenfy.</p></div>
           <button type="button" onclick="selecionarTipoOferta('livre')" class="offering-choice"><span class="offering-choice-icon"><i class="fas fa-heart" aria-hidden="true"></i></span><span><strong>Oferta livre</strong><small>Para a igreja, sem destinação específica.</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
           <button type="button" onclick="selecionarTipoOferta('destinada')" class="offering-choice"><span class="offering-choice-icon"><i class="fas fa-bullseye" aria-hidden="true"></i></span><span><strong>Oferta destinada</strong><small>Para um dos objetivos ativos da igreja.</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
         </div>
@@ -963,7 +965,7 @@
           <button id="oferta-pagar-btn" type="button" onclick="processarOferta()" disabled class="offering-primary">Continuar para PIX <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
         </div>
         <div id="oferta-pix-container" class="hidden offering-step">
-          <div class="offering-value-summary"><span id="pix-destino-label">Oferta livre</span><strong id="pix-valor-display"></strong><small>Confira destinatário e valor no aplicativo do seu banco antes de pagar.</small></div>
+          <div class="offering-value-summary"><span id="pix-destino-label">Oferta livre</span><strong id="pix-valor-display"></strong><small>Beneficiário: ADPEL Assembleia de Deus. Confira destinatário e valor no aplicativo do seu banco antes de pagar.</small></div>
           <div class="offering-pix-instructions"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i><div><strong>Pague no aplicativo do seu banco</strong><p>Use o código Copia e Cola ou leia o QR Code.</p></div></div>
           <div class="offering-qr-frame"><img id="pix-qrcode" alt="QR Code PIX" width="250" height="250"><p id="pix-qr-status" class="offering-note" role="status">Carregando QR Code…</p></div>
           <div class="offering-field"><label for="pix-codigo">PIX Copia e Cola</label><textarea id="pix-codigo" readonly rows="3" spellcheck="false"></textarea></div>
@@ -1068,6 +1070,7 @@
             <button type="button" onclick="showRegisterModal(event)" class="auth-premium-secondary">Criar minha conta <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
           </div>
           <button type="button" onclick="closeModal('login-modal')" class="auth-premium-link">Continuar como visitante</button>
+          <a href="explorar.html" class="auth-premium-link">Não faço parte da ADPEL — explorar recursos públicos</a>
         </form>
         <form id="reset-password-box" class="auth-premium-form hidden">
           <p class="auth-premium-description">Informe o e-mail usado no cadastro para solicitar o link de redefinição.</p>
@@ -1090,6 +1093,7 @@
       <button type="button" class="auth-close" data-auth-close onclick="closeModal('register-modal')" aria-label="Fechar cadastro"><i class="fas fa-times" aria-hidden="true"></i></button>
       <div class="auth-premium-body">
         <div class="auth-premium-heading"><h2 id="register-modal-title" tabindex="-1">Crie sua conta</h2><p id="register-subtitle">Comece com seus dados de acesso.</p></div>
+        <p class="auth-premium-description" id="registration-scope-note">O cadastro atual é para membros e visitantes da ADPEL Santo André. Se você não deseja se vincular à congregação, <a href="explorar.html" class="auth-premium-link">explore os recursos públicos sem cadastro</a>.</p>
         <div id="register-progress" class="auth-premium-steps" aria-label="Etapas do cadastro">
           <span data-register-indicator="1" aria-current="step"><span class="auth-step-number">1</span><span>Conta</span></span>
           <span data-register-indicator="2"><span class="auth-step-number">2</span><span>Congregação</span></span>
@@ -1103,14 +1107,14 @@
             <div class="auth-premium-field"><label for="register-confirm">Confirmar senha</label><div class="auth-password-field"><input type="password" id="register-confirm" autocomplete="new-password" required minlength="6" placeholder="Repita a senha"><button type="button" class="auth-password-toggle" aria-controls="register-confirm" aria-pressed="false" aria-label="Mostrar senha" onclick="toggleAuthPassword('register-confirm',this)"><i class="fas fa-eye" aria-hidden="true"></i></button></div></div>
           </div>
           <div data-register-step="2" class="auth-premium-fields hidden">
-            <div class="auth-premium-field"><label for="register-congregation">Congregação</label><select id="register-congregation" required><option value="">Selecione sua congregação</option><option value="adpel-santo-andre">ADPEL SANTO ANDRÉ</option></select></div>
+            <div class="auth-premium-field"><label for="register-congregation">Congregação do ambiente atual</label><select id="register-congregation" required><option value="">Selecione sua congregação</option><option value="adpel-santo-andre">ADPEL SANTO ANDRÉ</option></select></div>
             <div class="auth-premium-field"><label for="register-kind">Como você participa?</label><select id="register-kind" required><option value="">Selecione</option><option value="membro">Sou membro</option><option value="visitante">Sou visitante</option></select><small>A declaração de membro será validada pela igreja.</small></div>
             <div class="auth-premium-field"><label for="register-whatsapp">WhatsApp com DDD</label><input type="tel" id="register-whatsapp" required maxlength="22" autocomplete="tel" inputmode="tel" placeholder="(62) 99999-9999"></div>
             <div class="auth-premium-field"><label for="register-birth-date">Data de nascimento <span>(opcional)</span></label><input type="date" id="register-birth-date" autocomplete="bday"></div>
           </div>
           <div data-register-step="3" class="auth-premium-fields hidden">
             <div class="auth-privacy-note auth-premium-privacy">
-              <h3><i class="fas fa-lock" aria-hidden="true"></i> Privacidade e acolhimento</h3><p>Seus dados cadastrais serão usados pela administração da congregação para gestão e acolhimento, ao criar sua conta. A declaração de membro será validada pela igreja. Os dados não serão publicados no perfil.</p>
+              <h3><i class="fas fa-lock" aria-hidden="true"></i> Privacidade e acolhimento</h3><p>Seus dados cadastrais serão usados pela administração da ADPEL Santo André para gestão e acolhimento, ao criar sua conta. A declaração de membro será validada pela igreja. Os dados não serão publicados no perfil.</p>
               <label class="auth-premium-check"><input id="register-privacy-ack" type="checkbox" required><span>Li e concordo com o registro dessas informações para essa finalidade.</span></label>
               <label class="auth-premium-check"><input id="register-contact-allowed" type="checkbox"><span>Autorizo contato pelo WhatsApp para acolhimento e acompanhamento (opcional; somente maiores de 18 anos com data informada).</span></label>
               <p id="register-contact-note" class="auth-premium-description">Se você for menor de idade, faça o cadastro com autorização de seu responsável.</p>

@@ -468,3 +468,9 @@ body.adpel-premium::before { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .app-premium-link, .app-hero-action, .app-home-resume, .app-bottom-nav__item { transition: none !important; }
 }
+
+
+/* Distinguish the platform from the only institutional environment available. */
+.app-platform-explore{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#a9ccff;font-size:.875rem;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.app-platform-explore:focus-visible{outline:2px solid #a9ccff;outline-offset:3px;border-radius:4px}
+.app-church-scope{display:block;color:#aebdd0;font-size:.78rem;line-height:1.4}
