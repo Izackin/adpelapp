@@ -52,6 +52,12 @@ async function checkbox(page,id) {
       await page.evaluate(()=>showCourseForm());
       if(tailwindFixture) await page.waitForFunction(()=>getComputedStyle(document.querySelector('#course-form .grid')).display==='grid');
       assert.equal(await page.locator('#course-form-container').isVisible(),true);
+      if(width>=768) {
+        const sidebar=await page.locator('#sidebar').boundingBox();
+        const main=await page.locator('#admin-app > main').boundingBox();
+        assert.ok(sidebar&&main&&main.x>=sidebar.x+sidebar.width-1,'Menu lateral sobrepõe conteúdo em '+width+'px');
+        assert.equal(await page.locator('#admin-app > header').isVisible(),false);
+      }
       assert.equal(await page.locator('#course-form-title').evaluate(el=>document.activeElement===el),true);
       await contrast(page,'.admin-course-pricing .text-gray-800','.admin-course-pricing');
       await contrast(page,'.admin-course-pricing .text-gray-500','.admin-course-pricing');
@@ -95,6 +101,14 @@ async function checkbox(page,id) {
       await contrast(page,'#library-file');
       await show(page,'admin-view-agenda','agenda-form-container');
       await checkbox(page,'#agenda-published');await checkbox(page,'#agenda-active');await checkbox(page,'#agenda-featured');
+      await page.locator('#agenda-published').uncheck();
+      assert.equal(await page.locator('#agenda-published').isChecked(),false);
+      await page.locator('#agenda-published').check();
+      await page.locator('#agenda-active').uncheck();
+      await page.locator('#agenda-active').check();
+      await page.locator('#agenda-featured').check();
+      assert.equal(await page.locator('#agenda-featured').isChecked(),true);
+      await page.locator('#agenda-featured').uncheck();
       await show(page,'admin-view-cofres','cofre-form-container');
       await checkbox(page,'#cofre-active');
       await show(page,'admin-view-app-updates','app-update-form-container');

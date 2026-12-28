@@ -1775,3 +1775,22 @@ body.amenfy-admin { color-scheme:dark; }
   #admin-app .admin-lesson-row input { grid-column:1; }
   #admin-app .admin-lesson-row button { grid-column:2;grid-row:1/3;align-self:stretch; }
 }
+
+/* Keep the desktop layout usable independently of CDN utility initialization. */
+@media (min-width:768px) {
+  body.amenfy-admin { margin:0; }
+  #admin-app > #sidebar { width:16rem; box-sizing:border-box; }
+  #admin-app > main {
+    margin-left:16rem;
+    flex:1 1 0%;
+    min-width:0;
+    padding:1.5rem;
+    overflow-y:auto;
+  }
+  #admin-app > header, #admin-app > #admin-backdrop { display:none !important; }
+}
+
+/* Respect accessibility preferences without moving focused controls. */
+@media (prefers-reduced-motion:reduce) {
+  #admin-app .animate-fade-in { animation:none !important; }
+}
