@@ -19,7 +19,7 @@ let offeringUncertain=false;
 
 function offeringOwner(){const info=getCurrentUserInfo();return info.isLoggedIn&&info.user?info.user.id:null;}
 function offeringCurrent(token){return !!token&&offeringModalState===token&&token.generation===offeringGeneration&&token.owner===offeringOwner();}
-function offeringDestination(){return ofertaTipo==='destinada'&&ofertaCofreSelecionado?String(ofertaCofreSelecionado.name||'Cofre'):'Oferta livre — ADPEL';}
+function offeringDestination(){return ofertaTipo==='destinada'&&ofertaCofreSelecionado?String(ofertaCofreSelecionado.name||'Cofre')+' — ADPEL Santo André':'Oferta livre — ADPEL Santo André';}
 function offeringAmountText(value){return 'R$ '+formatBRL(value);}
 function parseOfferingAmount(value){
   const raw=String(value??'').trim();
@@ -524,7 +524,7 @@ async function confirmarPagamento(){
     if(!window.supabaseClient){const error=new Error('Serviço indisponível');error.knownRejected=true;throw error;}
     const id=await registrarOfertaConfirmada(snapshot,token);
     if(!offeringCurrent(token)||!id)return;
-    document.getElementById('oferta-sucesso-msg').textContent=snapshot.goalId?'Destino: '+snapshot.destination:'Oferta livre — ADPEL';
+    document.getElementById('oferta-sucesso-msg').textContent=snapshot.goalId?'Destino: '+snapshot.destination:'Oferta livre — ADPEL Santo André';
     document.getElementById('oferta-sucesso-valor').textContent=offeringAmountText(snapshot.amount);
     document.getElementById('oferta-id-registrado').textContent='Referência do registro: '+id;
     status.textContent='';

@@ -104,6 +104,7 @@ jobs:
       - name: Validar interface local e integrada (SDK simulado, sem rede)
         run: |
           node tests/platform-onboarding-browser-smoke.cjs
+          node tests/platform-independence-browser-smoke.cjs
           node tests/institutional-view-browser-smoke.cjs
           node tests/pulpito-browser-smoke.cjs
           node tests/pwa-transition-browser-smoke.cjs

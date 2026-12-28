@@ -21,4 +21,6 @@ psql -X -v ON_ERROR_STOP=1 -d "$db" \
   -f tests/multi-church/members.sql \
   -f supabase/migrations/20261222111728_platform_admin_onboarding.sql \
   -f tests/multi-church/platform-provisioning.sql \
-  -f tests/multi-church/platform-admin.sql
+  -f tests/multi-church/platform-admin.sql \
+  -f supabase/drafts/church_content_catalog_pilot.sql \
+  -f tests/multi-church/content-catalog.sql
